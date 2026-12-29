@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type SyntheticEvent, useState } from 'react'
-import { createMemoryRouter, Link, MemoryRouter, Outlet, RouterProvider, useNavigate } from 'react-router'
+import { createMemoryRouter, Link, Outlet, RouterProvider, useNavigate } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErroApi, ErroSemInternet } from '../api/cliente'
 import * as foto from '../api/foto'
@@ -10,7 +10,6 @@ import { avisar } from './avisar'
 import { Avisos } from './Avisos'
 import { Botao } from './Botao'
 import { Campo, CampoSenha } from './Campo'
-import { CartaoDeProduto } from './CartaoDeProduto'
 import { Chave } from './Chave'
 import { Confirmacao } from './Confirmacao'
 import { EscolhaDeFoto } from './EscolhaDeFoto'
@@ -122,28 +121,6 @@ describe('Foto', () => {
       '/midia/b/pequena 480w, /midia/b/grande 1200w',
     )
   })
-})
-
-it('o cartão inteiro é um link com nome, preço e situação', () => {
-  render(
-    <MemoryRouter>
-      <CartaoDeProduto
-        produto={{
-          id: 7,
-          nome: 'Rosa',
-          categoria: 'BUQUES',
-          precoCentavos: 8990,
-          descricao: null,
-          tamanho: null,
-          cuidados: null,
-          fotoId: null,
-          emFalta: true,
-        }}
-      />
-    </MemoryRouter>,
-  )
-  const link = screen.getByRole('link', { name: /Em falta.*Rosa.*89,90/ })
-  expect(link).toHaveAttribute('href', '/p/7')
 })
 
 describe('Confirmacao', () => {

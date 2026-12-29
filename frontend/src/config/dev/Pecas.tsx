@@ -10,7 +10,6 @@ import { BarraFixa } from '../../componentes/BarraFixa'
 import { Botao } from '../../componentes/Botao'
 import { Area, Busca, Campo, CampoSenha, Selecao } from '../../componentes/Campo'
 import { Carregando, GradeCarregando, LinhasCarregando } from '../../componentes/Carregando'
-import { CartaoDeProduto } from '../../componentes/CartaoDeProduto'
 import { Chave } from '../../componentes/Chave'
 import { Chips } from '../../componentes/Chips'
 import { Confirmacao } from '../../componentes/Confirmacao'
@@ -19,8 +18,6 @@ import {
   caixa,
   classes,
   duas,
-  gradeDeProdutos,
-  gradeDesencontrada,
 } from '../../componentes/estilos'
 import { LinhaDeItem } from '../../componentes/LinhaDeItem'
 import { Logo } from '../../componentes/Logo'
@@ -244,16 +241,6 @@ function Amostra() {
         </Bloco>
       </div>
 
-      <div className={gradeDeProdutos}>
-        {PRODUTOS.map((produto) => (
-          <CartaoDeProduto key={produto.id} produto={produto} />
-        ))}
-      </div>
-      <div className={gradeDesencontrada}>
-        {PRODUTOS.map((produto) => (
-          <CartaoDeProduto key={produto.id} produto={produto} desencontrado />
-        ))}
-      </div>
       <Carregando>
         <GradeCarregando />
         <LinhasCarregando />
