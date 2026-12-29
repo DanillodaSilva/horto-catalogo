@@ -1,0 +1,20 @@
+# Só entra o que a imagem precisa.
+*
+!backend
+!frontend
+backend/target*
+backend/midia
+backend/src/test
+frontend/node_modules
+frontend/dist
+frontend/e2e
+frontend/coverage
+frontend/playwright-report
+frontend/test-results
+**/.env*
+**/*.log
+**/*.pem
+**/*.key
+**/*.age
+**/*.sql.gz
+**/.DS_Store

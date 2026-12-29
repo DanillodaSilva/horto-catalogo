@@ -1,0 +1,131 @@
+# Produção, na VPS. Não rodar à mão: use bin/servicos.sh e bin/publicar.sh.
+# Nenhum serviço abre porta: só o proxy publica 80 e 443.
+name: horto
+
+x-registro: &registro
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+x-endurecido: &endurecido
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  logging: *registro
+
+services:
+  mysql:
+    <<: *endurecido
+    # mysql:8.4.11
+    image: mysql@sha256:0f51e63e537a1f176423fa03ef559aabe6fa4372a53160a44bc7e75da7d15364
+    restart: unless-stopped
+    user: "999:999"
+    tmpfs:
+      - /tmp:size=64m,uid=999,gid=999,mode=0700
+      - /var/run/mysqld:size=1m,uid=999,gid=999,mode=0755
+    networks: [interna]
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      - --innodb-buffer-pool-size=256M
+      - --performance-schema=OFF
+      - --max-connections=40
+      - --mysqlx=OFF
+      # Uma VPS só, sem réplica: o log binário só ocuparia disco.
+      - --skip-log-bin
+    environment:
+      MYSQL_DATABASE: horto
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_SENHA:?falta no .env}
+      # O administrador só entra de dentro do contêiner.
+      MYSQL_ROOT_HOST: localhost
+      DB_MIGRACAO_SENHA: ${DB_MIGRACAO_SENHA:?falta no .env}
+      DB_SENHA: ${DB_SENHA:?falta no .env}
+      DB_BACKUP_SENHA: ${DB_BACKUP_SENHA:?falta no .env}
+    volumes:
+      - mysql:/var/lib/mysql
+      - ./banco:/banco:ro
+      # Cria os três usuários. Roda só na primeira vez, com o volume vazio.
+      - ./banco/iniciar.sh:/docker-entrypoint-initdb.d/10-usuarios.sh:ro
+    healthcheck:
+      # Por TCP: o servidor provisório da primeira partida não escuta a rede.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+    stop_grace_period: 60s
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 200
+
+  app:
+    <<: *endurecido
+    image: ${APP_IMAGEM:-horto-app:nao-publicada}
+    pull_policy: never
+    restart: unless-stopped
+    tmpfs:
+      # O envio de fotos usa esta pasta.
+      - /tmp:size=64m,uid=10001,gid=10001,mode=0700
+    networks:
+      interna:
+      borda:
+        aliases: [horto-app]
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # As tabelas mudam só pelo serviço migrar, com outro usuário.
+      SPRING_FLYWAY_ENABLED: "false"
+      DB_URL: jdbc:mysql://mysql:3306/horto
+      DB_USUARIO: horto_app
+      DB_SENHA: ${DB_SENHA:?falta no .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?falta no .env}
+      ADMIN_SENHA_INICIAL: ${ADMIN_SENHA_INICIAL:?falta no .env}
+      DOMINIO_BASE: ${DOMINIO_BASE:?falta no .env}
+      IP_PUBLICO: ${IP_PUBLICO:?falta no .env}
+      MIDIA_PASTA: /midia
+    volumes:
+      - midia:/midia
+    stop_grace_period: 40s
+    mem_limit: 640m
+    cpus: 1.5
+    pids_limit: 250
+
+  # Só quando chamado por bin/publicar.sh: "pendentes" lista e "migrar" aplica. Termina sozinho.
+  migrar:
+    <<: *endurecido
+    profiles: [ferramentas]
+    image: ${APP_IMAGEM:-horto-app:nao-publicada}
+    pull_policy: never
+    restart: "no"
+    entrypoint: ["java", "-jar", "horto-backend.jar"]
+    command: ["pendentes"]
+    tmpfs:
+      - /tmp:size=32m,uid=10001,gid=10001,mode=0700
+    networks: [interna]
+    healthcheck:
+      disable: true
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_FLYWAY_ENABLED: "true"
+      DB_URL: jdbc:mysql://mysql:3306/horto
+      DB_USUARIO: horto_migracao
+      DB_SENHA: ${DB_MIGRACAO_SENHA:?falta no .env}
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 100
+
+networks:
+  # Sem saída para a internet.
+  interna:
+    internal: true
+  # Criada pelo instalar.sh; só o app e o proxy entram. É por ela que o app consulta o DNS.
+  borda:
+    external: true
+    name: ${REDE_BORDA:-horto-borda}
+
+volumes:
+  mysql:
+    name: ${PROJETO:-horto}_mysql
+  midia:
+    name: ${PROJETO:-horto}_midia

@@ -1,6 +1,6 @@
 spring:
   flyway:
-    # O serviço "migrar" liga com SPRING_FLYWAY_ENABLED=true.
+    # O serviço "migrar" liga com SPRING_FLYWAY_ENABLED=true e termina sozinho.
     enabled: false
 
 server:
