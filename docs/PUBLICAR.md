@@ -349,7 +349,7 @@ O site fica fora do ar cerca de um minuto na troca. O banco não reinicia.
 
 ## 12. Ligar um domínio próprio de um horto
 
-1. Quem cuida do domínio cria dois registros **A** com o IP da VPS: `@` e `www`. Não pode sobrar outro registro `A` nem `AAAA` nesses nomes.
+1. Quem cuida do domínio cria os registros que a tela mostra: um **A** em `@` com o IP da VPS e um **CNAME** em `www` apontando para o domínio. Não pode sobrar outro registro `A` nem `AAAA` nesses nomes.
 2. Na administração, abra o horto, escreva o domínio e aperte **Verificar**.
 3. Com o DNS certo, ele passa a valer, e o endereço antigo leva ao novo. O certificado sai na primeira visita.
 
