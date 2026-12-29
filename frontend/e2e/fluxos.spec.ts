@@ -266,7 +266,9 @@ function retrato(pagina: Page, raiz: string) {
     while (passeio.nextNode()) {
       const { parentElement, textContent } = passeio.currentNode
       const texto = textContent?.trim()
-      if (texto && !parentElement?.closest('[role="status"]')) textos.push(texto)
+      // O link de pular só aparece com o teclado e não faz parte da prévia.
+      const fora = '[role="status"], a[href="#conteudo"]'
+      if (texto && !parentElement?.closest(fora)) textos.push(texto)
     }
     return {
       textos,
