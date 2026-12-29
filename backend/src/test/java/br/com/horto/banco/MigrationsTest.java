@@ -1,0 +1,262 @@
+package br.com.horto.banco;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import br.com.horto.BaseIntegracao;
+import java.util.UUID;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Confere as restrições do banco sem passar pelos serviços. Cada teste desfaz o que gravou. */
+@Transactional
+class MigrationsTest extends BaseIntegracao {
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private long lojaA;
+    private long lojaB;
+
+    @BeforeEach
+    void criarLojas() {
+        lojaA = novaLoja(slugLivre());
+        lojaB = novaLoja(slugLivre());
+    }
+
+    @Test
+    void aplicaAsMigrationsDoZero() {
+        assertThat(jdbc.queryForList(
+                        "SELECT version FROM flyway_schema_history WHERE success = 1 AND version IS NOT NULL",
+                        String.class))
+                .contains("1", "2", "3", "4");
+        assertThat(jdbc.queryForList(
+                        "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()",
+                        String.class))
+                .contains("loja", "midia", "loja_visual", "usuario", "loja_dominio", "produto", "pedido",
+                        "pedido_item", "SPRING_SESSION", "SPRING_SESSION_ATTRIBUTES");
+    }
+
+    @Test
+    void lojaNovaRecebeOsValoresPadrao() {
+        var loja = jdbc.queryForMap(
+                "SELECT status, CAST(dias_semana AS CHAR) AS dias, antecedencia_dias, "
+                        + "CAST(hora_limite AS CHAR) AS hora, proximo_pedido, cidade FROM loja WHERE id = ?",
+                lojaA);
+
+        assertThat(loja.get("status")).isEqualTo("ATIVA");
+        assertThat(loja.get("dias")).isEqualTo("SEG,TER,QUA,QUI,SEX,SAB");
+        assertThat(((Number) loja.get("antecedencia_dias")).intValue()).isEqualTo(1);
+        assertThat(loja.get("hora")).isEqualTo("14:00:00");
+        assertThat(((Number) loja.get("proximo_pedido")).intValue()).isEqualTo(1);
+        assertThat(loja.get("cidade")).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ab", "Horto", "horto-vale", "horto do vale", "hórto", "horto\n"})
+    void recusaSlugInvalido(String slug) {
+        assertThatThrownBy(() -> novaLoja(slug)).isInstanceOf(DataAccessException.class);
+    }
+
+    @Test
+    void recusaSlugRepetido() {
+        String slug = slugLivre();
+        novaLoja(slug);
+
+        recusa("uk_loja_slug", () -> novaLoja(slug));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "dias_semana, '', ck_loja_dias",
+        "whatsapp, 00900000001, ck_loja_whatsapp",
+        "antecedencia_dias, 31, ck_loja_antecedencia",
+        "antecedencia_dias, -1, ck_loja_antecedencia",
+        "proximo_pedido, 0, ck_loja_proximo"
+    })
+    void recusaDadoInvalidoDaLoja(String coluna, String valor, String restricao) {
+        recusa(restricao, () -> jdbc.update("UPDATE loja SET " + coluna + " = ? WHERE id = ?", valor, lojaA));
+    }
+
+    @Test
+    void recusaLojaSemRetiradaESemEntrega() {
+        recusa("ck_loja_modalidade", () -> jdbc.update(
+                "UPDATE loja SET faz_retirada = FALSE, faz_entrega = FALSE WHERE id = ?", lojaA));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "cor_fundo", "cor_papel", "cor_faixa", "cor_botao", "cor_preco", "cor_texto", "cor_contorno"
+    })
+    void recusaCorInvalidaEmCadaColuna(String coluna) {
+        novoVisual(lojaA);
+
+        for (String cor : new String[] {"#FAF5E6", "faf5e6", "#faf5g6", "#fff"}) {
+            recusa("ck_visual_cores", () -> jdbc.update(
+                    "UPDATE loja_visual SET " + coluna + " = ? WHERE loja_id = ?", cor, lojaA));
+        }
+    }
+
+    @Test
+    void recusaCantosForaDaFaixa() {
+        novoVisual(lojaA);
+
+        recusa("ck_visual_cantos",
+                () -> jdbc.update("UPDATE loja_visual SET cantos = 27 WHERE loja_id = ?", lojaA));
+    }
+
+    @Test
+    void recusaFotoDeOutraLoja() {
+        String daA = novaMidia(lojaA, idMidia());
+        String daB = novaMidia(lojaB, idMidia());
+        novoVisual(lojaA);
+
+        assertThatCode(() -> novoProduto(lojaA, daA)).doesNotThrowAnyException();
+        recusa("fk_produto_midia", () -> novoProduto(lojaA, daB));
+        recusa("fk_visual_capa",
+                () -> jdbc.update("UPDATE loja_visual SET capa_id = ? WHERE loja_id = ?", daB, lojaA));
+        recusa("fk_visual_logo",
+                () -> jdbc.update("UPDATE loja_visual SET logo_id = ? WHERE loja_id = ?", daB, lojaA));
+    }
+
+    @Test
+    void recusaApagarFotoEmUso() {
+        String foto = novaMidia(lojaA, idMidia());
+        novoProduto(lojaA, foto);
+
+        recusa("fk_produto_midia", () -> jdbc.update("DELETE FROM midia WHERE id = ?", foto));
+    }
+
+    @Test
+    void idDaFotoDiferenciaMaiusculas() {
+        String minusculo = idMidia();
+        novaMidia(lojaA, minusculo);
+
+        assertThatCode(() -> novaMidia(lojaA, minusculo.toUpperCase())).doesNotThrowAnyException();
+        assertThat(jdbc.queryForList("SELECT id FROM midia WHERE id = ?", String.class, minusculo))
+                .containsExactly(minusculo);
+        recusa("midia.PRIMARY", () -> novaMidia(lojaA, minusculo));
+    }
+
+    @Test
+    void papelPrecisaCombinarComALoja() {
+        recusa("ck_usuario_papel", () -> novoUsuario("ADMIN", lojaA, "a@exemplo.com"));
+        recusa("ck_usuario_papel", () -> novoUsuario("LOJA", null, "b@exemplo.com"));
+        assertThatCode(() -> novoUsuario("LOJA", lojaA, "c@exemplo.com")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void recusaEmailRepetidoESegundoUsuarioDaLoja() {
+        novoUsuario("LOJA", lojaA, "dono@exemplo.com");
+
+        recusa("uk_usuario_email", () -> novoUsuario("LOJA", lojaB, "DONO@exemplo.com"));
+        recusa("uk_usuario_loja", () -> novoUsuario("LOJA", lojaA, "outro@exemplo.com"));
+    }
+
+    @Test
+    void recusaDominioRepetido() {
+        String sql = "INSERT INTO loja_dominio (loja_id, dominio) VALUES (?, ?)";
+        jdbc.update(sql, lojaA, "repetido.test");
+
+        recusa("uk_loja_dominio", () -> jdbc.update(sql, lojaB, "repetido.test"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {0, -1, 1_000_000})
+    void recusaPrecoForaDaFaixa(long preco) {
+        long produto = novoProduto(lojaA, null);
+
+        recusa("ck_produto_preco",
+                () -> jdbc.update("UPDATE produto SET preco_centavos = ? WHERE id = ?", preco, produto));
+    }
+
+    @Test
+    void numeroEChaveDoPedidoSaoUnicosPorLoja() {
+        String chave = UUID.randomUUID().toString();
+        novoPedido(lojaA, 1, chave);
+
+        recusa("uk_pedido_numero", () -> novoPedido(lojaA, 1, UUID.randomUUID().toString()));
+        recusa("uk_pedido_chave", () -> novoPedido(lojaA, 2, chave));
+        assertThatCode(() -> novoPedido(lojaB, 1, chave)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void itemDoPedidoConfereQuantidadeEOrdemEProtegeOProduto() {
+        long produto = novoProduto(lojaA, null);
+        long pedido = novoPedido(lojaA, 1, UUID.randomUUID().toString());
+        novoItem(pedido, 1, produto, 20);
+
+        recusa("ck_item_quantidade", () -> novoItem(pedido, 2, produto, 0));
+        recusa("ck_item_quantidade", () -> novoItem(pedido, 2, produto, 21));
+        recusa("uk_item_ordem", () -> novoItem(pedido, 1, produto, 1));
+        recusa("fk_item_produto", () -> jdbc.update("DELETE FROM produto WHERE id = ?", produto));
+    }
+
+    private static void recusa(String restricao, ThrowingCallable comando) {
+        assertThatThrownBy(comando).isInstanceOf(DataAccessException.class).hasMessageContaining(restricao);
+    }
+
+    private static String slugLivre() {
+        return "t" + UUID.randomUUID().toString().replace("-", "");
+    }
+
+    /** 22 caracteres, sempre com letra, para o teste de maiúsculas. */
+    private static String idMidia() {
+        return "a" + UUID.randomUUID().toString().replace("-", "").substring(0, 21);
+    }
+
+    private long novaLoja(String slug) {
+        jdbc.update("INSERT INTO loja (slug, nome, whatsapp, criada_em) "
+                + "VALUES (?, 'Loja de teste', '5500900000009', UTC_TIMESTAMP(6))", slug);
+        return ultimoId();
+    }
+
+    private String novaMidia(long loja, String id) {
+        jdbc.update("INSERT INTO midia (id, loja_id, tipo, largura, altura, bytes, criada_em) "
+                + "VALUES (?, ?, 'PRODUTO', 1200, 900, 1000, UTC_TIMESTAMP(6))", id, loja);
+        return id;
+    }
+
+    private void novoVisual(long loja) {
+        jdbc.update("INSERT INTO loja_visual (loja_id, cor_fundo, cor_papel, cor_faixa, cor_botao, cor_preco, "
+                + "cor_texto, cor_contorno, frase) VALUES (?, '#faf5e6', '#fffdf6', '#e1ebd3', '#c3d8ae', "
+                + "'#4d693b', '#463729', '#b58e62', 'Frase')", loja);
+    }
+
+    private void novoUsuario(String papel, Long loja, String email) {
+        jdbc.update("INSERT INTO usuario (loja_id, papel, email, senha_hash, trocar_senha) "
+                + "VALUES (?, ?, ?, 'sem-senha', TRUE)", loja, papel, email);
+    }
+
+    private long novoProduto(long loja, String midia) {
+        jdbc.update("INSERT INTO produto (loja_id, nome, categoria, preco_centavos, midia_id, criado_em) "
+                + "VALUES (?, 'Rosas', 'BUQUES', 18900, ?, UTC_TIMESTAMP(6))", loja, midia);
+        return ultimoId();
+    }
+
+    private long novoPedido(long loja, int numero, String chave) {
+        jdbc.update("INSERT INTO pedido (loja_id, numero, chave, total_centavos, data_desejada, modalidade, "
+                + "criado_em, status_em) VALUES (?, ?, ?, 18900, '2027-01-12', 'RETIRADA', UTC_TIMESTAMP(6), "
+                + "UTC_TIMESTAMP(6))", loja, numero, chave);
+        return ultimoId();
+    }
+
+    private void novoItem(long pedido, int ordem, long produto, int quantidade) {
+        jdbc.update("INSERT INTO pedido_item (pedido_id, ordem, produto_id, nome, preco_centavos, quantidade) "
+                + "VALUES (?, ?, ?, 'Rosas', 18900, ?)", pedido, ordem, produto, quantidade);
+    }
+
+    /** Vale para a mesma conexão, garantida pela transação do teste. */
+    private long ultimoId() {
+        return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+    }
+}
