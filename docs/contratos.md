@@ -437,8 +437,8 @@ CREATE TABLE loja (
   antecedencia_dias TINYINT NOT NULL DEFAULT 1, hora_limite TIME NOT NULL DEFAULT '14:00:00',
   proximo_pedido INT NOT NULL DEFAULT 1, versao INT NOT NULL DEFAULT 0, criada_em DATETIME(6) NOT NULL,
   CONSTRAINT pk_loja PRIMARY KEY (id), CONSTRAINT uk_loja_slug UNIQUE (slug),
-  CONSTRAINT ck_loja_slug CHECK (REGEXP_LIKE(slug, '^[a-z0-9]{3,40}$', 'c')),
-  CONSTRAINT ck_loja_whatsapp CHECK (REGEXP_LIKE(whatsapp, '^55[0-9]{10,11}$')),
+  CONSTRAINT ck_loja_slug CHECK (REGEXP_LIKE(slug, '^[a-z0-9]{3,40}\\z', 'c')),
+  CONSTRAINT ck_loja_whatsapp CHECK (REGEXP_LIKE(whatsapp, '^55[0-9]{10,11}\\z')),
   CONSTRAINT ck_loja_modalidade CHECK (faz_retirada OR faz_entrega),
   CONSTRAINT ck_loja_dias CHECK (dias_semana <> ''),
   CONSTRAINT ck_loja_antecedencia CHECK (antecedencia_dias BETWEEN 0 AND 30),
@@ -462,7 +462,7 @@ CREATE TABLE loja_visual (
   CONSTRAINT fk_visual_capa FOREIGN KEY (loja_id, capa_id) REFERENCES midia (loja_id, id),
   CONSTRAINT fk_visual_logo FOREIGN KEY (loja_id, logo_id) REFERENCES midia (loja_id, id),
   CONSTRAINT ck_visual_cantos CHECK (cantos BETWEEN 0 AND 26),
-  CONSTRAINT ck_visual_cores CHECK (REGEXP_LIKE(cor_fundo, '^#[0-9a-f]{6}$', 'c'))); -- repetir com AND nas 7
+  CONSTRAINT ck_visual_cores CHECK (REGEXP_LIKE(cor_fundo, '^#[0-9a-f]{6}\\z', 'c'))); -- repetir com AND nas 7
 CREATE TABLE usuario (
   id BIGINT NOT NULL AUTO_INCREMENT, loja_id BIGINT NULL, papel ENUM('ADMIN','LOJA') NOT NULL,
   email VARCHAR(160) NOT NULL, senha_hash VARCHAR(100) A NOT NULL, trocar_senha BOOLEAN NOT NULL,
