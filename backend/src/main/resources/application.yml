@@ -63,6 +63,8 @@ server:
         http-only: true
         same-site: lax
   tomcat:
+    # Foto acima do limite recebe a resposta de erro em vez de a conexão cair.
+    max-swallow-size: 8MB
     accesslog:
       # Teria o IP dos visitantes.
       enabled: false
