@@ -16,7 +16,7 @@ import { Vazio } from '../../componentes/Vazio'
 import { formatarData, formatarInstante } from '../../util/datas'
 import { formatarPreco } from '../../util/preco'
 import { toqueRepetido, useMudancaNaHora } from '../consultas'
-import { Dados } from '../Dados'
+import { Dados } from '../../gestao/Dados'
 import { comStatus } from '../pedidos'
 import { useTituloDoPainel } from '../useTituloDoPainel'
 

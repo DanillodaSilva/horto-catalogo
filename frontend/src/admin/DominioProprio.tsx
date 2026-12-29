@@ -19,8 +19,8 @@ import { copiar } from '../util/copiar'
 import { formatarInstante } from '../util/datas'
 import { juntar, semHttps } from '../util/texto'
 import { mudarHorto } from './consultas'
-import { FalhaAoSalvar } from './FalhaAoSalvar'
-import { useFormulario } from './useFormulario'
+import { FalhaAoSalvar } from '../gestao/FalhaAoSalvar'
+import { useFormulario } from '../gestao/useFormulario'
 
 // O resto da conferência é do servidor, que aceita o endereço colado com https:// e caminho.
 const esquema = z.object({

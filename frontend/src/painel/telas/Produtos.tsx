@@ -19,7 +19,7 @@ import { CATEGORIAS } from '../../util/categorias'
 import { formatarPreco } from '../../util/preco'
 import { contar, normalizar } from '../../util/texto'
 import { mudarProdutos, trocarProduto, useMudancaNaHora, useProdutos } from '../consultas'
-import { Dados } from '../Dados'
+import { Dados } from '../../gestao/Dados'
 import { useTituloDoPainel } from '../useTituloDoPainel'
 
 function Linha({ produto }: { produto: ProdutoPainel }) {

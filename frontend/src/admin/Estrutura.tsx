@@ -11,7 +11,7 @@ import { ErroCarregamento } from '../sistema/ErroCarregamento'
 import { RotaNaoEncontrada } from '../sistema/RotaNaoEncontrada'
 import { useFocoNoTitulo } from '../util/foco'
 import { esquecerSenhas } from './senhaNova'
-import { trocarSessao, useEu } from './sessao'
+import { trocarSessao, useEu } from '../gestao/sessao'
 import { useTituloDoAdmin } from './useTituloDoAdmin'
 
 /** Envolve todas as rotas. */

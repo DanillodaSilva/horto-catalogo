@@ -5,9 +5,9 @@ import { ErroApi } from '../api/cliente'
 import { avisar } from '../componentes/avisar'
 import { Botao } from '../componentes/Botao'
 import { CampoSenha } from '../componentes/Campo'
-import { FalhaAoSalvar } from './FalhaAoSalvar'
+import { FalhaAoSalvar } from '../gestao/FalhaAoSalvar'
 import { esquemaDaSenha } from './senha'
-import { useFormulario } from './useFormulario'
+import { useFormulario } from '../gestao/useFormulario'
 
 const VAZIO = { senhaAtual: '', senhaNova: '', repetida: '' }
 

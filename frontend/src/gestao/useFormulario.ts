@@ -5,7 +5,7 @@ import { camposDoErro } from '../api/erros'
 import type { z } from '../config/zod'
 
 /**
- * Base dos formulários do painel. O que foi digitado só sai daqui com sucesso ou por escolha da
+ * Base dos formulários do painel e do admin. O que foi digitado só sai daqui com sucesso ou por escolha da
  * pessoa: falha de rede, recusa do servidor e atualização em segundo plano não mexem nos campos.
  */
 export function useFormulario<E extends FieldValues, S>({

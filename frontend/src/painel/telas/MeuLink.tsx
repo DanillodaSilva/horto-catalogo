@@ -12,7 +12,7 @@ import { Logo } from '../../componentes/Logo'
 import { Tema } from '../../componentes/Tema'
 import { copiar } from '../../util/copiar'
 import { semHttps } from '../../util/texto'
-import { Dados } from '../Dados'
+import { Dados } from '../../gestao/Dados'
 import { useTituloDoPainel } from '../useTituloDoPainel'
 
 /** Imita o perfil do Instagram: por isso as cores e a letra são as de lá, não as da loja. */

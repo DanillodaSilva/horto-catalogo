@@ -18,10 +18,10 @@ import { ComHorto } from '../ComHorto'
 import { consultaDoHorto, mudarHorto, useIdDaRota } from '../consultas'
 import { DominioProprio } from '../DominioProprio'
 import { EscolhaDeCores, EscolhaDeModelo } from '../Escolhas'
-import { FalhaAoSalvar } from '../FalhaAoSalvar'
+import { FalhaAoSalvar } from '../../gestao/FalhaAoSalvar'
 import { esquemaDoVisual, valoresDoVisual } from '../horto'
 import { Previa } from '../Previa'
-import { useFormulario } from '../useFormulario'
+import { useFormulario } from '../../gestao/useFormulario'
 import { useTituloDoAdmin } from '../useTituloDoAdmin'
 
 const OPCOES_DE_LETRA = Object.entries(LETRAS).map(([valor, { nome }]) => ({

@@ -5,10 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarClienteDeConsultas } from '../api/consultas'
 import * as foto from '../api/foto'
 import type { Atendimento, Eu, PedidoPainel, PedidosPainel, ProdutoPainel } from '../api/tipos'
-import { Aplicacao } from './Aplicacao'
+import { Aplicacao } from '../gestao/Aplicacao'
 import { rotas } from './rotas'
 import { esquemaDaSenha } from './senha'
-import { ligarAcesso } from './sessao'
+import { ligarAcesso } from '../gestao/sessao'
 
 // Fluxos inteiros, digitando: em computador lento passam dos 5 s do padrão.
 vi.setConfig({ testTimeout: 20_000 })

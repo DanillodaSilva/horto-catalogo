@@ -15,10 +15,10 @@ import { semHttps } from '../../util/texto'
 import { CamposDaLoja } from '../CamposDaLoja'
 import { ComHorto } from '../ComHorto'
 import { consultaDoHorto, mudarHorto, useIdDaRota } from '../consultas'
-import { FalhaAoSalvar } from '../FalhaAoSalvar'
+import { FalhaAoSalvar } from '../../gestao/FalhaAoSalvar'
 import { CAMPOS_DA_LOJA, esquemaDosDados, textoDoAcesso, valoresDosDados } from '../horto'
 import { SenhaProvisoria } from '../SenhaProvisoria'
-import { useFormulario } from '../useFormulario'
+import { useFormulario } from '../../gestao/useFormulario'
 import { useTituloDoAdmin } from '../useTituloDoAdmin'
 
 function DadosDaLoja({

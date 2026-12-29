@@ -7,9 +7,9 @@ import * as foto from '../api/foto'
 import type { Eu, HortoDetalhe, HortoResumo, VisualAdmin } from '../api/tipos'
 import { JARDIM } from '../tema/combinacoes'
 import * as copia from '../util/copiar'
-import { Aplicacao } from './Aplicacao'
+import { Aplicacao } from '../gestao/Aplicacao'
 import { rotas } from './rotas'
-import { ligarAcesso } from './sessao'
+import { ligarAcesso } from '../gestao/sessao'
 
 // Fluxos inteiros, digitando: em computador lento passam dos 5 s do padrão.
 vi.setConfig({ testTimeout: 20_000 })

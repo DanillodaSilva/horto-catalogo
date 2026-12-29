@@ -9,8 +9,8 @@ export type Saida = 'SESSAO' | 'SUSPENSA'
 const CHAVE_DA_SAIDA = ['saida']
 
 /**
- * Entrar, sair e 401: nada do horto anterior pode sobrar no cache. É um clear() que mantém viva a
- * consulta `eu`, porque é ela que leva a pessoa para a tela certa (ver Protegida).
+ * Entrar, sair e 401: nada de antes pode sobrar no cache, nem a senha provisória. É um clear() que
+ * mantém viva a consulta `eu`, porque é ela que leva a pessoa para a tela certa (ver Protegida).
  */
 export function trocarSessao(cliente: QueryClient, eu: Eu | null, saida?: Saida) {
   cliente.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== chaves.eu[0] })
@@ -23,6 +23,7 @@ export function lerSaida(cliente: QueryClient) {
   return cliente.getQueryData<Saida>(CHAVE_DA_SAIDA)
 }
 
+/** No admin, só a sessão vencida acontece: as outras duas são respostas do painel. */
 export function ligarAcesso(cliente: QueryClient) {
   configurarAcesso({
     sessaoTerminou: () => trocarSessao(cliente, null, 'SESSAO'),

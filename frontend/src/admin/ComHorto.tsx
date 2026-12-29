@@ -6,7 +6,7 @@ import { Esqueleto } from '../componentes/Carregando'
 import { estiloDoBotao } from '../componentes/estilos'
 import { Vazio } from '../componentes/Vazio'
 import { useHorto } from './consultas'
-import { Dados } from './Dados'
+import { Dados } from '../gestao/Dados'
 
 /** Busca o horto da rota: carregando, não existe, erro e a tela. */
 export function ComHorto({

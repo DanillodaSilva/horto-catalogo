@@ -21,7 +21,7 @@ import { Tema } from '../../componentes/Tema'
 import { Vazio } from '../../componentes/Vazio'
 import { contar, normalizar, semHttps } from '../../util/texto'
 import { comHorto, consultaDosHortos } from '../consultas'
-import { Dados } from '../Dados'
+import { Dados } from '../../gestao/Dados'
 import { useTituloDoAdmin } from '../useTituloDoAdmin'
 
 const GRADE = 'mt-[22px] grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-[18px]'

@@ -17,10 +17,10 @@ import { JARDIM } from '../../tema/combinacoes'
 import { sugerirSlug } from '../../util/slug'
 import { CamposDaLoja } from '../CamposDaLoja'
 import { EscolhaDeCores, EscolhaDeModelo } from '../Escolhas'
-import { FalhaAoSalvar } from '../FalhaAoSalvar'
+import { FalhaAoSalvar } from '../../gestao/FalhaAoSalvar'
 import { CAMPOS_DA_LOJA, esquemaDoHortoNovo, valoresDosDados } from '../horto'
 import { guardarSenha } from '../senhaNova'
-import { useFormulario } from '../useFormulario'
+import { useFormulario } from '../../gestao/useFormulario'
 import { useTituloDoAdmin } from '../useTituloDoAdmin'
 
 const VALORES = {
