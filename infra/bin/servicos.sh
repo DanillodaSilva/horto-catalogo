@@ -19,11 +19,7 @@ case "${1:-}" in
     ;;
   situacao)
     compose ps -a
-    if [ -f "$ESTADO/backup-ok" ]; then
-      dizer "Último backup certo há $((($(date +%s) - $(stat -c %Y "$ESTADO/backup-ok")) / 3600)) horas."
-    else
-      dizer "Nenhum backup feito ainda."
-    fi
+    ultimo_backup
     ;;
   *) parar 2 "Uso: servicos.sh ligar | parar | situacao" ;;
 esac

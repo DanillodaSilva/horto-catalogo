@@ -26,7 +26,7 @@ De onde vêm os números (ensaio de 29/12/2026 no PC, com memória apertada, pou
 
 | Serviço | Uso medido | Limite |
 |---|---|---|
-| Site (`app`) | 146 MB, pico de 152 MB (246 MB ao ligar, em outra rodada) | 640 MB |
+| Site (`app`) | 179 MB, pico de 181 MB (246 MB ao ligar, em outra rodada) | 640 MB |
 | Banco (`mysql`) | 86 MB, pico de 336 MB | 768 MB |
 | Proxy (`caddy`) | 45 MB, pico de 53 MB | 128 MB |
 | Migrations, só durante a publicação | não medido | 512 MB |
@@ -39,7 +39,7 @@ sudo docker stats --no-stream
 
 Deve aparecer uma linha por serviço, com o uso e o limite.
 
-Contrate também um armazenamento de arquivos em **outro** provedor, para o backup. Serve qualquer um que o [rclone](https://rclone.org/overview/) aceite.
+Contrate também um armazenamento de arquivos em **outro** provedor, para o backup. Ele **precisa** ter bloqueio contra apagar **e** trocar arquivos por um prazo. Este guia usa o [Cloudflare R2](https://developers.cloudflare.com/r2/buckets/bucket-locks/), que tem. Ficam guardados cerca de 100 dias de cópias completas: calcule 100 vezes o tamanho do banco e das fotos, mais uma cópia por publicação.
 
 ## 2. Escolher e comprar o domínio
 
@@ -182,7 +182,7 @@ Referência da sintaxe: [`on_demand_tls`](https://caddyserver.com/docs/caddyfile
 
 ## 7. Backup
 
-Roda todo dia por volta das 4h40 e antes de cada publicação. Leva o banco **e as fotos**, criptografados. Fora da VPS ficam a cópia mais nova de cada um dos últimos 14 dias e de cada um dos últimos 3 meses; **as mais antigas são apagadas sozinhas**, e só depois de uma cópia nova enviada e conferida. Na VPS ficam as 3 mais novas.
+Roda todo dia por volta das 4h40 e antes de cada publicação. Leva o banco **e as fotos**, criptografados. Fora da VPS ficam **todas as cópias dos últimos 100 dias**, mais do que as 14 diárias e 3 mensais previstas. A VPS **nunca** apaga cópia de fora: quem apaga as antigas é o provedor. Na VPS ficam as 3 mais novas.
 
 1. **No PC**, instale o `age` e crie o par de chaves, fora da pasta do projeto:
 
@@ -200,24 +200,41 @@ Roda todo dia por volta das 4h40 e antes de cada publicação. Leva o banco **e 
 
    Aparece a chave **pública** (`age1...`): ela vai em `BACKUP_CHAVE_PUBLICA`.
 2. Guarde `chave-backup.txt` também em um gerenciador de senhas. **Sem ela, nenhum backup abre. Nunca a coloque na VPS nem no GitHub.**
-3. **Na VPS**, configure o armazenamento externo e dê a ele o nome `copia`:
+3. **Bloqueio obrigatório.** Sem ele, quem invadisse a VPS apagaria também os backups. No painel do Cloudflare, em **R2 object storage**, crie um bucket só do Horto e, em **Settings** do bucket:
+   - Em **Bucket lock rules**, crie uma regra sem prefixo (vale para tudo), com prazo de **100 dias**.
+   - Em **Object lifecycle rules**, crie uma regra que apague os objetos com **101 dias**.
+4. Ainda no R2, crie um token de API com permissão **Object Read & Write**, só para esse bucket. **Nunca** use um token **Admin**: ele poderia remover o bloqueio. Ligue a verificação em duas etapas na conta do Cloudflare e não guarde a senha dela na VPS.
+5. **Na VPS**, configure o armazenamento com o nome `copia` (tipo `s3`, provedor `Cloudflare`, o endereço e as chaves do token). Nas opções avançadas, ponha `no_check_bucket` como `true`:
 
    ```bash
    sudo rclone config --config /opt/horto/rclone.conf
    ```
 
-   Em `BACKUP_DESTINO`, escreva `copia:horto`, uma pasta só do Horto. Se o serviço tiver histórico de versões, ligue: quem invadisse a VPS poderia apagar as cópias.
+   Em `BACKUP_DESTINO`, escreva `copia:NOME_DO_BUCKET`.
+6. **Na VPS**, prove que o bloqueio funciona:
 
-O primeiro backup acontece sozinho na primeira publicação. Para ver a idade do último, **na VPS**:
+   ```bash
+   sudo /opt/horto/bin/backup.sh conferir-destino
+   ```
+
+   Ele grava um arquivo de teste e tenta trocá-lo e apagá-lo. Deve terminar com `Certo: o destino não deixou trocar nem apagar.` Se aparecer `PERIGO`, volte ao item 3. **Enquanto esta prova não passar, a publicação é recusada** (código 4). Trocou `BACKUP_DESTINO`? Rode de novo.
+
+   O teste não vê o **prazo**: confira no painel que são 100 dias. Repita este item uma vez por mês.
+
+O primeiro backup acontece sozinho na primeira publicação.
+
+### O backup está em dia?
+
+Nada manda mensagem quando um backup falha. **Confira toda semana**, na VPS:
 
 ```bash
-sudo /opt/horto/bin/servicos.sh situacao
+sudo /opt/horto/bin/publicar.sh versao
 ```
 
-Nada avisa sozinho quando um backup falha. Confira toda semana. Se passar de 26 horas:
+Deve aparecer `último backup bom:` com a data (em UTC) e há quantas horas foi. Só conta o backup enviado e conferido fora da VPS. Se passou de 48 horas, aparece também `AVISO: o backup está ATRASADO`. Cada publicação mostra a mesma linha no começo. Para ver o motivo:
 
 ```bash
-sudo journalctl -u horto-backup --since -2d
+sudo journalctl -u horto-backup --since -3d
 ```
 
 **Uma vez por mês, prove que o backup serve.** Baixe a pasta de uma cópia para o PC e, com o Docker aberto:
@@ -240,7 +257,14 @@ sudo install -m 600 -o "$USER" /opt/horto/estado/somas ~/somas.txt
 scp SEU_USUARIO@IP_DA_VPS:somas.txt "$HOME\.horto\somas-$(Get-Date -Format yyyy-MM-dd).txt"
 ```
 
-## 8. Segredos do GitHub
+## 8. Proteger a `main` e guardar os segredos do GitHub
+
+> **ATENÇÃO À ORDEM.** Primeiro proteja a `main`, depois crie o ambiente `producao` protegido, e só no passo 9 crie `PUBLICACAO_ATIVA`. Com a publicação ligada e a `main` aberta, quem conseguir gravar na `main` coloca o próprio código na VPS.
+
+**Antes de tudo**, no GitHub:
+
+- Em **Settings > Branches**, proteja a `main`: exija pull request e os trabalhos do CI, e não permita *force push*.
+- Em **Settings > Actions > General**, exija aprovação para rodar o CI de quem é de fora.
 
 O repositório é **público**. Os segredos ficam em um **ambiente protegido**, e não no repositório inteiro: só a `main` os alcança, e só depois da sua aprovação.
 
@@ -276,11 +300,17 @@ O repositório é **público**. Os segredos ficam em um **ambiente protegido**, 
    | `VPS_SERVIDOR_CONHECIDO` | o IP, um espaço e as duas primeiras partes do item 3. Ex.: `203.0.113.10 ssh-ed25519 AAAA...`. Com outra porta: `[203.0.113.10]:2222 ssh-ed25519 AAAA...` |
 
 6. Apague `publicacao` e `publicacao.pub` do PC.
-7. Em **Settings > Branches**, proteja a `main`: exija pull request e os trabalhos do CI. Em **Settings > Actions > General**, exija aprovação para rodar o CI de quem é de fora.
 
 As senhas do banco e do administrador **não** vão para o GitHub. O registro de cada publicação é público: ele mostra versões e nomes de migrations, nunca as mensagens do site, que ficam só na VPS.
 
 ## 9. Ligar a publicação
+
+> **PARE e confira.** Só continue com os quatro itens prontos:
+>
+> - [ ] a `main` está protegida (passo 8);
+> - [ ] o ambiente `producao` exige a sua aprovação e só aceita a `main` (passo 8);
+> - [ ] os segredos estão **dentro** do ambiente `producao`, e não no repositório (passo 8);
+> - [ ] `backup.sh conferir-destino` terminou com `Certo` (passo 7).
 
 Em **Settings > Secrets and variables > Actions > Variables**, crie `PUBLICACAO_ATIVA` com o valor `true`. Para desligar tudo, apague a variável.
 
@@ -302,7 +332,7 @@ O site fica fora do ar cerca de um minuto na troca. O banco não reinicia.
 | 1 | Não publicou. A versão que estava no ar continua. |
 | 2 | Pedido inválido. |
 | 3 | Há migration sem confirmação. Nada mudou. |
-| 4 | O backup falhou, por exemplo com o armazenamento externo fora do ar. Nada foi publicado. |
+| 4 | O backup falhou, por exemplo com o armazenamento externo fora do ar, ou falta provar o bloqueio do destino (passo 7). Nada foi publicado. |
 | 5 | A versão nova tem defeito. A anterior já voltou. |
 | 6 | A volta também falhou, ou não havia versão anterior. O site está parado. |
 | 7 | Outra publicação ou backup está em andamento. |
@@ -344,7 +374,7 @@ Só em último caso: **tudo o que aconteceu depois da cópia sai do site**. A ch
 1. **Na VPS**, veja os nomes das cópias:
 
    ```bash
-   sudo rclone lsf --config /opt/horto/rclone.conf copia:horto
+   sudo rclone lsf --config /opt/horto/rclone.conf copia:NOME_DO_BUCKET
    ```
 
 2. **No PC**, baixe a pasta da cópia e confira o hash:
@@ -374,9 +404,9 @@ Só em último caso: **tudo o que aconteceu depois da cópia sai do site**. A ch
    cmd /c "age -d -i ""$HOME\.horto\chave-backup.txt"" banco.sql.gz.age | ssh SEU_USUARIO@IP_DA_VPS ""cat > PASTA/banco"""
    ```
 
-5. **Na VPS**, deve terminar com `Restauração pronta e site no ar.`
+5. **Na VPS**, deve aparecer `Restauração pronta e site no ar.`
 
-A VPS monta a cópia ao lado, confere conteúdo, contagens e fotos, faz um backup do que existe agora e só então troca. Nada é apagado: as tabelas de antes ficam no banco `horto_antes_DATA`. Se alguma foto já faltava quando a cópia foi feita, ela avisa e continua.
+A VPS monta a cópia ao lado, confere conteúdo, contagens e fotos, faz um backup do que existe agora e só então troca. Nada é apagado: as tabelas de antes ficam no banco `horto_antes_DATA`. Se alguma foto já faltava quando a cópia foi feita, ela continua, e a **última linha** avisa quantos arquivos faltam.
 
 - As senhas voltam a ser as da época da cópia, e todos precisam entrar de novo.
 - **Código 3:** os dados voltaram, mas a cópia é de antes de uma migration e o site ficou parado. Publique de novo com `confirmar_migration`.
@@ -405,7 +435,7 @@ sudo /opt/horto/bin/servicos.sh ligar
 | Publicação terminou com código 6 | Rode `voltar`. Se não resolver, veja o registro do site |
 | Disco cheio | `sudo docker system df` mostra quem ocupa. **Nunca** use `docker system prune` nem `down -v`: apagam dados e atingem os outros projetos |
 | A chave de publicação vazou | Apague `PUBLICACAO_ATIVA`, crie outra chave e repita o passo 8 |
-| A VPS se perdeu | Contrate outra, troque o IP no DNS, siga os passos 4 a 10 e depois o 14, com `--soma` |
+| A VPS se perdeu | Contrate outra, troque o IP no DNS, siga os passos 4 a 10 (com um token novo do armazenamento; apague o antigo) e depois o 14, com `--soma` |
 
 O histórico fica em `/opt/horto/estado/historico.log`.
 

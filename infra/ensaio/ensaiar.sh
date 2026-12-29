@@ -4,7 +4,8 @@
 #   bash infra/ensaio/ensaiar.sh
 #
 # Precisa de Linux, como root, com docker, age, rclone, flock, openssl, curl e jq. O registro de imagens é
-# local, em 127.0.0.1, e o "armazenamento externo" é uma pasta. Nada é enviado para fora.
+# local, em 127.0.0.1. O "armazenamento externo" é uma pasta servida por WebDAV, atrás de um guarda que
+# recusa trocar e apagar. Nada é enviado para fora.
 # Opcionais: ENSAIO_IMAGEM (imagem pronta; sem ela, gera uma), ENSAIO_PASTA (pasta vazia de trabalho) e
 # ENSAIO_SO_SAUDE=1 (só instala, publica a primeira versão e confere a saúde).
 # No fim, remove só os contêineres, volumes, redes e etiquetas de imagem com o nome deste ensaio.
@@ -22,6 +23,7 @@ base_enderecos=horto.example.com
 registro=registry@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
 caddy="$(sed -n 's/^ *image: \(caddy@sha256:[0-9a-f]*\)$/\1/p' "$raiz/infra/proxy/compose.yml")"
 total=0
+servidor=""
 
 titulo() { printf '\n== %s (%s s)\n' "$*" "$SECONDS"; }
 certo() { total=$((total + 1)); printf '  ok    %s\n' "$*"; }
@@ -62,6 +64,7 @@ limpar() {
     docker logs --tail 40 "$nome-app-1" 2>&1
     find "$horto/estado/registros" -name migrar.log -exec tail -n 20 {} \; 2> /dev/null
   fi
+  if [ -n "$servidor" ]; then kill "$servidor" 2> /dev/null; fi
   for item in $(docker ps -aq --filter "name=^$nome"); do
     docker rm -f -v "$item" > /dev/null 2>&1 # -v: também o volume sem nome do próprio contêiner
   done
@@ -154,6 +157,44 @@ codigo 2 "recusa argumento a mais" porta_ssh "voltar x"
 codigo 2 "recusa comando emendado" porta_ssh "publicar $d1 $(commit 1) 7;id"
 codigo 2 "recusa segunda linha" porta_ssh $'versao\nid'
 
+titulo "Destino do backup"
+codigo 1 "destino que deixa trocar ou apagar é recusado" "$bin/backup.sh" conferir-destino
+codigo 4 "e bloqueia a publicação" publicar 1
+porta_dav="$((porta + 1))"
+porta_guarda="$((porta + 2))"
+rclone serve webdav "$externo" --addr "127.0.0.1:$porta_dav" > "$pasta/dav.log" 2>&1 &
+servidor=$!
+cat > "$pasta/guarda.caddy" << E
+{
+	admin off
+	auto_https off
+}
+http://127.0.0.1:$porta_guarda {
+	bind 127.0.0.1
+	@apagar method DELETE MOVE
+	respond @apagar 403
+	@trocar {
+		method PUT
+		file {
+			root $externo
+			try_files {path}
+		}
+	}
+	respond @trocar 403
+	reverse_proxy 127.0.0.1:$porta_dav
+}
+E
+docker run -d --name "$nome-guarda" --network host --memory 64m -v "$pasta/guarda.caddy:/etc/caddy/Caddyfile:ro" \
+  -v "$externo:$externo:ro" "$caddy" > /dev/null
+printf '[copia]\ntype = webdav\nvendor = other\nurl = http://127.0.0.1:%s\n' "$porta_guarda" > "$horto/rclone.conf"
+trocar_env BACKUP_DESTINO copia:horto
+for _ in $(seq 30); do
+  if curl -s -o /dev/null "http://127.0.0.1:$porta_guarda/"; then break; fi
+  sleep 1
+done
+codigo 0 "destino que recusa trocar e apagar é aceito" "$bin/backup.sh" conferir-destino
+externo="$externo/horto"
+
 titulo "1. Primeira instalação em banco vazio"
 codigo 3 "banco vazio pede confirmação das migrations" publicar 1
 ultima="$(sed -n 's/.*confirmar_migration=//p' "$pasta/saida" | head -n 1)"
@@ -163,6 +204,7 @@ confere "versão 1 no ar" igual "$(no_ar)" "$(curto 1)"
 confere "o site lê e grava" app_sql "UPDATE loja SET versao = versao WHERE id = 0"
 codigo 1 "o usuário do site não cria tabela" app_sql "CREATE TABLE invasao (id INT)"
 codigo 1 "o usuário do site não apaga tabela" app_sql "DROP TABLE pedido"
+codigo 1 "o usuário do site não altera o histórico das migrations" app_sql "DELETE FROM flyway_schema_history"
 confere "usuário sem privilégio" igual "$(docker exec "$nome-app-1" id -u)" 10001
 codigo 1 "sistema de arquivos só leitura" docker exec "$nome-app-1" sh -c 'touch /app/x 2> /dev/null || exit 1'
 
@@ -297,6 +339,7 @@ confere "nada mudou no banco" igual "$(tem_ensaio)" 0
 confere "versão 1 continua no ar" igual "$(no_ar)" "$(curto 1)"
 APP_IMAGEM=nada:nada PROJETO=outro codigo 0 "com a versão certa, segue; ignora variáveis de fora" publicar 2 900
 confere "a tabela nova existe" igual "$(tem_ensaio)" 1
+confere "e o site grava nela" app_sql "INSERT INTO ensaio VALUES (1); DELETE FROM ensaio"
 confere "versão 2 no ar" igual "$(no_ar)" "$(curto 2)"
 confere "o banco não reiniciou" igual "$(docker inspect -f '{{.State.StartedAt}}' "$nome-mysql-1")" "$banco_antes"
 
@@ -323,6 +366,11 @@ confere "voltar não mexe no banco" igual "$(tem_ensaio) $(dados)" "1 2/1/1"
 codigo 0 "voltar de novo desfaz a volta" "$bin/publicar.sh" voltar
 confere "versão 2 no ar" igual "$(no_ar)" "$(curto 2)"
 codigo 0 "mostra a versão" "$bin/publicar.sh" versao
+confere "com a data do último backup bom" grep -q '^último backup bom: 20' "$pasta/saida"
+confere "sem aviso, porque está em dia" test -z "$(grep AVISO "$pasta/saida" || true)"
+touch -d '3 days ago' "$horto/estado/backup-ok"
+codigo 0 "mostra a versão, com backup de 3 dias" "$bin/publicar.sh" versao
+confere "avisa que está atrasado" grep -q '^AVISO: o backup está ATRASADO' "$pasta/saida"
 
 titulo "5. Backup e restauração"
 sleep 1 # nome diferente do backup anterior
@@ -333,25 +381,11 @@ confere "o banco está criptografado" igual "$(head -c 18 "$externo/$copia/banco
 confere "as contagens são as do banco" grep -qx 'produto|1' "$externo/$copia/contagens.txt"
 confere "a cópia tem as fotos" test "$(age -d -i "$pasta/chave.txt" "$externo/$copia/fotos.tar.gz.age" | tar -tz | grep -c "$foto-")" -eq 2
 confere "na VPS ficam no máximo 3 cópias" test "$(find "$horto/backups" -mindepth 1 -maxdepth 1 | wc -l)" -le 3
-retencao() (
-  # shellcheck source-path=SCRIPTDIR source=../bin/retencao.sh
-  . "$bin/retencao.sh"
-  export AGORA
-  AGORA="$(date -u -d '2027-06-30 12:00' +%s)"
-  for dia in $(seq 0 119); do date -u -d "2027-06-30 04:40 UTC $dia days ago" '+horto-%Y%m%dT%H%M%SZ-diario'; done > "$pasta/nomes"
-  echo pasta-de-outro-projeto >> "$pasta/nomes"
-  a_apagar < "$pasta/nomes" > "$pasta/apagar"
-  grep -vxFf "$pasta/apagar" "$pasta/nomes" | grep -c '^horto-'
-)
-# 14 dias (17 a 30 de junho), mais 31 de maio e 30 de abril.
-confere "guarda 14 diárias e 3 mensais" igual "$(retencao)" 16
-confere "nunca apaga pasta de outro projeto" test -z "$(grep outro "$pasta/apagar" || true)"
-# 20 cópias antigas inventadas, vazias.
-mkdir -p "$externo/outro-projeto" "$externo"/horto-202501{01..20}T044000Z-diario
-trocar_env BACKUP_DESTINO /dev/null/fora-do-ar
+touch -d '3 days ago' "$horto/estado/backup-ok"
+docker stop "$nome-guarda" > /dev/null
 codigo 4 "armazenamento fora do ar bloqueia a publicação" publicar 1
-trocar_env BACKUP_DESTINO "$externo"
-confere "sem cópia nova, a antiga não é apagada" test -d "$externo/horto-20250107T044000Z-diario"
+confere "e a publicação avisa que o backup está atrasado" grep -q '^AVISO: o backup está ATRASADO' "$pasta/saida"
+docker start "$nome-guarda" > /dev/null
 
 if command -v pwsh > /dev/null; then
   codigo 0 "testar-restauracao.ps1 aprova a cópia" pwsh -NoProfile -File "$raiz/scripts/testar-restauracao.ps1" \
@@ -360,6 +394,12 @@ if command -v pwsh > /dev/null; then
 else
   echo "  AVISO sem pwsh: testar-restauracao.ps1 NÃO foi ensaiado aqui"
 fi
+
+# Outra cópia, agora com uma foto que o banco cita e não existe: 2 arquivos, pequena e grande.
+raiz_sql "INSERT INTO midia (id, loja_id, tipo, formato, largura, altura, bytes, criada_em)
+  SELECT 'ensaio-foto-que-falta0', loja_id, tipo, formato, largura, altura, bytes, criada_em FROM midia WHERE id = '$foto'"
+codigo 0 "backup com foto faltando" "$bin/backup.sh" diario
+copia="$(find "$externo" -mindepth 1 -maxdepth 1 -name '*-diario' -printf '%f\n' | sort | tail -n 1)"
 
 # Faz o papel do PC: abre a cópia e manda cada parte para a fila que restaurar.sh mostra em "PASTA:".
 restaurar() { # <pasta da cópia no PC> <argumentos...>
@@ -393,16 +433,15 @@ codigo 1 "VPS que não fez a cópia pede o hash" restaurar "$externo/$copia" "$c
 confere "nada foi trocado até aqui" igual "$(raiz_sql 'SELECT nome FROM produto')" "Depois do backup"
 soma="$(sha256sum < "$externo/$copia/SHA256SUMS" | cut -d ' ' -f 1)"
 codigo 0 "restaura com o hash informado" restaurar "$externo/$copia" "$copia" CONFIRMO --soma "$soma"
+confere "a última linha conta as fotos que faltam" grep -q '^AVISO: faltam 2 arquivos de foto' <<< "$(tail -n 1 "$pasta/saida")"
+codigo 1 "o histórico das migrations continua protegido" app_sql "DELETE FROM flyway_schema_history"
 confere "os dados do backup voltaram" igual "$(raiz_sql 'SELECT nome FROM produto')" "Rosas do ensaio"
-confere "contagens iguais" igual "$(dados)" 2/1/1
+confere "contagens iguais" igual "$(dados)" 2/1/2
 confere "a foto voltou" igual "$(situacao_http flores.example.net "/midia/$foto/grande")" 200
 confere "o banco de antes ficou guardado" igual "$(raiz_sql "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name LIKE 'horto\\_antes\\_%'")" 1
 confere "os logins antigos não valem" igual "$(chamar "$painel" GET /api/acesso/eu -o /dev/null -w '%{http_code}')" 401
 confere "a separação entre hortos continua no banco" test "$(raiz_sql "SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema = 'horto' AND unique_constraint_schema = 'horto'")" -ge 6
-# Hoje e as 13 mais novas das antigas (dias 8 a 20) completam 14 dias.
-confere "depois de uma cópia nova, a 15ª sai" test ! -d "$externo/horto-20250107T044000Z-diario"
-confere "e a 14ª fica" test -d "$externo/horto-20250108T044000Z-diario"
-confere "a pasta de outro projeto ficou" test -d "$externo/outro-projeto"
+confere "nenhuma cópia externa foi apagada" test "$(find "$externo" -name SHA256SUMS | wc -l)" -gt 3
 
 titulo "Registros do proxy"
 segredo="valor-$(openssl rand -hex 8)"

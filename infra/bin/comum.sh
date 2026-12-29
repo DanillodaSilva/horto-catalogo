@@ -76,6 +76,21 @@ app_ligado() {
   [ -n "$(compose ps -q --status running app 2> /dev/null)" ]
 }
 
+# Diz quando foi o último backup bom e avisa se passou de 48 horas. Só data: a saída pode ir ao GitHub.
+ultimo_backup() {
+  local quando horas
+  if [ ! -f "$ESTADO/backup-ok" ]; then
+    dizer "último backup bom: nenhum"
+    return 0
+  fi
+  quando="$(stat -c %Y "$ESTADO/backup-ok")"
+  horas=$((($(date +%s) - quando) / 3600))
+  dizer "último backup bom: $(date -u -d "@$quando" '+%F %H:%M') UTC, há $horas horas"
+  if [ "$horas" -ge 48 ]; then
+    dizer "AVISO: o backup está ATRASADO, passou de 48 horas. Veja docs/PUBLICAR.md, passo 7."
+  fi
+}
+
 # Espera o contêiner ficar saudável e responder com o commit certo.
 esperar_app() { # <commit>
   local prazo id saude reinicios resposta

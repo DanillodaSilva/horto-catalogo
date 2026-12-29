@@ -156,11 +156,15 @@ if ! diff "$pasta/contagens.txt" \
   <(banco DB_MIGRACAO_SENHA bash /banco/contar.sh horto_novo -h 127.0.0.1 -u horto_migracao < /dev/null) > /dev/null; then
   parar 1 "As contagens não batem. Nada foi trocado."
 fi
+resumo_fotos=""
 if [ -n "$tem_fotos" ]; then
   faltando="$(banco DB_MIGRACAO_SENHA bash /banco/fotos.sh horto_novo -h 127.0.0.1 -u horto_migracao < /dev/null \
     | nas_fotos "cd /midia/.restaurando-$marca; while read -r foto; do [ -s \"\$foto\" ] || echo \"\$foto\"; done")"
   # Só avisa: o conteúdo é o do backup, então a foto já faltava antes dele.
-  if [ -n "$faltando" ]; then dizer "AVISO: $(wc -l <<< "$faltando") arquivos de foto já faltavam quando a cópia foi feita."; fi
+  if [ -n "$faltando" ]; then
+    resumo_fotos="AVISO: faltam $(wc -l <<< "$faltando") arquivos de foto. Já faltavam quando a cópia foi feita."
+    dizer "$resumo_fotos"
+  fi
 fi
 # Um login aberto na época da cópia não pode voltar a valer.
 sql "DELETE FROM horto_novo.SPRING_SESSION"
@@ -194,9 +198,11 @@ if [ -n "$pendentes" ]; then
   dizer "A cópia é de antes destas migrations:"
   dizer "$pendentes"
   dizer "O site ficou parado. Publique de novo, com confirmar_migration, para aplicá-las."
+  if [ -n "$resumo_fotos" ]; then dizer "$resumo_fotos"; fi
   exit 3
 fi
 compose up -d --no-deps app
 esperar_app "$(campo "$ESTADO/atual.env" APP_COMMIT)" || parar 1 "Os dados voltaram, mas o site não subiu."
 parado=""
 dizer "Restauração pronta e site no ar."
+if [ -n "$resumo_fotos" ]; then dizer "$resumo_fotos"; fi

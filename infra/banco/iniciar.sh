@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Cria os três usuários do banco. A imagem do MySQL executa este arquivo só com o volume vazio.
 #   horto_migracao  muda as tabelas (e monta uma restauração ao lado, em horto_novo)
-#   horto_app       só lê e grava dados
+#   horto_app       só lê e grava dados; as permissões, tabela por tabela, vêm de permissoes.sh
 #   horto_backup    só lê
 for nome in DB_MIGRACAO_SENHA DB_SENHA DB_BACKUP_SENHA; do
   # Formato fechado: a senha entra no SQL abaixo.
@@ -17,6 +17,5 @@ CREATE USER 'horto_backup'@'%' IDENTIFIED BY '$DB_BACKUP_SENHA';
 GRANT ALL ON horto.* TO 'horto_migracao'@'%';
 GRANT ALL ON \`horto\\_novo\`.* TO 'horto_migracao'@'%';
 GRANT ALL ON \`horto\\_antes\\_%\`.* TO 'horto_migracao'@'%';
-GRANT SELECT, INSERT, UPDATE, DELETE ON horto.* TO 'horto_app'@'%';
 GRANT SELECT, SHOW VIEW, TRIGGER ON horto.* TO 'horto_backup'@'%';
 SQL

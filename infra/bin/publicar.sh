@@ -43,6 +43,7 @@ if [ "$acao" = versao ]; then
     fi
   done
   if app_ligado; then dizer "site: ligado"; else dizer "site: parado"; fi
+  ultimo_backup
   exit 0
 fi
 
@@ -128,7 +129,13 @@ repositorio="$(valor IMAGEM_REPOSITORIO)"
 imagem="$repositorio@$digest"
 
 dizer "1/7 Conferindo configuração e espaço em disco"
+if [ -f "$ESTADO/atual.env" ]; then ultimo_backup; fi
 compose --profile ferramentas config -q || parar 1 "O .env ou o compose.prod.yml tem erro."
+# Sem isto, quem invadisse a VPS apagaria também as cópias de fora.
+destino="$(valor BACKUP_DESTINO)"
+if [ -z "$destino" ] || [ "$(cat "$ESTADO/destino-conferido" 2> /dev/null || true)" != "$destino" ]; then
+  parar 4 "Falta provar que o destino do backup não deixa apagar cópias. Na VPS: backup.sh conferir-destino"
+fi
 minimo="$(valor ESPACO_MINIMO_MB 3000)"
 [[ "$minimo" =~ ^[0-9]+$ ]] || parar 1 "ESPACO_MINIMO_MB inválido no .env."
 for pasta in "$BASE" "$(docker info -f '{{.DockerRootDir}}')"; do
@@ -188,6 +195,8 @@ if [ -n "$pendentes" ]; then
 else
   dizer "Nada a aplicar."
 fi
+banco MYSQL_ROOT_SENHA bash /banco/permissoes.sh < /dev/null \
+  || parar 1 "Não foi possível dar as permissões do banco. O site não foi trocado."
 
 dizer "6/7 Trocando o site e conferindo a saúde"
 trocar nova || desfazer

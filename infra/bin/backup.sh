@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Copia o banco e as fotos, criptografa e envia para fora da VPS.
 # Uso: backup.sh [diario|publicacao|restauracao]
+#      backup.sh conferir-destino   prova que o destino não deixa esta VPS apagar nem trocar uma cópia
+# Nada aqui apaga cópia externa: quem invadisse a VPS poderia fazer o mesmo. Isso é do provedor.
 # O conteúdo nunca toca o disco sem criptografia. Só a chave privada, que fica com o dono, abre.
 # shellcheck source-path=SCRIPTDIR source=comum.sh
 . "$(dirname "$(readlink -f "$0")")/comum.sh"
@@ -10,7 +12,8 @@
 set -o pipefail
 
 motivo="${1:-diario}"
-[[ "$motivo" =~ ^(diario|publicacao|restauracao)$ ]] || parar 2 "Uso: backup.sh [diario|publicacao|restauracao]"
+[[ "$motivo" =~ ^(diario|publicacao|restauracao|conferir-destino)$ ]] \
+  || parar 2 "Uso: backup.sh [diario|publicacao|restauracao|conferir-destino]"
 preparar
 travar 1800
 
@@ -20,6 +23,22 @@ destino="${destino%/}"
 [[ "$chave" =~ ^age1[a-z0-9]{20,}$ ]] || parar 1 "BACKUP_CHAVE_PUBLICA precisa ser a chave pública do age (age1...)."
 [ -n "$destino" ] || parar 1 "Falta BACKUP_DESTINO no .env."
 limites=(--contimeout 15s --timeout 120s --retries 3 --low-level-retries 3)
+
+if [ "$motivo" = conferir-destino ]; then
+  : > "$ESTADO/destino-conferido"
+  teste="$destino/teste-$(date -u +%Y%m%dT%H%M%SZ)-$$/teste.txt"
+  ler() { rclone cat "${limites[@]}" "$teste"; }
+  rclone rcat "${limites[@]}" "$teste" <<< original || parar 1 "O destino não aceitou o arquivo de teste."
+  [ "$(ler)" = original ] || parar 1 "O destino não devolveu o arquivo de teste."
+  # O que vale é o arquivo continuar lá, igual, e não o código que o rclone devolve.
+  rclone rcat --retries 1 "$teste" <<< trocado > /dev/null 2>&1 || true
+  [ "$(ler 2> /dev/null || true)" = original ] || parar 1 "PERIGO: o destino deixou TROCAR um arquivo. Falta o bloqueio no provedor."
+  rclone deletefile --retries 1 "$teste" > /dev/null 2>&1 || true
+  [ "$(ler 2> /dev/null || true)" = original ] || parar 1 "PERIGO: o destino deixou APAGAR um arquivo. Falta o bloqueio no provedor."
+  printf '%s\n' "$destino" > "$ESTADO/destino-conferido"
+  dizer "Certo: o destino não deixou trocar nem apagar. Confira no provedor se o prazo do bloqueio é de 100 dias."
+  exit 0
+fi
 
 nome="horto-$(date -u +%Y%m%dT%H%M%SZ)-$motivo"
 pasta="$BASE/backups/$nome"
@@ -76,17 +95,3 @@ dizer "Hash da cópia, para anotar fora da VPS: $soma"
 while read -r velha; do
   apagar_local "$velha"
 done < <(find "$BASE/backups" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | so_nossos | sort -r | tail -n +4)
-
-# Fora da VPS: 14 diárias e 3 mensais. Só chega aqui depois de uma cópia nova enviada e conferida.
-if lista="$(rclone lsf "${limites[@]}" --dirs-only "$destino")"; then
-  while read -r velha; do
-    [ -n "$velha" ] || continue
-    if rclone purge "${limites[@]}" "$destino/$velha"; then
-      dizer "Cópia externa antiga apagada: $velha"
-    else
-      erro "Não foi possível apagar a cópia externa antiga $velha."
-    fi
-  done < <(a_apagar <<< "${lista//\//}")
-else
-  erro "Não foi possível listar as cópias externas."
-fi
