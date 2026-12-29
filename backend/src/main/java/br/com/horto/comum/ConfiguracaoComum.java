@@ -5,6 +5,7 @@ import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomize
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.cfg.EnumFeature;
 
 @Configuration(proxyBeanMethods = false)
@@ -16,9 +17,13 @@ class ConfiguracaoComum {
         return Clock.systemUTC();
     }
 
-    /** Sem isso, o número 0 valeria como o primeiro item de qualquer lista fechada. */
+    /**
+     * Sem isso, o número 0 valeria como o primeiro item de qualquer lista fechada, e um preço com fração de
+     * centavo seria cortado em silêncio.
+     */
     @Bean
-    JsonMapperBuilderCustomizer listasFechadasSoPorNome() {
-        return builder -> builder.enable(EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS);
+    JsonMapperBuilderCustomizer leituraRigorosa() {
+        return builder -> builder.enable(EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS)
+                .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
     }
 }
