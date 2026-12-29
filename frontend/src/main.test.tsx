@@ -1,6 +1,11 @@
 import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+// Aqui só interessa qual parte abre; cada uma tem os próprios testes.
+vi.mock('./loja/index', () => ({ default: () => <h1>Loja</h1> }))
+vi.mock('./painel/index', () => ({ default: () => <h1>Painel</h1> }))
+vi.mock('./admin/index', () => ({ default: () => <h1>Admin</h1> }))
+
 beforeEach(() => {
   document.body.innerHTML = '<div id="root"></div>'
 })
