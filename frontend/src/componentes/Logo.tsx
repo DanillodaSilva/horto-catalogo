@@ -31,6 +31,8 @@ export function Logo({
         <img
           src={urlFoto(logoId, 'logo')}
           alt=""
+          width={240}
+          height={240}
           className="size-full object-cover"
           onError={() => setQuebrada(logoId)}
         />

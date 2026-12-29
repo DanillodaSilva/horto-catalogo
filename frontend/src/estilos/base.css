@@ -97,8 +97,9 @@
     outline-offset: 2px;
   }
 
-  /* O título recebe foco por código ao trocar de tela, para o leitor de tela. */
-  h1:focus {
+  /* O título e o conteúdo recebem foco por código ao trocar de tela ou pular o topo. */
+  h1:focus,
+  main:focus {
     outline: none;
   }
 

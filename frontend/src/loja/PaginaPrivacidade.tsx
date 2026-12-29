@@ -1,4 +1,5 @@
 import type { LojaPublica } from '../api/tipos'
+import { linkNoTexto } from '../componentes/estilos'
 import { Voltar } from '../componentes/Voltar'
 import { useTitulo } from '../util/titulo'
 import { formatarWhatsapp, linkDoWhatsapp } from '../util/whatsapp'
@@ -30,10 +31,7 @@ export function PaginaPrivacidade({ loja }: { loja: LojaPublica }) {
         <h2>Fale com a loja</h2>
         <p>
           Dúvidas ou pedidos sobre os seus dados: {loja.nome}, WhatsApp{' '}
-          <a
-            href={linkDoWhatsapp(loja.whatsapp)}
-            className="text-preco underline underline-offset-4"
-          >
+          <a href={linkDoWhatsapp(loja.whatsapp)} className={linkNoTexto}>
             {formatarWhatsapp(loja.whatsapp)}
           </a>
           .

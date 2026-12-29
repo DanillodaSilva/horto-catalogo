@@ -38,6 +38,8 @@ export function Foto({ id, alt, tamanho, sizes, prioridade, apagada, className }
           }
           src={urlFoto(id, tamanho)}
           alt={alt}
+          width={480}
+          height={480}
           className={classes('size-full object-cover', apagada && 'opacity-45 grayscale-60')}
           onError={() => setQuebrada(id)}
         />

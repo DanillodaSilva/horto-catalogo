@@ -79,6 +79,7 @@ beforeEach(() => {
     'GET /painel/atendimento': [200, ATENDIMENTO],
   }
   vi.stubGlobal('scrollTo', vi.fn())
+  vi.stubGlobal('scrollBy', vi.fn())
   vi.stubGlobal('fetch', async (caminho: string, { method, body }: RequestInit) => {
     const rota = `${method} ${caminho.replace('/api', '')}`
     const corpo: unknown = typeof body === 'string' ? JSON.parse(body) : body

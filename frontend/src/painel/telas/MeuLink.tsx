@@ -73,7 +73,7 @@ function Conteudo({ link }: { link: LinkPainel }) {
             </a>
           </div>
         </div>
-        <h3>Como pôr no Instagram</h3>
+        <h2 className="text-h3">Como pôr no Instagram</h2>
         <ol className="grid list-decimal gap-1.5 pl-[22px]">
           <li>Toque em Copiar link.</li>
           <li>No Instagram, abra seu perfil e toque em Editar perfil.</li>

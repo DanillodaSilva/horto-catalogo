@@ -60,7 +60,15 @@ export function EscolhaDeFoto({ fotoId, ...envio }: Props) {
   return (
     <div className="grid gap-[7px]">
       <div className="relative grid min-h-[220px] place-items-center overflow-hidden rounded-loja border-[1.5px] border-dashed border-contorno bg-fundo has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-preco">
-        {imagem && <img src={imagem} alt="" className="absolute inset-0 size-full object-cover" />}
+        {imagem && (
+          <img
+            src={imagem}
+            alt=""
+            width={1200}
+            height={1200}
+            className="absolute inset-0 size-full object-cover"
+          />
+        )}
         <span
           role="status"
           className="relative flex min-h-11 items-center gap-2 rounded-full bg-papel px-4 py-[9px]"

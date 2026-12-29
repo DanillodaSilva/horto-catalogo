@@ -6,6 +6,7 @@ import { avisar } from '../componentes/avisar'
 import { Botao } from '../componentes/Botao'
 import { Carregando, Esqueleto, LinhasCarregando } from '../componentes/Carregando'
 import { classes, estiloDoBotao, estiloDoChip, fileiraDeChips } from '../componentes/estilos'
+import { PularParaConteudo } from '../componentes/PularParaConteudo'
 import { SemInternet } from '../componentes/SemInternet'
 import { ErroTela } from '../componentes/Vazio'
 import { ErroCarregamento } from '../sistema/ErroCarregamento'
@@ -62,9 +63,10 @@ function Topo({ eu }: { eu: Eu }) {
   const { pathname } = useLocation()
   const conta = pathname === '/conta'
   return (
-    <header className="px-margem sticky -top-[52px] z-4 grid grid-cols-[1fr_auto] items-center gap-2 bg-faixa py-2 md:top-0 md:flex md:justify-between md:py-2.5">
-      <p className="font-titulo truncate text-[20px] md:hidden">{eu.loja?.nome}</p>
-      <nav aria-label="Painel" className="order-1 col-span-2 md:order-none">
+    <header className="px-margem sticky -top-[52px] z-4 flex flex-wrap items-center gap-2 bg-faixa py-2 md:top-0 md:justify-between md:py-2.5">
+      {/* Com a letra muito aumentada, o nome fica com a linha inteira. */}
+      <p className="font-titulo flex-[1_1_5em] truncate text-[20px] md:hidden">{eu.loja?.nome}</p>
+      <nav aria-label="Painel" className="order-1 w-full md:order-none md:w-auto">
         <div className={fileiraDeChips}>
           {ABAS.map(({ para, nome, ativa }) => (
             <Link
@@ -113,9 +115,10 @@ export function Protegida() {
   }
   return (
     <>
+      <PularParaConteudo />
       <Topo eu={eu} />
       <SemInternet>Sem internet. Confira a conexão.</SemInternet>
-      <main className="px-margem pt-7 pb-[110px]">
+      <main id="conteudo" className="px-margem pt-7 pb-[110px]">
         <Outlet />
       </main>
     </>

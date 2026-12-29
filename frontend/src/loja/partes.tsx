@@ -5,9 +5,9 @@ import { urlFoto } from '../api/foto'
 import { Foto } from '../componentes/Foto'
 import { classes, estiloDoBotao, gradeDeProdutos, gradeDesencontrada } from '../componentes/estilos'
 import { Icone } from '../componentes/Icone'
+import { Preco } from '../componentes/Preco'
 import { Selo } from '../componentes/Selo'
 import type { ProdutoPublico } from '../api/tipos'
-import { formatarPreco } from '../util/preco'
 
 /** Link do site. Na prévia do admin é só texto: nada sai do lugar. */
 export function LinkDaLoja({
@@ -80,6 +80,8 @@ export function FotoDeAbertura({
       srcSet={`${urlFoto(id, 'pequena')} 480w, ${urlFoto(id, 'grande')} 1200w`}
       sizes={sizes}
       alt=""
+      width={1200}
+      height={1200}
       fetchPriority="high"
       className="absolute inset-0 size-full object-cover"
       onError={() => setQuebrada(id)}
@@ -135,7 +137,9 @@ function CartaoDaLoja({
         )}
       >
         <span className="font-titulo text-item text-balance wrap-anywhere">{nome}</span>
-        <b className={emFalta ? 'text-suave' : 'text-preco'}>{formatarPreco(precoCentavos)}</b>
+        <b className={emFalta ? 'text-suave' : 'text-preco'}>
+          <Preco centavos={precoCentavos} />
+        </b>
       </span>
     </LinkDaLoja>
   )

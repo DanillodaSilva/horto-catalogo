@@ -33,6 +33,8 @@ function Capa({ id }: { id: string | null }) {
     <img
       src={urlFoto(id, 'pequena')}
       alt=""
+      width={480}
+      height={480}
       loading="lazy"
       decoding="async"
       className="absolute inset-0 size-full object-cover"

@@ -1,5 +1,5 @@
 import { ShoppingBag } from 'lucide-react'
-import { classes, estiloDoBotao } from '../componentes/estilos'
+import { classes, estiloDoBotao, linkNoTexto } from '../componentes/estilos'
 import { Icone } from '../componentes/Icone'
 import { Logo } from '../componentes/Logo'
 import { formatarDias } from '../util/datas'
@@ -45,7 +45,6 @@ export function Topo({
 
 export function Rodape({ loja, previa }: { loja: LojaDaPagina; previa?: boolean }) {
   const { nome, cidade, whatsapp, diasSemana } = loja
-  const estiloDoLink = '-my-[9px] inline-flex min-h-11 items-center text-preco underline underline-offset-4'
   return (
     <footer className="px-margem grid justify-items-start gap-1.5 bg-faixa pt-[30px] pb-[110px] @3xl:pb-12">
       <h2 className="text-h3 wrap-anywhere">{nome}</h2>
@@ -53,15 +52,15 @@ export function Rodape({ loja, previa }: { loja: LojaDaPagina; previa?: boolean 
       <p>
         WhatsApp:{' '}
         {previa ? (
-          <span className={estiloDoLink}>{formatarWhatsapp(whatsapp)}</span>
+          <span className={linkNoTexto}>{formatarWhatsapp(whatsapp)}</span>
         ) : (
-          <a href={linkDoWhatsapp(whatsapp)} className={estiloDoLink}>
+          <a href={linkDoWhatsapp(whatsapp)} className={linkNoTexto}>
             {formatarWhatsapp(whatsapp)}
           </a>
         )}
       </p>
       <p>Atendimento: {formatarDias(diasSemana)}</p>
-      <LinkDaLoja previa={previa} para="/privacidade" className={estiloDoLink}>
+      <LinkDaLoja previa={previa} para="/privacidade" className={linkNoTexto}>
         Privacidade
       </LinkDaLoja>
     </footer>

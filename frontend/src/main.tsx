@@ -5,6 +5,7 @@ import { type ComponentType, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Contexto } from './api/tipos'
 import { descobrirContexto } from './config/contexto'
+import { porIconeNeutro } from './config/dev/icone'
 import { recarregarSeFaltarArquivo } from './config/recarregar'
 import './estilos/index.css'
 import { ErroCarregamento, LimiteDeErro } from './sistema/ErroCarregamento'
@@ -29,6 +30,7 @@ const raiz = createRoot(elemento)
 
 async function abrir() {
   recarregarSeFaltarArquivo()
+  if (import.meta.env.DEV) porIconeNeutro()
 
   if (import.meta.env.DEV && /^\/_dev(\/|$)/.test(location.pathname)) {
     carregarLetra('GILDA')

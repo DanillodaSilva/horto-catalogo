@@ -45,7 +45,7 @@ export function Confirmacao({
         <Dialogo.Overlay className="fixed inset-0 z-40 bg-[#46372980]" />
         <Dialogo.Content
           role="alertdialog"
-          className="fixed top-1/2 left-1/2 z-50 grid max-h-[90dvh] w-[min(400px,92vw)] -translate-1/2 gap-4 overflow-y-auto rounded-caixa bg-papel p-[26px] text-texto"
+          className="fixed top-1/2 left-1/2 z-50 grid max-h-[90dvh] w-[min(400px,92vw)] -translate-1/2 gap-4 overflow-y-auto overscroll-contain rounded-caixa bg-papel p-[26px] text-texto"
           onOpenAutoFocus={(evento) => {
             evento.preventDefault()
             focoAnterior.current = document.activeElement

@@ -13,7 +13,8 @@ export default defineConfig({
     baseURL: 'http://flordeexemplo.localhost:5181',
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
-    trace: 'retain-on-failure',
+    // O trace guarda tudo que foi digitado, senhas inclusive.
+    trace: 'off',
   },
   projects: [
     {

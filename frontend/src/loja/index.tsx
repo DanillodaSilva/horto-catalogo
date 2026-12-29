@@ -13,6 +13,7 @@ import { BarraFixa } from '../componentes/BarraFixa'
 import { Carregando, GradeCarregando } from '../componentes/Carregando'
 import { classes, estiloDoBotao } from '../componentes/estilos'
 import { Icone } from '../componentes/Icone'
+import { PularParaConteudo } from '../componentes/PularParaConteudo'
 import { SemInternet } from '../componentes/SemInternet'
 import { ErroTela, Vazio } from '../componentes/Vazio'
 import NaoEncontrada from '../sistema/NaoEncontrada'
@@ -98,6 +99,7 @@ function Site({ loja, semConexao }: { loja: LojaPublica; semConexao: boolean }) 
 
   return (
     <>
+      <PularParaConteudo />
       <div className="@container">
         <Topo loja={loja} unidades={unidades} />
         {semConexao ? (
@@ -107,7 +109,7 @@ function Site({ loja, semConexao }: { loja: LojaPublica; semConexao: boolean }) 
         ) : (
           <SemInternet>Sem internet. Sua lista está guardada.</SemInternet>
         )}
-        <main className="min-h-[70vh]">
+        <main id="conteudo" className="min-h-[70vh]">
           <Routes>
             <Route
               index

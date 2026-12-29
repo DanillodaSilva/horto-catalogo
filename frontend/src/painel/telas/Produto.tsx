@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { type ReactNode, useState } from 'react'
+import { type FocusEvent, type ReactNode, useRef, useState } from 'react'
 import { useWatch } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ErroApi } from '../../api/cliente'
@@ -35,7 +35,18 @@ function Formulario({ produto, children }: { produto?: ProdutoPainel; children?:
   const cliente = useQueryClient()
   const navegar = useNavigate()
   const [enviandoFoto, setEnviandoFoto] = useState(false)
+  const barra = useRef<HTMLDivElement>(null)
   useTeclado()
+
+  /** Em campo de texto o navegador só garante a linha do cursor: o resto ficaria sob a barra. */
+  function sairDeTrasDaBarra({ target }: FocusEvent) {
+    requestAnimationFrame(() => {
+      if (!barra.current) return
+      const coberto =
+        target.getBoundingClientRect().bottom + 12 - barra.current.getBoundingClientRect().top
+      if (coberto > 0) window.scrollBy(0, coberto)
+    })
+  }
 
   const formulario = useFormulario({
     esquema: esquemaDoProduto,
@@ -86,7 +97,10 @@ function Formulario({ produto, children }: { produto?: ProdutoPainel; children?:
       />
       {/* Caixa partida em campos e barra: um item de grid não gruda embaixo (sticky). */}
       <div className="rounded-caixa border border-linha bg-papel [--dentro:clamp(18px,3cqi,28px)] *:px-(--dentro)">
-        <div className="grid gap-[18px] pt-(--dentro) pb-[18px] max-md:[&_:is(input,select,textarea)]:scroll-mb-28">
+        <div
+          onFocus={sairDeTrasDaBarra}
+          className="grid gap-[18px] pt-(--dentro) pb-[18px] max-md:[&_:is(input,select,textarea)]:scroll-mb-28"
+        >
           <Campo rotulo="Nome" maxLength={60} autoComplete="off" {...campo('nome')} />
           <Campo
             rotulo="Preço em reais"
@@ -113,7 +127,10 @@ function Formulario({ produto, children }: { produto?: ProdutoPainel; children?:
           />
         </div>
         {/* No celular, presa embaixo: dá para salvar logo depois do preço, com o teclado aberto. */}
-        <div className="grid gap-3 rounded-b-caixa bg-papel pb-(--dentro) max-md:sticky max-md:bottom-(--teclado,0px) max-md:border-t max-md:border-linha max-md:pt-2.5 max-md:pb-[calc(10px+env(safe-area-inset-bottom,0px))]">
+        <div
+          ref={barra}
+          className="grid gap-3 rounded-b-caixa bg-papel pb-(--dentro) max-md:sticky max-md:bottom-(--teclado,0px) max-md:border-t max-md:border-linha max-md:pt-2.5 max-md:pb-[calc(10px+env(safe-area-inset-bottom,0px))]"
+        >
           <FalhaAoSalvar
             falha={falha}
             mudou={mudou}

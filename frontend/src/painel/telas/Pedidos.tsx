@@ -51,7 +51,9 @@ function Cartao({ pedido }: { pedido: PedidoPainel }) {
   return (
     <article className={classes(caixa, 'gap-3!')} aria-labelledby={`pedido-${numero}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id={`pedido-${numero}`}>Pedido {numero}</h3>
+        <h2 id={`pedido-${numero}`} className="text-h3">
+          Pedido {numero}
+        </h2>
         <Selo tom={tom}>{selo}</Selo>
       </div>
       <ul className="wrap-anywhere">

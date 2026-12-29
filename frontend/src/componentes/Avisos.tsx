@@ -9,7 +9,11 @@ export function Avisos() {
       mobileOffset={88}
       visibleToasts={1}
       containerAriaLabel="Avisos"
-      toastOptions={{ unstyled: true, className: 'flex w-full justify-center' }}
+      toastOptions={{
+        unstyled: true,
+        // O aviso trocado por outro some na hora, sem ficar repetido enquanto sai.
+        className: 'flex w-full justify-center not-first:data-[removed=true]:hidden',
+      }}
     />
   )
 }

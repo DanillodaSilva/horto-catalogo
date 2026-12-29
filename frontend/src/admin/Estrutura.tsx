@@ -5,6 +5,7 @@ import { sair } from '../api/acesso'
 import { avisar } from '../componentes/avisar'
 import { Botao } from '../componentes/Botao'
 import { Carregando, Esqueleto } from '../componentes/Carregando'
+import { PularParaConteudo } from '../componentes/PularParaConteudo'
 import { SemInternet } from '../componentes/SemInternet'
 import { ErroTela } from '../componentes/Vazio'
 import { ErroCarregamento } from '../sistema/ErroCarregamento'
@@ -74,6 +75,7 @@ export function Protegida() {
   }
   return (
     <>
+      <PularParaConteudo />
       <header className="px-margem sticky top-0 z-4 flex min-h-[62px] items-center justify-between gap-3 bg-faixa py-[7px]">
         <Link to="/" className="font-titulo flex min-h-11 items-center text-[23px] leading-[1.15]">
           Administração geral
@@ -81,7 +83,7 @@ export function Protegida() {
         <BotaoSair />
       </header>
       <SemInternet>Sem internet. Confira a conexão.</SemInternet>
-      <main className="px-margem pt-7 pb-[110px]">
+      <main id="conteudo" className="px-margem pt-7 pb-[110px]">
         <Outlet />
       </main>
     </>

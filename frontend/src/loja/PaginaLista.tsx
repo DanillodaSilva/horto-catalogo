@@ -235,7 +235,10 @@ export function PaginaLista({ loja }: { loja: LojaPublica }) {
               fotoId={produto.fotoId}
               nome={produto.nome}
               titulo={
-                <Link to={`/p/${produto.id}`} className="inline-flex min-h-11 items-center">
+                <Link
+                  to={`/p/${produto.id}`}
+                  className="inline-flex min-h-11 min-w-11 items-center"
+                >
                   {produto.nome}
                 </Link>
               }

@@ -151,7 +151,9 @@ export function Conta() {
       <h1>Minha conta</h1>
       <div className={duas}>
         <section className={caixa} aria-labelledby="atendimento">
-          <h3 id="atendimento">Atendimento</h3>
+          <h2 id="atendimento" className="text-h3">
+            Atendimento
+          </h2>
           <Dados
             consulta={consulta}
             esqueleto={
@@ -167,7 +169,9 @@ export function Conta() {
           </Dados>
         </section>
         <section className={caixa} aria-labelledby="senha">
-          <h3 id="senha">Senha</h3>
+          <h2 id="senha" className="text-h3">
+            Senha
+          </h2>
           <FormularioDeSenha email={eu?.email ?? ''} />
         </section>
       </div>

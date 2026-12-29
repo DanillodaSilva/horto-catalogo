@@ -15,6 +15,7 @@ import { Confirmacao } from './Confirmacao'
 import { EscolhaDeFoto } from './EscolhaDeFoto'
 import { Foto } from './Foto'
 import { Opcoes, OpcoesDeMarcar } from './Opcoes'
+import { PularParaConteudo } from './PularParaConteudo'
 import { Quantidade } from './Quantidade'
 import { SairSemSalvar } from './SairSemSalvar'
 import { SEM_PERGUNTAR } from './semPerguntar'
@@ -271,6 +272,20 @@ it('avisar mostra um de cada vez', async () => {
   act(() => avisar('Segundo'))
   expect(await screen.findByText('Segundo')).toBeInTheDocument()
   await waitFor(() => expect(screen.queryByText('Primeiro')).toBeNull())
+})
+
+it('pular para o conteúdo é o primeiro foco e não muda o endereço', async () => {
+  render(
+    <>
+      <PularParaConteudo />
+      <main id="conteudo">Texto</main>
+    </>,
+  )
+  await userEvent.tab()
+  expect(screen.getByRole('link', { name: 'Pular para o conteúdo' })).toHaveFocus()
+  await userEvent.keyboard('{Enter}')
+  expect(screen.getByRole('main')).toHaveFocus()
+  expect(location.hash).toBe('')
 })
 
 it('ao trocar de tela o h1 recebe o foco, mesmo se chegar depois', async () => {

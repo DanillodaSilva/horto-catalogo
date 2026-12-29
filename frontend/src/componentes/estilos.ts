@@ -23,6 +23,10 @@ export function estiloDoBotao(variante: VarianteDoBotao = 'cheio') {
   )
 }
 
+/** Link no meio do texto: 44 de altura para o toque, sem afastar as linhas. */
+export const linkNoTexto =
+  '-my-[9px] inline-flex min-h-11 items-center text-preco underline underline-offset-4'
+
 /** Marcado com aria-pressed (filtro) ou aria-current="page" (aba do painel). */
 export const estiloDoChip = classes(
   'inline-flex min-h-11 flex-none items-center rounded-full border border-linha bg-papel px-[17px] py-1.5 text-texto',

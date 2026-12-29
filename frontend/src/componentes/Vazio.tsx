@@ -18,11 +18,11 @@ export function Vazio({
   icone?: LucideIcon
   children?: ReactNode
 }) {
-  const Titulo = principal ? 'h1' : 'h3'
+  const Titulo = principal ? 'h1' : 'h2'
   return (
     <div className="grid justify-items-center gap-3.5 py-[60px] text-center">
       <Icone de={icone} tamanho={38} className="text-preco" />
-      {titulo && <Titulo>{titulo}</Titulo>}
+      {titulo && <Titulo className={principal ? undefined : 'text-h3'}>{titulo}</Titulo>}
       {texto && <p>{texto}</p>}
       {children}
     </div>
