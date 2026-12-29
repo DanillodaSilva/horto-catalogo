@@ -1,0 +1,10 @@
+[Unit]
+Description=Backup diário do Horto, depois da limpeza de fotos das 3h30
+
+[Timer]
+OnCalendar=*-*-* 04:40:00 America/Sao_Paulo
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
