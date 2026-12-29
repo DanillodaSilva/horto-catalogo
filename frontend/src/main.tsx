@@ -1,42 +1,64 @@
-import { StrictMode } from 'react'
+import '@fontsource/nunito/latin-400.css'
+import '@fontsource/nunito/latin-600.css'
+import '@fontsource/nunito/latin-700.css'
+import { type ComponentType, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { config } from 'zod'
+import type { Contexto } from './api/tipos'
+import { descobrirContexto } from './config/contexto'
+import { recarregarSeFaltarArquivo } from './config/recarregar'
 import './estilos/index.css'
+import { ErroCarregamento, LimiteDeErro } from './sistema/ErroCarregamento'
+import { carregarLetra } from './tema/letras'
+import { aplicarTemaNeutro } from './tema/tema'
 
-// O Zod testaria new Function, que a CSP bloqueia.
-config({ jitless: true })
+type Pagina = Promise<{ default: ComponentType }>
 
-type Parte = 'admin' | 'painel' | 'loja' | 'neutro'
+// Cada parte é um pedaço separado: quem abre a loja não baixa o painel nem o admin.
+const partes: Record<Contexto, () => Pagina> = {
+  LOJA: () => import('./loja/index'),
+  PAINEL: () => import('./painel/index'),
+  ADMIN: () => import('./admin/index'),
+  PAUSADA: () => import('./sistema/Pausada'),
+  NEUTRO: () => import('./sistema/Neutra'),
+  DESCONHECIDO: () => import('./sistema/NaoEncontrada'),
+}
 
-/**
- * Só no desenvolvimento: o celular não resolve *.localhost, então /_dev/{admin|painel|slug}
- * grava a escolha no cookie dev_host, que o proxy do Vite copia para X-Dev-Host.
- */
-function escolhaDoCelular(): string | undefined {
-  if (!import.meta.env.DEV) return undefined
-  const escolha = /^\/_dev\/([a-z0-9]{3,40})\/?$/.exec(location.pathname)?.[1]
-  if (escolha) {
-    document.cookie = `dev_host=${escolha}; path=/; samesite=lax`
-    history.replaceState(null, '', '/')
+const elemento = document.getElementById('root')
+if (!elemento) throw new Error('Elemento #root não encontrado')
+const raiz = createRoot(elemento)
+
+async function abrir() {
+  recarregarSeFaltarArquivo()
+
+  if (import.meta.env.DEV && /^\/_dev(\/|$)/.test(location.pathname)) {
+    carregarLetra('GILDA')
+    const { default: Dev } = await import('./config/dev/Dev')
+    raiz.render(<Dev />)
+    return
   }
-  return /(?:^|; )dev_host=([a-z0-9]{3,40})(?:;|$)/.exec(document.cookie)?.[1]
+
+  const contexto = descobrirContexto()
+  const loja = contexto === 'LOJA'
+  // A loja só ganha cor e letra quando os dados chegam. O resto usa a Jardim, já no CSS.
+  if (loja) aplicarTemaNeutro(document.documentElement)
+  else carregarLetra('GILDA')
+
+  const tituloDoErro = loja ? 'Não deu para abrir a loja' : undefined
+  try {
+    const modulo = (await partes[contexto]()) as Awaited<Pagina> | undefined
+    // Vazio quando a página já está recarregando para buscar a versão nova.
+    if (!modulo) return
+    const Parte = modulo.default
+    raiz.render(
+      <StrictMode>
+        <LimiteDeErro titulo={tituloDoErro}>
+          <Parte />
+        </LimiteDeErro>
+      </StrictMode>,
+    )
+  } catch {
+    raiz.render(<ErroCarregamento titulo={tituloDoErro} />)
+  }
 }
 
-// Provisório, só para provar os endereços: a regra completa está em docs/contratos.md, 5.4.
-function descobrirParte(): Parte {
-  const { hostname } = location
-  const nome = escolhaDoCelular() ?? (/^[\d.]+$/.test(hostname) ? 'www' : hostname.split('.')[0])
-  if (nome === 'admin' || nome === 'painel') return nome
-  return nome === 'localhost' || nome === 'www' ? 'neutro' : 'loja'
-}
-
-const raiz = document.getElementById('root')
-if (!raiz) throw new Error('Elemento #root não encontrado')
-
-createRoot(raiz).render(
-  <StrictMode>
-    <main className="bg-fundo text-texto">
-      <h1>{descobrirParte()}</h1>
-    </main>
-  </StrictMode>,
-)
+void abrir()
