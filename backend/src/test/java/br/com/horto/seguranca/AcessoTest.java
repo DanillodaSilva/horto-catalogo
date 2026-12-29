@@ -133,6 +133,29 @@ class AcessoTest extends BaseApi {
         assertThat(usuarios.findByEmail(horto.email()).orElseThrow().tentativas()).isZero();
     }
 
+    /** O banco ignora acentos e caracteres invisíveis na comparação; a resposta não pode mostrar isso. */
+    @Test
+    void emailParecidoNaoAchaAContaNemSomaNela() throws Exception {
+        Horto horto = criarHorto(admin());
+        String ninguem = "t" + UUID.randomUUID() + "@exemplo.com";
+        for (String email : new String[] {horto.email(), ninguem}) {
+            for (String parecido : new String[] {email.replaceFirst("t", "\u0163"), "t\u200b" + email.substring(1),
+                    "t\u0001" + email.substring(1), "t\u0301" + email.substring(1)}) {
+                Navegador painel = visitante("painel.localhost");
+                for (int i = 0; i < 5; i++) {
+                    entrarCom(painel, i % 2 == 0 ? parecido : parecido.toUpperCase(), horto.senha())
+                            .andExpect(status().isUnauthorized())
+                            .andExpect(jsonPath("$.codigo").value("CREDENCIAIS_INVALIDAS"));
+                }
+                entrarCom(painel, parecido, horto.senha()).andExpect(status().isTooManyRequests())
+                        .andExpect(jsonPath("$.codigo").value("LOGIN_BLOQUEADO"));
+            }
+        }
+        assertThat(usuarios.findByEmail(horto.email()).orElseThrow().tentativas()).isZero();
+        entrarCom(visitante("painel.localhost"), " " + horto.email().toUpperCase() + " ", horto.senha())
+                .andExpect(status().isOk());
+    }
+
     @Test
     void trintaTentativasPorIp() throws Exception {
         Navegador painel = visitante("painel.localhost").comIp("2001:db8:1:2::1");

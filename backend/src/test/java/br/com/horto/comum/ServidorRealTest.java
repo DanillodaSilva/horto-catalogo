@@ -6,18 +6,21 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalManagementPort;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.core.env.Environment;
+import org.springframework.web.filter.FormContentFilter;
 
 /** O que só aparece no servidor de verdade: cookies, portas, limites de leitura e caminhos disfarçados. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
@@ -31,6 +34,9 @@ class ServidorRealTest extends BaseApi {
 
     @Autowired
     private Environment ambiente;
+
+    @Autowired
+    private ObjectProvider<FormContentFilter> filtrosDeFormulario;
 
     @Test
     void loginRealUsaOCookieCerto() throws Exception {
@@ -113,6 +119,45 @@ class ServidorRealTest extends BaseApi {
         assertThat(pedir(porta, "POST /api/painel/midia", "painel.localhost",
                 com(csrf, achar(trocou, "(SESSAO=[^;]+)")) + "Content-Type: multipart/form-data; boundary=x\r\n",
                 corpo)).startsWith("HTTP/1.1 413").contains("FOTO_GRANDE");
+    }
+
+    @Test
+    void rotaDeFotoSoAceitaCorpoGrandeNoEnvioDeFoto() throws Exception {
+        String formulario = "Content-Type: application/x-www-form-urlencoded\r\n";
+        String grande = "a=" + "b".repeat(100_000);
+        for (String rota : new String[] {"painel.localhost /api/painel/midia",
+                "admin.localhost /api/admin/hortos/1/midia"}) {
+            String host = rota.split(" ")[0];
+            String caminho = rota.split(" ")[1];
+            for (String metodo : new String[] {"PUT ", "PATCH ", "DELETE ", "POST "}) {
+                assertThat(pedir(porta, metodo + caminho, host, formulario, grande))
+                        .as(metodo + caminho).startsWith("HTTP/1.1 413").contains("CORPO_GRANDE");
+                assertThat(pedir(porta, metodo + caminho, host, formulario, "a=b"))
+                        .as(metodo + caminho).startsWith("HTTP/1.1 400").contains("REQUISICAO_INVALIDA");
+            }
+            assertThat(pedir(porta, "PUT " + caminho, host,
+                    "Content-Type: multipart/form-data; boundary=x\r\n", grande)).startsWith("HTTP/1.1 413");
+            assertThat(pedir(porta, "POST " + caminho, host, "Content-Type: application/json\r\n", grande))
+                    .startsWith("HTTP/1.1 413");
+        }
+        assertThat(filtrosDeFormulario.getIfAvailable()).isNull();
+    }
+
+    /** Procurar o token no corpo obrigaria o servidor a ler a foto inteira de quem nem entrou. */
+    @Test
+    void tokenDeCsrfNoCorpoNaoVale() throws Exception {
+        String csrf = achar(pedir(porta, "GET /api/acesso/eu", "painel.localhost", "", ""), "XSRF-TOKEN=([^;]+)");
+        byte[] mascarado = new byte[csrf.length() * 2];
+        System.arraycopy(csrf.getBytes(StandardCharsets.UTF_8), 0, mascarado, csrf.length(), csrf.length());
+        String noCorpo = Base64.getUrlEncoder().encodeToString(mascarado);
+        String tipo = "Cookie: XSRF-TOKEN=" + csrf + "\r\nContent-Type: multipart/form-data; boundary=x\r\n";
+        String corpo = "--x\r\nContent-Disposition: form-data; name=\"_csrf\"\r\n\r\n" + noCorpo + "\r\n--x--\r\n";
+        assertThat(pedir(porta, "POST /api/painel/midia", "painel.localhost", tipo, corpo))
+                .startsWith("HTTP/1.1 403").contains("CSRF_INVALIDO");
+        assertThat(pedir(porta, "POST /api/painel/midia?_csrf=" + noCorpo, "painel.localhost", tipo, corpo))
+                .startsWith("HTTP/1.1 403").contains("CSRF_INVALIDO");
+        assertThat(pedir(porta, "POST /api/painel/midia", "painel.localhost",
+                tipo + "X-XSRF-TOKEN: " + csrf + "\r\n", corpo)).startsWith("HTTP/1.1 401");
     }
 
     @Test

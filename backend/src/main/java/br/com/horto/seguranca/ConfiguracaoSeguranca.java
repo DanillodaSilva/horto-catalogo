@@ -53,7 +53,8 @@ class ConfiguracaoSeguranca {
         return semRecursosProntos(http)
                 .securityMatcher(ConfiguracaoSeguranca::usaSessao)
                 .securityContext(contexto -> contexto.securityContextRepository(contextos))
-                .csrf(protecao -> protecao.spa().csrfTokenRepository(csrf))
+                .csrf(protecao -> protecao.csrfTokenRepository(csrf)
+                        .csrfTokenRequestHandler(new TokenSoNoCabecalho()))
                 .addFilterBefore(new FiltroSessaoLoja(lojas, escritor), AuthorizationFilter.class)
                 .authorizeHttpRequests(regras -> regras
                         .requestMatchers(semLogin()).permitAll()

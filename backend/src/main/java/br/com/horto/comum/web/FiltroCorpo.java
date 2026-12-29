@@ -20,7 +20,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Limita o corpo a 32 KB fora das duas rotas de foto. */
+/** Limita o corpo a 32 KB. Só o envio de foto passa disso, com o limite próprio do multipart. */
 @Component
 @Order(Integer.MIN_VALUE + 20)
 class FiltroCorpo extends OncePerRequestFilter {
@@ -37,7 +37,7 @@ class FiltroCorpo extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest requisicao, HttpServletResponse resposta, FilterChain cadeia)
             throws ServletException, IOException {
-        if (ROTA_DE_FOTO.matcher(Caminho.de(requisicao)).matches()) {
+        if (ehEnvioDeFoto(requisicao)) {
             cadeia.doFilter(requisicao, resposta);
         } else if (requisicao.getContentLengthLong() > MAXIMO) {
             escritor.escrever(resposta, CodigoErro.CORPO_GRANDE);
@@ -49,13 +49,21 @@ class FiltroCorpo extends OncePerRequestFilter {
         }
     }
 
+    /** Outro método ou tipo na mesma rota faria um filtro ler tudo para a memória antes do login. */
+    private static boolean ehEnvioDeFoto(HttpServletRequest requisicao) {
+        return requisicao.getMethod().equals("POST")
+                && tipoDe(requisicao).split(";", 2)[0].strip().equals("multipart/form-data")
+                && ROTA_DE_FOTO.matcher(Caminho.de(requisicao)).matches();
+    }
+
     private static boolean ehFormulario(HttpServletRequest requisicao) {
+        String tipo = tipoDe(requisicao);
+        return tipo.startsWith("multipart/") || tipo.startsWith("application/x-www-form-urlencoded");
+    }
+
+    private static String tipoDe(HttpServletRequest requisicao) {
         String tipo = requisicao.getContentType();
-        if (tipo == null) {
-            return false;
-        }
-        String minusculo = tipo.strip().toLowerCase(Locale.ROOT);
-        return minusculo.startsWith("multipart/") || minusculo.startsWith("application/x-www-form-urlencoded");
+        return tipo == null ? "" : tipo.strip().toLowerCase(Locale.ROOT);
     }
 
     private static class CorpoContado extends HttpServletRequestWrapper {

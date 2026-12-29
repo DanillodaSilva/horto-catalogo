@@ -33,7 +33,7 @@ class AcessoServico {
     UsuarioSessao entrar(Entrada entrada, Papel papelDoEndereco, String ip) {
         limite.exigir("login", ip, MAXIMO_POR_IP, JANELA_POR_IP, CodigoErro.LOGIN_BLOQUEADO);
         String email = Emails.normalizar(entrada.email());
-        Usuario usuario = usuarios.findByEmail(email).orElse(null);
+        Usuario usuario = Emails.podeTerConta(email) ? usuarios.findByEmail(email).orElse(null) : null;
         if (usuario == null) {
             tentativas.exigirLivreSemConta(email);
             senhas.compararComNada();

@@ -36,7 +36,7 @@ class AdministradorInicial implements ApplicationRunner {
         if (bytes < Senhas.MINIMO || bytes > Senhas.MAXIMO) {
             throw new IllegalStateException("ADMIN_SENHA_INICIAL precisa ter de 10 a 72 bytes.");
         }
-        if (!email.contains("@") || email.length() > 160 || usuarios.existsByEmail(email)) {
+        if (!email.contains("@") || !Emails.podeTerConta(email) || email.length() > 160 || usuarios.existsByEmail(email)) {
             throw new IllegalStateException("ADMIN_EMAIL não é válido ou já está em uso por um horto.");
         }
         usuarios.saveAndFlush(Usuario.administrador(email, senhas.codificar(senha)));

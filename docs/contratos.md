@@ -51,7 +51,7 @@ public final class ContextoAtual {               // lê o atributo da requisiç�
 |---|---|---|
 | Tomcat | `RemoteIpValve` (só `prod`) | IP e protocolo vindos do proxy |
 | `Integer.MIN_VALUE + 10` | `FiltroEndereco` (`endereco`) | cabeçalhos de segurança, contexto, 308, 404 de grupo errado, 503 de loja pausada |
-| `MIN_VALUE + 20` | `FiltroCorpo` (`comum`) | 32 KB fora das duas rotas de foto; conta os bytes lidos quando não há `Content-Length` |
+| `MIN_VALUE + 20` | `FiltroCorpo` (`comum`) | 32 KB; só `POST` com `multipart/form-data` nas duas rotas de foto passa disso. Conta os bytes lidos quando não há `Content-Length`. O `FormContentFilter` do Spring fica desligado: ele lê o corpo antes do login |
 | `MIN_VALUE + 50` | `SessionRepositoryFilter` | Spring Session (ordem conferida no código) |
 | `-100` | Spring Security | cadeias abaixo |
 | dentro da cadeia 1, antes da autorização | `FiltroSessaoLoja` (`seguranca`) | loja suspensa e troca obrigatória |
@@ -88,7 +88,7 @@ Fora disso: 404 `NAO_ENCONTRADO`, antes de ler a sessão.
 
 ### 1.6 Cache Caffeine
 - `host normalizado → ContextoEndereco` e endereço oficial. TTL de 30 s, máximo 10.000, inclusive "desconhecido".
-- `endereco` publica `LojaMudou(lojaId)`; um ouvinte `AFTER_COMMIT` faz `invalidateAll()`. Dispara ao criar loja, mudar status e definir, ativar ou remover domínio.
+- `endereco` publica `LojaMudou(lojaId)`; um ouvinte `AFTER_COMMIT` faz `invalidateAll()`. Dispara ao criar loja, mudar status e definir, ativar, rebaixar ou remover domínio.
 - O cache decide só a tela. **Pedido e painel conferem o status no banco.** Vale para 1 réplica; com 2, o atraso máximo é o TTL.
 
 ### 1.7 Endereços e DNS
@@ -97,6 +97,7 @@ Fora disso: 404 `NAO_ENCONTRADO`, antes de ler a sessão.
 - `interface ConsultaDns { RespostaDns consultar(String dominio); }`, com JNDI, dentro de um limite total de 3 s. Os testes trocam o bean.
 - `ATIVO` exige que o conjunto de registros `A` seja exatamente `{IP_PUBLICO}` e que não haja `AAAA` **(add)**: um registro sobrando levaria parte das visitas a outro servidor.
 - Verificar de novo um domínio já `ATIVO` nunca o rebaixa; só informa.
+- Conferência diária dos domínios `ATIVO` (04:00 em SP). Na 3ª seguida em que o DNS **responde** com outro destino ou sem registro, o domínio volta a `PENDENTE`, com `verificadoEm` nulo, e o endereço incluso volta a ser o oficial. Resposta certa zera a contagem; falta de resposta não conta nem zera. Sem isso, quem registrasse um domínio vencido receberia os clientes do horto.
 
 ## 2. API
 
@@ -140,7 +141,9 @@ Tipos na seção 6.
 
 - 429 e 503 levam `Retry-After`. Os textos por campo são os de `docs/design.md`.
 - Endereço, e-mail e domínio repetidos são 400 `VALIDACAO` com o campo marcado, inclusive quando quem pega é o índice único.
-- `FOTO_GRANDE`: mais de 5 MB ou de 16 megapixels.
+- `FOTO_GRANDE`: mais de 5 MB, de 16 megapixels ou de 64 milhões de bytes depois de aberta (pontos × canais × bytes por canal, lidos no cabeçalho), ou linha de mais de 1 MB. PNG com transparência: 16 megapixels em 8 bits, 8 em 16 bits. Formatos raros (cinza de 16 bits, cinza com transparência, JPEG de 4 canais) contam 4 bytes a mais por ponto, porque o Java faz outra cópia para reduzir.
+- JPEG com mais de 64 varreduras é `FOTO_INVALIDA`, antes de abrir: cada uma repassa a foto inteira. Um progressivo comum tem perto de 10.
+- Foto que ocupa mais de 32 milhões de bytes é aberta uma por vez.
 
 ### 2.2 Acesso (`painel.` e `admin.`)
 
@@ -152,7 +155,7 @@ Tipos na seção 6.
 | `PUT /api/acesso/senha` | `{senhaAtual, senhaNova}` | 200 `Eu` |
 
 **CSRF**
-- Cookie `XSRF-TOKEN` (legível), cabeçalho `X-XSRF-TOKEN` em `POST`, `PUT` e `DELETE`, inclusive no login.
+- Cookie `XSRF-TOKEN` (legível), cabeçalho `X-XSRF-TOKEN` em `POST`, `PUT` e `DELETE`, inclusive no login. O token só vale no cabeçalho; no corpo ou no endereço ele é ignorado.
 - Painel e admin chamam `GET /eu` ao abrir: o cookie vem até na resposta 401.
 - `entrar` e `sair` devolvem um cookie novo. O cliente lê o cookie a cada envio, sem guardar em variável.
 - `CSRF_INVALIDO`: refazer `GET /eu` e repetir **uma** vez.
@@ -161,6 +164,7 @@ Tipos na seção 6.
 - Conferir nesta ordem: limite de 30 por IP em 15 min, bloqueio, senha, papel do endereço, status da loja.
 - 5 erros bloqueiam por 15 minutos com `LOGIN_BLOQUEADO`, **igual para e-mail que não existe**: nesse caso o contador fica no Caffeine, por hash do e-mail. Durante o bloqueio, a senha certa recebe a mesma resposta. O limite por IP também usa `LOGIN_BLOQUEADO`.
 - E-mail inexistente e senha de mais de 72 bytes comparam com um hash fixo, para o tempo ficar parecido.
+- E-mail com caractere fora do ASCII visível é tratado como inexistente, sem consultar o banco: a comparação do MySQL ignora acentos e caracteres invisíveis, e acharia a conta de um e-mail parecido.
 - Conta no endereço errado: 401 comum, contando como erro.
 - `LOJA_SUSPENSA` só com a senha certa; não cria sessão.
 
@@ -423,6 +427,7 @@ Não há ciclo: `midia` depende só de `loja`, e `loja_visual` e `produto` depen
 | V2 | `loja_dominio` |
 | V3 | `produto` |
 | V4 | `pedido`, `pedido_item` |
+| V5 | coluna `loja_dominio.conferencias_erradas` |
 
 ### 4.2 DDL
 `A` abrevia `CHARACTER SET ascii COLLATE ascii_bin`. Todas `ENGINE=InnoDB`.
@@ -508,6 +513,8 @@ CREATE TABLE pedido_item (
   CONSTRAINT fk_item_produto FOREIGN KEY (produto_id) REFERENCES produto (id),
   CONSTRAINT ck_item_quantidade CHECK (quantidade BETWEEN 1 AND 20),
   CONSTRAINT ck_item_preco CHECK (preco_centavos BETWEEN 1 AND 999999));
+-- V5
+ALTER TABLE loja_dominio ADD COLUMN conferencias_erradas INT NOT NULL DEFAULT 0;
 ```
 - A chave composta `(loja_id, midia_id)` faz o banco recusar foto de outra loja. `uk_midia_loja` existe para isso.
 - Nenhuma FK usa `ON DELETE` ou `ON UPDATE` com ação: o MySQL proíbe isso em coluna com `CHECK`.

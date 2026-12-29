@@ -36,6 +36,11 @@ spring:
     resources:
       # O site é entregue por classpath:/site/, com cabeçalhos próprios.
       add-mappings: false
+  mvc:
+    formcontent:
+      filter:
+        # Leria para a memória, antes do login, o formulário de qualquer PUT, PATCH ou DELETE.
+        enabled: false
   servlet:
     multipart:
       max-file-size: 5MB
