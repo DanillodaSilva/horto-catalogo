@@ -1,0 +1,26 @@
+# Segredos
+.env*
+!.env.example
+!infra/.env.prod.example
+*.pem
+*.key
+*.age
+*.sql.gz
+
+# Gerados
+target/
+node_modules/
+dist/
+shots/
+/midia/
+/backend/midia/
+test-results/
+playwright-report/
+.playwright-cli/
+*.log
+
+# Editores
+.idea/
+.vscode/
+*.iml
+.DS_Store
