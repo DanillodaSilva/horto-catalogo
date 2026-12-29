@@ -1,0 +1,41 @@
+# Horto: DOMINIO_BASE, *.DOMINIO_BASE e os domínios próprios dos hortos.
+# "https://" aceita qualquer nome, mas o Caddy escolhe sempre o endereço mais específico: um projeto com
+# endereço escrito no próprio arquivo continua recebendo as suas visitas. E um nome só ganha certificado
+# se o Horto responder que é dele (on_demand_tls, no Caddyfile).
+https:// {
+	tls {
+		on_demand
+	}
+
+	log {
+		output stdout
+		format filter {
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>headers delete
+			request>tls delete
+			request>uri regexp "\?.*" ""
+			resp_headers delete
+			user_id delete
+			wrap json
+		}
+	}
+
+	header -Server
+
+	# A pergunta do certificado é interna. Nesta porta o site não a responde; aqui fica garantido.
+	@interno path /interno /interno/*
+	respond @interno 404
+
+	# Uma foto tem até 5 MB. Os outros limites, menores, são do próprio site.
+	request_body {
+		max_size 6MB
+	}
+
+	# O Caddy já troca X-Forwarded-For e X-Forwarded-Proto pelos valores reais.
+	reverse_proxy horto-app:8091 {
+		header_up -Forwarded
+		header_up -X-Real-IP
+	}
+}
