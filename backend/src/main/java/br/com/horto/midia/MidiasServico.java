@@ -30,7 +30,7 @@ class MidiasServico implements Midias {
     private final LimiteUso limite;
     private final Relogio relogio;
     private final SecureRandom sorteio = new SecureRandom();
-    /** Cada foto aberta ocupa dezenas de megabytes de memória. */
+    /** Cada foto aberta ocupa dezenas de megabytes. As pesadas ainda esperam a vez em TratamentoDeFoto. */
     private final Semaphore vagas = new Semaphore(2, true);
 
     MidiasServico(MidiaRepositorio midias, TratamentoDeFoto tratamento, ArquivosDeFoto arquivos,

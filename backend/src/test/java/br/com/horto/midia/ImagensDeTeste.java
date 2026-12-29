@@ -8,9 +8,17 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.zip.CRC32;
+import java.util.zip.DeflaterOutputStream;
+import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageOutputStream;
 
 public final class ImagensDeTeste {
 
@@ -29,6 +37,81 @@ public final class ImagensDeTeste {
     /** Um bit por ponto: medidas enormes em um arquivo pequeno. */
     static byte[] pngEnorme(int largura, int altura) {
         return gerar(largura, altura, BufferedImage.TYPE_BYTE_BINARY, "png");
+    }
+
+    /** Escrito à mão, linha a linha, com todos os pontos transparentes: o arquivo fica minúsculo. */
+    static byte[] pngVazio(int largura, int altura, int bits) {
+        ByteArrayOutputStream saida = new ByteArrayOutputStream();
+        try {
+            DataOutputStream png = new DataOutputStream(saida);
+            png.write(HexFormat.of().parseHex("89504e470d0a1a0a"));
+            bloco(png, "IHDR", ByteBuffer.allocate(13).putInt(largura).putInt(altura)
+                    .put((byte) bits).put((byte) 6).array());
+            ByteArrayOutputStream pontos = new ByteArrayOutputStream();
+            try (DeflaterOutputStream compactado = new DeflaterOutputStream(pontos)) {
+                byte[] linha = new byte[1 + largura * 4 * bits / 8];
+                for (int i = 0; i < altura; i++) {
+                    compactado.write(linha);
+                }
+            }
+            bloco(png, "IDAT", pontos.toByteArray());
+            bloco(png, "IEND", new byte[0]);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return saida.toByteArray();
+    }
+
+    private static void bloco(DataOutputStream png, String nome, byte[] dados) throws IOException {
+        byte[] conteudo = ByteBuffer.allocate(4 + dados.length)
+                .put(nome.getBytes(StandardCharsets.US_ASCII)).put(dados).array();
+        CRC32 soma = new CRC32();
+        soma.update(conteudo);
+        png.writeInt(dados.length);
+        png.write(conteudo);
+        png.writeInt((int) soma.getValue());
+    }
+
+    static byte[] png(BufferedImage imagem, boolean entrelacado) throws IOException {
+        ImageWriter gravador = ImageIO.getImageWritersByFormatName("png").next();
+        ByteArrayOutputStream saida = new ByteArrayOutputStream();
+        try (ImageOutputStream destino = ImageIO.createImageOutputStream(saida)) {
+            ImageWriteParam opcoes = gravador.getDefaultWriteParam();
+            opcoes.setProgressiveMode(entrelacado ? ImageWriteParam.MODE_DEFAULT : ImageWriteParam.MODE_DISABLED);
+            gravador.setOutput(destino);
+            gravador.write(null, new IIOImage(imagem, null, null), opcoes);
+        } finally {
+            gravador.dispose();
+        }
+        return saida.toByteArray();
+    }
+
+    /** Progressivo de verdade, com a última varredura repetida e marcas falsas dentro de um comentário. */
+    static byte[] jpegProgressivo(int largura, int altura, int repeticoes) throws IOException {
+        ImageWriter gravador = ImageIO.getImageWritersByFormatName("jpeg").next();
+        ByteArrayOutputStream original = new ByteArrayOutputStream();
+        try (ImageOutputStream destino = ImageIO.createImageOutputStream(original)) {
+            ImageWriteParam opcoes = gravador.getDefaultWriteParam();
+            opcoes.setProgressiveMode(ImageWriteParam.MODE_DEFAULT);
+            gravador.setOutput(destino);
+            gravador.write(null, new IIOImage(abrir(jpeg(largura, altura)), null, null), opcoes);
+        } finally {
+            gravador.dispose();
+        }
+        byte[] jpeg = original.toByteArray();
+        int ultima = jpeg.length - 2;
+        while (jpeg[ultima] != (byte) 0xFF || jpeg[ultima + 1] != (byte) 0xDA) {
+            ultima--;
+        }
+        ByteArrayOutputStream saida = new ByteArrayOutputStream();
+        saida.write(jpeg, 0, 2);
+        saida.write(HexFormat.of().parseHex("fffe00ca" + "ffda".repeat(100)));
+        saida.write(jpeg, 2, jpeg.length - 4);
+        for (int i = 0; i < repeticoes; i++) {
+            saida.write(jpeg, ultima, jpeg.length - 2 - ultima);
+        }
+        saida.write(jpeg, jpeg.length - 2, 2);
+        return saida.toByteArray();
     }
 
     private static byte[] gerar(int largura, int altura, int tipo, String formato) {
