@@ -1,0 +1,3 @@
+# Os hortos de demonstração são gravados por código Java, só neste perfil.
+app:
+  demo-senha: ${DEMO_SENHA}

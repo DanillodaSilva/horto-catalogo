@@ -1,0 +1,99 @@
+# Variáveis obrigatórias não têm valor padrão: HortoApplication confere todas
+# antes de subir e diz quais faltam.
+spring:
+  application:
+    name: horto
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USUARIO}
+    password: ${DB_SENHA}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      data-source-properties:
+        connectionTimeZone: UTC
+        forceConnectionTimeZoneToSession: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      # "validate" recusa SET, ENUM, CHAR e TINYINT; os testes gravam e leem cada entidade.
+      ddl-auto: none
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+    clean-disabled: true
+  session:
+    timeout: 8h
+    jdbc:
+      # As tabelas da sessão são criadas por migration.
+      initialize-schema: never
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
+      include-binding-errors: never
+    resources:
+      # O site é entregue por classpath:/site/, com cabeçalhos próprios.
+      add-mappings: false
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      # Folga para o envelope do formulário.
+      max-request-size: 5376KB
+
+server:
+  port: 8091
+  shutdown: graceful
+  compression:
+    enabled: true
+    mime-types:
+      - application/json
+      - application/problem+json
+      - text/html
+      - text/javascript
+      - application/javascript
+      - text/css
+      - image/svg+xml
+  servlet:
+    session:
+      cookie:
+        name: SESSAO
+        path: /
+        http-only: true
+        same-site: lax
+  tomcat:
+    accesslog:
+      # Teria o IP dos visitantes.
+      enabled: false
+
+management:
+  server:
+    port: 9090
+    address: 127.0.0.1
+  endpoints:
+    web:
+      base-path: /interno
+      path-mapping:
+        enderecopermitido: endereco-permitido
+      exposure:
+        include: health,enderecopermitido
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    # Citaria valores gravados, como "Duplicate entry 'e-mail'".
+    org.hibernate.orm.jdbc.error: "off"
+
+app:
+  nome: Horto
+  # Commit curto mostrado em /api/versao.
+  commit: ${APP_COMMIT:local}
+  dominio-base: ${DOMINIO_BASE}
+  ip-publico: ${IP_PUBLICO}
+  midia-pasta: ${MIDIA_PASTA}
+  # Só usados na partida em que ainda não existe administrador.
+  admin-email: ${ADMIN_EMAIL}
+  admin-senha-inicial: ${ADMIN_SENHA_INICIAL}
