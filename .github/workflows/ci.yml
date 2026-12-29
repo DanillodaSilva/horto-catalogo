@@ -1,3 +1,4 @@
+# Repositório público: aqui não entra nenhum segredo, e PR de fora roda com permissão só de leitura.
 name: CI
 
 on:
@@ -68,3 +69,200 @@ jobs:
       # Inclui o typecheck.
       - run: npm run build
       - run: npm run peso
+
+  imagem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # aquasec/trivy:0.77.0
+      TRIVY: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Commit curto
+        id: commit
+        run: echo "curto=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - name: Gerar a imagem
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          tags: horto-app:ci
+          build-args: |
+            COMMIT=${{ github.sha }}
+            COMMIT_CURTO=${{ steps.commit.outputs.curto }}
+          # O apk upgrade precisa rodar sempre.
+          no-cache-filters: execucao
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Procurar falhas conhecidas e segredos na imagem
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock:ro "$TRIVY" image
+          --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed
+          --exit-code 1 --no-progress horto-app:ci
+      - name: Instalar o age e o rclone
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends age rclone
+      - name: Subir o Compose de produção com senhas geradas na hora
+        run: sudo env ENSAIO_IMAGEM=horto-app:ci ENSAIO_SO_SAUDE=1 bash infra/ensaio/ensaiar.sh
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Há testes de ponta a ponta?
+        id: testes
+        env:
+          ACHADOS: ${{ hashFiles('frontend/e2e/**') }}
+        run: |
+          if [ -n "$ACHADOS" ]; then
+            echo "existem=sim" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::frontend/e2e ainda não existe: nenhum teste de ponta a ponta rodou."
+          fi
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.testes.outputs.existem
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.testes.outputs.existem
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Senhas aleatórias, válidas só para o banco descartável deste trabalho.
+      - name: Criar o .env de teste
+        if: steps.testes.outputs.existem
+        run: |
+          pwsh -NoProfile -File scripts/criar-env.ps1
+          while IFS='=' read -r nome valor; do
+            [[ "$nome" =~ ^[A-Z_]+$ ]] || continue
+            if [[ "$nome" == *SENHA* ]]; then echo "::add-mask::$valor"; fi
+            echo "$nome=$valor" >> "$GITHUB_ENV"
+          done < .env
+      - name: Subir o MySQL
+        if: steps.testes.outputs.existem
+        run: docker compose up -d --wait --wait-timeout 180 mysql
+      - name: Compilar o servidor
+        if: steps.testes.outputs.existem
+        working-directory: backend
+        run: sh ./mvnw -B -ntp -DskipTests package
+      - name: Preparar o site e o navegador
+        if: steps.testes.outputs.existem
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+      - name: Subir o servidor e o site
+        if: steps.testes.outputs.existem
+        env:
+          SPRING_PROFILES_ACTIVE: dev,demo
+        run: |
+          mkdir -p registros
+          (cd backend && exec nohup java -Xmx512m -Duser.timezone=UTC -jar target/horto-backend.jar) > registros/servidor.log 2>&1 &
+          (cd frontend && exec env -u DB_SENHA -u DB_ROOT_SENHA nohup npm run dev) > registros/site.log 2>&1 &
+          for _ in $(seq 90); do
+            if curl -fsS -o /dev/null http://127.0.0.1:9090/interno/health 2> /dev/null \
+              && curl -fsS -o /dev/null http://127.0.0.1:5181/ 2> /dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "O sistema não subiu."
+          tail -n 100 registros/*.log
+          exit 1
+      # Sem trace: ele guarda o corpo das chamadas, com as senhas digitadas.
+      - name: Testar de ponta a ponta
+        if: steps.testes.outputs.existem
+        working-directory: frontend
+        run: |
+          set -o pipefail
+          npm run e2e -- --trace off --reporter=github,list 2>&1 | tee ../registros/relatorio.txt
+      - name: Tirar as senhas do relatório
+        if: always() && steps.testes.outputs.existem
+        run: |
+          mkdir -p registros frontend/test-results
+          find frontend/test-results -name '*.zip' -delete
+          while IFS='=' read -r nome valor; do
+            if [[ "$nome" == *SENHA* && -n "$valor" ]]; then
+              grep -rlIF -- "$valor" registros frontend/test-results | xargs -r -d '\n' sed -i "s/$valor/[senha]/g" || true
+            fi
+          done < .env
+      - name: Guardar o relatório
+        if: always() && steps.testes.outputs.existem
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relatorio-e2e
+          path: |
+            registros/
+            frontend/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  mudancas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ensaio: ${{ steps.ver.outputs.ensaio }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: O ensaio de publicação é necessário?
+        id: ver
+        env:
+          BASE_DO_PR: ${{ github.event.pull_request.base.sha }}
+          ANTES_DO_PUSH: ${{ github.event.before }}
+        run: |
+          base="${BASE_DO_PR:-$ANTES_DO_PUSH}"
+          # Sem base para comparar, ensaia por garantia.
+          if git cat-file -e "$base^{commit}" 2> /dev/null && git diff --quiet "$base...HEAD" -- \
+            infra Dockerfile .dockerignore .github/workflows scripts/testar-restauracao.ps1 \
+            backend/src/main/resources/db/migration backend/src/main/resources/application-prod.yml; then
+            echo "ensaio=nao" >> "$GITHUB_OUTPUT"
+          else
+            echo "ensaio=sim" >> "$GITHUB_OUTPUT"
+          fi
+
+  ensaio:
+    needs: [mudancas, imagem]
+    if: needs.mudancas.outputs.ensaio == 'sim'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # koalaman/shellcheck:stable, rhysd/actionlint:1.7.12
+      SHELLCHECK: koalaman/shellcheck@sha256:c9a9cafadb136460fb5a362f6d111427486be1762adb3493d80a56a53c1cc00f
+      ACTIONLINT: rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Conferir scripts e workflows
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" "$SHELLCHECK" -x infra/bin/*.sh infra/banco/*.sh infra/ensaio/*.sh
+          docker run --rm -v "$PWD:/repo:ro" -w /repo "$ACTIONLINT" -color
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Gerar a imagem, com o cache do trabalho anterior
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          tags: horto-app:ci
+          cache-from: type=gha
+      - name: Instalar o age e o rclone
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends age rclone
+      # Como root, igual à VPS: a restauração cria filas em /run.
+      - name: Ensaiar a publicação com dados inventados
+        run: sudo env ENSAIO_IMAGEM=horto-app:ci bash infra/ensaio/ensaiar.sh
