@@ -17,7 +17,7 @@ Cada comando diz onde rodar: **no PC** (PowerShell, na pasta do projeto) ou **na
 
 | | Só o Horto | Horto e outros projetos |
 |---|---|---|
-| Memória | 2 GB | **4 GB (recomendado)** |
+| Memória | **4 GB** | **4 GB ou mais** |
 | Processador | 2 vCPU | 2 vCPU ou mais |
 | Disco | 40 GB | 60 GB ou mais |
 | Sistema | Ubuntu 24.04 | Ubuntu 24.04 |
@@ -26,12 +26,14 @@ De onde vêm os números (ensaio de 29/12/2026 no PC, com memória apertada, pou
 
 | Serviço | Uso medido | Limite |
 |---|---|---|
-| Site (`app`) | 179 MB, pico de 181 MB (246 MB ao ligar, em outra rodada) | 640 MB |
+| Site (`app`), sem fotos grandes | 179 MB, pico de 181 MB (até 284 MB depois de ligar) | 960 MB |
 | Banco (`mysql`) | 86 MB, pico de 336 MB | 768 MB |
 | Proxy (`caddy`) | 45 MB, pico de 53 MB | 128 MB |
-| Migrations, só durante a publicação | não medido | 512 MB |
+| Migrations, só durante a publicação | pico de 176 MB, só na conferência | 512 MB |
 
-Os limites somam 1.536 MB, fora as migrations e o sistema. O uso com muitas lojas e visitas **não foi medido**. Depois de uma semana no ar, confira na VPS:
+**Por que 4 GB:** abrir fotos grandes é o que mais gasta. Com dois envios ao mesmo tempo das piores fotos aceitas, o site chegou a **813 MB** no ensaio, e com limite de 640 ou 768 MB foi derrubado no meio do envio. Parte dessa memória continua ocupada depois. Em uma VPS de 2 GB, uma publicação logo em seguida poderia faltar memória.
+
+Os limites somam 1.856 MB, fora as migrations e o sistema. O uso com muitas lojas e visitas **não foi medido**. Depois de uma semana no ar, confira na VPS:
 
 ```bash
 sudo docker stats --no-stream

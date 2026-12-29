@@ -22,4 +22,6 @@ O que foi decidido, por quê e o que isso causa.
 | Sem virtualização da lista | O limite é de 300 produtos | Reavaliar se o limite aumentar |
 | Borda dos campos com contraste abaixo de 3:1 | É o visual aprovado pelo dono | Pendência de acessibilidade conhecida |
 | Verificação da skill Taste fica em FAIL, com 23 itens | As regras contrariam a tela aprovada (por exemplo, exigir que a primeira parte ocupe a tela toda) | O resultado não é tratado como aprovado |
+| Site com limite de 960 MB e 37% para o heap, no lugar de 640 MB e 65%; VPS de 4 GB | Medido: com 640 MB, dois envios das fotos mais pesadas derrubavam o site | VPS maior; contar a memória do JPEG progressivo na trava de fotos talvez permita baixar, medindo de novo |
+| JPEG com mais de 64 varreduras é recusado | Um arquivo preparado prendia o tratamento de fotos | Fotos comuns usam cerca de 10 |
 | Se "Sair" falhar sem rede, o painel continua logado | A sessão segue aberta no servidor; dizer que saiu seria falso | A pessoa precisa tentar de novo, principalmente em aparelho de outra pessoa |

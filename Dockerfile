@@ -37,9 +37,10 @@ ARG COMMIT=local
 ARG COMMIT_CURTO=local
 LABEL org.opencontainers.image.title="horto-catalogo" \
   org.opencontainers.image.revision="$COMMIT"
+# 37%: abrir foto gasta fora do heap tanto quanto dentro. O limite medido está em compose.prod.yml.
 ENV APP_COMMIT="$COMMIT_CURTO" \
   MIDIA_PASTA=/midia \
-  JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=65 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -Djava.awt.headless=true -Duser.timezone=UTC -Dfile.encoding=UTF-8"
+  JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=37 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -Djava.awt.headless=true -Duser.timezone=UTC -Dfile.encoding=UTF-8"
 USER 10001:10001
 # 8091: site e API. 9090: só saúde e a pergunta do proxy; nunca publicar.
 EXPOSE 8091

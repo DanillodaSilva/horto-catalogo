@@ -87,7 +87,8 @@ services:
     volumes:
       - midia:/midia
     stop_grace_period: 40s
-    mem_limit: 640m
+    # Medido com as duas piores fotos ao mesmo tempo. Com 768m, o site é morto. Muda junto com o Dockerfile.
+    mem_limit: 960m
     cpus: 1.5
     pids_limit: 250
 
