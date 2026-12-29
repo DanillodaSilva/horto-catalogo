@@ -30,6 +30,9 @@ class EnderecosTest extends BaseApi {
     @Autowired
     private EnderecoPermitidoEndpoint endpoint;
 
+    @Autowired
+    private ConferenciaDeDominios conferencia;
+
     @Test
     void slugAbreALojaCertaEmQualquerCaixaEComPorta() throws Exception {
         Horto horto = criarHorto(admin());
@@ -104,6 +107,50 @@ class EnderecosTest extends BaseApi {
                 .andExpect(jsonPath("$.endereco").value("http://" + horto.host() + ":5181"));
         em(horto.host()).get("/").andExpect(status().isOk());
         em(dominio).get("/").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void dominioQueDeixaDeApontarParaCaVoltaAPendente() throws Exception {
+        RespostaDns certo = new RespostaDns(true, List.of("127.0.0.1"), List.of());
+        RespostaDns deOutro = new RespostaDns(true, List.of("192.0.2.9"), List.of());
+        RespostaDns semRegistro = new RespostaDns(true, List.of(), List.of());
+        Navegador admin = admin();
+        Horto horto = criarHorto(admin);
+        String rota = "/api/admin/hortos/" + horto.id() + "/dominio";
+        String dominio = horto.slug() + ".exemplo.com";
+        admin.put(rota, Map.of("dominio", dominio)).andExpect(status().isOk());
+        when(dns.consultar(anyString())).thenReturn(certo);
+        admin.post(rota + "/verificar", null).andExpect(jsonPath("$.dominio.status").value("ATIVO"));
+
+        // A resposta certa zera; a falta de resposta não conta nem zera.
+        for (RespostaDns resposta : List.of(deOutro, semRegistro, certo, deOutro, RespostaDns.SEM_RESPOSTA,
+                RespostaDns.SEM_RESPOSTA, semRegistro)) {
+            when(dns.consultar(anyString())).thenReturn(resposta);
+            conferencia.conferir();
+        }
+        // "Verificar agora" informa, mas não conta como conferência diária.
+        when(dns.consultar(anyString())).thenReturn(deOutro);
+        admin.post(rota + "/verificar", null).andExpect(jsonPath("$.dominio.status").value("ATIVO"));
+        em(horto.host()).get("/").andExpect(status().is(308));
+        em(dominio).get("/").andExpect(status().isOk());
+
+        conferencia.conferir();
+
+        em(horto.host()).get("/").andExpect(status().isOk());
+        em(dominio).get("/").andExpect(status().isNotFound());
+        admin.get("/api/admin/hortos/" + horto.id()).andExpect(jsonPath("$.dominio.dominio").value(dominio))
+                .andExpect(jsonPath("$.dominio.status").value("PENDENTE"))
+                .andExpect(jsonPath("$.dominio.verificadoEm").isEmpty());
+
+        // Reativado ou trocado, a contagem recomeça.
+        when(dns.consultar(anyString())).thenReturn(certo);
+        admin.post(rota + "/verificar", null).andExpect(jsonPath("$.dominio.status").value("ATIVO"));
+        when(dns.consultar(anyString())).thenReturn(deOutro);
+        conferencia.conferir();
+        conferencia.conferir();
+        admin.put(rota, Map.of("dominio", "novo-" + dominio)).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("select conferencias_erradas from loja_dominio where loja_id = ?",
+                Integer.class, horto.id())).isZero();
     }
 
     @ParameterizedTest

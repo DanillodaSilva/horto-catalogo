@@ -21,6 +21,9 @@ class LojaDominio {
 
     private Instant verificadoEm;
 
+    /** Volta a zero quando o domínio é trocado. */
+    private int conferenciasErradas;
+
     protected LojaDominio() {}
 
     LojaDominio(long lojaId, String dominio) {

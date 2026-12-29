@@ -38,7 +38,7 @@ class MigrationsTest extends BaseIntegracao {
         assertThat(jdbc.queryForList(
                         "SELECT version FROM flyway_schema_history WHERE success = 1 AND version IS NOT NULL",
                         String.class))
-                .contains("1", "2", "3", "4");
+                .contains("1", "2", "3", "4", "5");
         assertThat(jdbc.queryForList(
                         "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()",
                         String.class))

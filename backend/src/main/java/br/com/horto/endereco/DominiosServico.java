@@ -4,8 +4,6 @@ import br.com.horto.comum.PropriedadesApp;
 import br.com.horto.comum.erro.CodigoErro;
 import br.com.horto.comum.erro.ErroApi;
 import br.com.horto.comum.tempo.Relogio;
-import java.util.Set;
-import java.util.stream.Stream;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -58,7 +56,7 @@ class DominiosServico implements Dominios {
     public ResultadoDns verificar(long lojaId) {
         String dominio = dominios.findById(lojaId).map(LojaDominio::dominio)
                 .orElseThrow(() -> new ErroApi(CodigoErro.NAO_ENCONTRADO));
-        ResultadoDns resultado = avaliar(dns.consultar(dominio));
+        ResultadoDns resultado = ResultadoDns.avaliar(dns.consultar(dominio), app.ipPublico());
         if (resultado.situacao() == ResultadoDns.Situacao.ATIVO) {
             transacao.executeWithoutResult(status -> {
                 if (dominios.ativar(lojaId, dominio, relogio.agora()) == 0) {
@@ -68,22 +66,6 @@ class DominiosServico implements Dominios {
             });
         }
         return resultado;
-    }
-
-    /** Um registro sobrando, mesmo com o certo presente, levaria parte das visitas a outro servidor. */
-    private ResultadoDns avaliar(RespostaDns resposta) {
-        var encontrados = Stream.concat(resposta.a().stream(), resposta.aaaa().stream()).distinct().toList();
-        ResultadoDns.Situacao situacao;
-        if (!resposta.respondeu()) {
-            situacao = ResultadoDns.Situacao.SEM_RESPOSTA;
-        } else if (encontrados.isEmpty()) {
-            situacao = ResultadoDns.Situacao.SEM_REGISTRO;
-        } else if (Set.copyOf(encontrados).equals(Set.of(app.ipPublico()))) {
-            situacao = ResultadoDns.Situacao.ATIVO;
-        } else {
-            situacao = ResultadoDns.Situacao.OUTRO_DESTINO;
-        }
-        return new ResultadoDns(situacao, encontrados);
     }
 
     @Override
