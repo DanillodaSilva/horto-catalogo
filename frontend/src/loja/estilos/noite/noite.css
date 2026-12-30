@@ -1,0 +1,370 @@
+/* NOITE: letreiro, lanterna e vaga-lumes. Fora de @layer: vence as peças comuns.
+   As misturas dão, com as cores iniciais, as fixas do guia (letreiro #ffd9e6, botão pequeno
+   #23202e) e continuam legíveis se a loja trocar as cores. */
+
+[data-estilo='noite'] {
+  --noite-botao-pequeno: color-mix(in srgb, var(--texto) 6%, var(--papel));
+  --favorita: var(--botao);
+  --clube-fundo: var(--faixa);
+  --clube-texto: var(--texto-faixa);
+  --clube-cartao: var(--fundo);
+  --clube-cartao-texto: var(--texto);
+  --sobre-fundo: var(--papel);
+  --sobre-texto: var(--texto);
+}
+
+[data-estilo='noite'] dialog::backdrop {
+  background: rgb(3 3 6 / 0.78);
+}
+
+[data-estilo='noite'] .aviso-da-loja,
+[data-estilo='noite'] :is(.topo-favoritas, .topo-sacola) {
+  background: var(--faixa);
+  color: var(--texto-faixa);
+}
+
+[data-estilo='noite'] :is(.chip, .fechar, .coracao) {
+  background: var(--noite-botao-pequeno);
+}
+
+[data-estilo='noite'] .chip[aria-pressed='true'] {
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+[data-estilo='noite'] .campo :is(input, textarea):not([aria-invalid]) {
+  background: var(--fundo);
+}
+
+[data-estilo='noite'] .clube-total .botao {
+  background: var(--texto-faixa);
+  color: var(--faixa);
+}
+
+[data-estilo='noite'] .clube-total .bolha {
+  background: var(--faixa);
+  opacity: 0.18;
+}
+
+@media (hover: hover) {
+  [data-estilo='noite'] .clube-total .botao:hover {
+    color: var(--faixa);
+  }
+}
+
+[data-estilo='noite'] .cena .botao:not(.contorno) {
+  background: var(--botao);
+  color: var(--texto-botao);
+}
+
+/* ---------- início ---------- */
+
+.noite-inicio {
+  position: relative;
+  display: grid;
+  min-height: max(100svh, 600px);
+  overflow: hidden;
+  background: var(--abertura);
+  color: var(--texto-abertura);
+  /* De lado, o dedo leva a luz; na vertical, rola a página. */
+  touch-action: pan-y;
+  --foco: var(--faixa);
+}
+
+@media (hover: hover) {
+  .noite-inicio,
+  .noite-mural button {
+    cursor: none;
+  }
+}
+
+.noite-inicio > .capa,
+.noite-mural {
+  position: absolute;
+  inset: 0;
+}
+
+.noite-mural {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+}
+
+.noite-mural button {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.noite-mural button:is(:nth-child(1), :nth-child(6)) {
+  grid-column: span 2;
+}
+
+.noite-mural button:focus-visible {
+  z-index: 2;
+  outline-offset: -6px;
+}
+
+/* O dobro da primeira tela: com o centro em qualquer ponto dela, cobre tudo. */
+.noite-luz {
+  position: absolute;
+  top: -100%;
+  left: -100%;
+  width: 200%;
+  height: 200%;
+  pointer-events: none;
+  transform: translate3d(31%, 18%, 0);
+}
+
+.noite-breu,
+.noite-halo {
+  position: absolute;
+  inset: 0;
+}
+
+.noite-breu {
+  background: radial-gradient(
+    circle min(34vw, 330px),
+    transparent 30%,
+    color-mix(in srgb, var(--abertura) 72%, transparent) 72%,
+    color-mix(in srgb, var(--abertura) 96.5%, transparent)
+  );
+  transition: opacity 900ms;
+}
+
+.noite-inicio[data-aceso] .noite-breu {
+  opacity: 0.15;
+}
+
+.noite-halo {
+  inset: 50% auto auto 50%;
+  width: 600px;
+  height: 600px;
+  margin: -300px;
+  background: radial-gradient(circle, rgb(255 236 170 / 0.3), transparent 60%);
+}
+
+/* Com tudo aceso, menu e texto ainda caem no escuro. */
+.noite-inicio::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(color-mix(in srgb, var(--abertura) 80%, transparent), transparent 140px),
+    linear-gradient(
+      20deg,
+      color-mix(in srgb, var(--abertura) 88%, transparent) 12%,
+      transparent 52%
+    );
+  pointer-events: none;
+}
+
+.noite-texto {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  max-width: calc(780px + 2 * var(--g));
+  padding: 100px var(--g) 44px;
+  pointer-events: none;
+}
+
+.noite-texto h1 {
+  --letras: 1;
+
+  position: relative;
+  width: fit-content;
+  color: color-mix(in srgb, var(--botao) 20%, var(--abertura));
+  font-size: calc(clamp(52px, 9vw, 136px) * var(--letras));
+  line-height: 0.92;
+}
+
+.noite-texto h1[data-letras='medias'] {
+  --letras: 0.78;
+}
+
+.noite-texto h1[data-letras='muitas'] {
+  --letras: 0.62;
+}
+
+.noite-aceso {
+  position: absolute;
+  inset: 0;
+  color: color-mix(in srgb, var(--texto-abertura) 82%, var(--botao));
+  text-shadow:
+    0 0 6px var(--botao),
+    0 0 22px var(--botao),
+    0 0 60px var(--botao);
+}
+
+.noite-texto p {
+  max-width: 36ch;
+  margin-top: 20px;
+  font-size: 19px;
+  text-shadow: 0 1px 10px var(--abertura);
+}
+
+.noite-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.noite-botoes .botao {
+  pointer-events: auto;
+}
+
+.noite-botoes .contorno {
+  background: color-mix(in srgb, var(--abertura) 70%, transparent);
+}
+
+/* ---------- grade: fotos apagadas que acendem ---------- */
+
+[data-estilo='noite'] .cartao-foto {
+  position: relative;
+  border-radius: 10px;
+}
+
+[data-estilo='noite'] .cartao-foto::before,
+[data-estilo='noite'] .cartao-foto::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 500ms;
+}
+
+[data-estilo='noite'] .cartao-foto::before {
+  background: #000;
+}
+
+[data-estilo='noite'] .cartao-foto::after {
+  border: 2px solid var(--faixa);
+}
+
+@media (hover: hover) {
+  [data-estilo='noite'] .cartao-foto::before {
+    opacity: 0.45;
+  }
+
+  [data-estilo='noite'] .cartao:is(:hover, :focus-within) .cartao-foto::before {
+    opacity: 0;
+  }
+
+  [data-estilo='noite'] .cartao:is(:hover, :focus-within) .cartao-foto::after {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  [data-estilo='noite'] .cartao[data-visto='agora'] .cartao-foto::before {
+    animation: noite-acende 1100ms 350ms backwards;
+  }
+}
+
+[data-estilo='noite'] .sobre-foto .foto-cheia {
+  object-position: 20% 50%;
+}
+
+/* ---------- abertura ---------- */
+
+.noite-abertura {
+  height: 100%;
+  background: var(--abertura);
+  animation: noite-some 700ms 700ms ease both;
+}
+
+/* O letreiro pisca só enquanto a abertura existe: um toque o deixa aceso. */
+[data-estilo='noite']:has(> .abertura[data-pronta='true']:not([data-leve])) .noite-aceso {
+  animation: noite-liga 1600ms 300ms steps(1) backwards;
+}
+
+/* ---------- voo ---------- */
+
+.noite-vagalume {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 84px;
+  height: 84px;
+  margin: -42px;
+  border-radius: 50%;
+  background: radial-gradient(#fbffe0 8%, #d6ff5a 16%, rgb(214 255 90 / 0.35) 32%, transparent 68%);
+  opacity: 0;
+}
+
+.noite-clarao {
+  position: absolute;
+  border-radius: 10px;
+  background: #fff;
+  opacity: 0;
+}
+
+/* ---------- tamanhos ---------- */
+
+@media (max-width: 860px) {
+  [data-estilo='noite'] .marca {
+    font-size: 20px;
+  }
+
+  .noite-mural {
+    grid-template-rows: repeat(4, 1fr);
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .noite-breu {
+    background: radial-gradient(
+      circle 190px,
+      transparent 30%,
+      color-mix(in srgb, var(--abertura) 70%, transparent) 74%,
+      color-mix(in srgb, var(--abertura) 95%, transparent)
+    );
+  }
+
+  .noite-halo {
+    width: 380px;
+    height: 380px;
+    margin: -190px;
+  }
+
+  .noite-texto {
+    padding-bottom: 30px;
+  }
+}
+
+/* Três acendidas, e não cinco: no máximo 3 clarões por segundo. */
+@keyframes noite-liga {
+  0%,
+  14%,
+  52% {
+    opacity: 0;
+  }
+
+  4%,
+  44%,
+  60%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes noite-some {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes noite-acende {
+  0%,
+  30% {
+    opacity: 0.6;
+  }
+
+  15%,
+  45%,
+  100% {
+    opacity: 0;
+  }
+}
