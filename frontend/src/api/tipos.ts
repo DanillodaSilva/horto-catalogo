@@ -96,9 +96,17 @@ export type ProdutoAlteracao = ProdutoEntrada & { versao: number }
 export interface PedidoItemPainel extends PedidoItem { fotoId: string | null }
 /** `periodo` é nulo nos pedidos anteriores à escolha de manhã ou tarde. */
 export interface PedidoPainel extends Omit<PedidoCriado, 'itens' | 'periodo'> {
+  /** Só para "Novo" e "Marcar como visto"; na tela e no endereço, o pedido é o `numero`. */
+  id: number; visto: boolean
   itens: PedidoItemPainel[]; periodo: PeriodoDoDia | null
   status: StatusPedido; criadoEm: string; statusEm: string
 }
+export interface PedidoNovo {
+  id: number; numero: number; resumo: string; totalCentavos: number
+  data: string; periodo: PeriodoDoDia | null; modalidade: Modalidade; criadoEm: string
+}
+/** `naoVistos` conta todos; `pedidos` traz os 20 mais novos. */
+export interface PedidosNovos { naoVistos: number; ultimoId: number; pedidos: PedidoNovo[] }
 export interface PedidosPainel {
   resumo: { recebidos: number; vendidos: number; valorVendidoCentavos: number }
   pedidos: PedidoPainel[]; temMais: boolean; existePedido: boolean

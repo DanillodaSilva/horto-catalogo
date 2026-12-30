@@ -12,7 +12,7 @@ Fonte: Etapas 2 a 7, 9.1 a 9.3 e 11 do prompt, `docs/design.md` e as configuraç
 - `PUT` troca o recurso inteiro e devolve o estado novo, com a `versao` nova.
 - O nome "Horto" só existe em `app.nome` e `marca.ts`. Cookie, `meta` e chave de armazenamento usam nomes neutros (`SESSAO`, `app:contexto`, `lista:v1`).
 - **Repositório público**: segredo nunca tem valor padrão em YAML, script, teste, workflow ou documento. Variável de segredo vazia faz a partida falhar dizendo só o **nome** dela. E-mails de exemplo em `.test` ou `exemplo.com`.
-- Chaves do navegador, sempre com `comAlvo`: `localStorage` guarda `lista:v1` e `favoritas:v1`; `sessionStorage`, só `abertura:v1`, `movimento:v1` e `leve:v1`. **Dado de quem compra não entra em nenhuma.** `pedido:v1`, da versão anterior, é apagada ao abrir a loja.
+- Chaves do navegador, sempre com `comAlvo`: `localStorage` guarda `lista:v1` e `favoritas:v1`; `sessionStorage`, só `abertura:v1`, `movimento:v1` (`ligado` ou `parado`) e `leve:v1`. O painel guarda só `som-do-aviso:v1` e `aviso-do-computador:v1` (`desligado`; sem a chave, ligado) no `localStorage`. **Dado de quem compra não entra em nenhuma.** `pedido:v1`, da versão anterior, é apagada ao abrir a loja.
 - Conjunto vazio (`ocasioes`, `luz`) é `[]`. Escolha única vazia (`cor`, `periodo` antigo) é `null`.
 - Campo desconhecido no JSON, em qualquer nível e rota, é 400 `REQUISICAO_INVALIDA`, sem citar nome nem valor. Configuração: `spring.jackson.deserialization.fail-on-unknown-properties: true`.
 
@@ -183,6 +183,8 @@ Tipos na seção 6.
 - Nome do principal: `u{usuario.id}`, nunca o e-mail (ver 7, item 5).
 - Pausar: `FiltroSessaoLoja` lê o status no banco a cada chamada do painel, invalida a sessão e responde 403 `LOJA_SUSPENSA`; assim a tela mostra a mensagem certa. **Reativar apaga todas as sessões da loja**, então nenhuma antiga volta. Gerar senha também apaga.
 
+- **Limite absoluto de 7 dias**, para horto e administrador, mesmo com uso contínuo: o painel aberto consulta sozinho e nunca deixaria a sessão vencer. A hora da entrada fica na sessão (`entrouEm`) e trocar a senha a renova, porque a senha foi digitada. Sessão sem esse valor usa a criação. Vencida: a sessão é apagada e a chamada segue como a de quem não entrou, inclusive em `/api/acesso/eu` e `/entrar`. As 8 h sem uso continuam.
+
 ### 2.3 Público
 
 **`GET /api/publico/loja`** → 200 `LojaPublica`. Produtos não excluídos, `criado_em` e `id` decrescentes, inclusive os em falta. Loja pausada: 503 `LOJA_INDISPONIVEL`, sem nome nem visual.
@@ -349,6 +351,18 @@ Nome, telefone, endereço, cartão ou qualquer outro campo extra: 400 `REQUISICA
 - `assinatura=true` **(add)** traz só pedidos com assinatura, na paginação comum. O `resumo` também se limita a eles.
 - `fotoId` é o do produto hoje; `null` se ele saiu do catálogo ou não tem foto.
 - `periodo` é `null` nos pedidos anteriores à V6: a tela mostra só a data.
+
+**Pedidos novos** (V7)
+```json
+{ "naoVistos": 1, "ultimoId": 57, "pedidos": [ { "id": 57, "numero": 12, "resumo": "Girassóis e mais 2",
+    "totalCentavos": 46830, "data": "2027-01-12", "periodo": "MANHA", "modalidade": "ENTREGA",
+    "criadoEm": "2027-01-10T13:05:00Z" } ] }
+```
+- `GET /api/painel/pedidos/novos`: os 20 não vistos mais novos, `id` decrescente. `naoVistos` conta todos. `ultimoId` é o maior `id` da loja, visto ou não; sem pedido, 0.
+- `resumo`: nome do primeiro item; com N itens a mais (linhas, não unidades), " e mais N"; assinatura junto conta como um a mais. Só assinatura: "Assinatura média, toda semana" (nome gravado no pedido, em minúsculas; "a cada 15 dias"; "uma vez por mês"). Nada de quem comprou.
+- `POST /api/painel/pedidos/vistos`, corpo `{"ids": [57]}`, 1 a 100 ids positivos; fora disso, 400 `VALIDACAO` em `ids`. Responde 204 sempre que o corpo é válido: id repetido, já visto, inexistente ou de outra loja não muda nada e não é revelado. Um só `UPDATE` com `loja_id` e `visto_em IS NULL`.
+- "Visto" é do horto, não do aparelho. `PUT .../status` também marca, se ainda não estava; desfazer não desmarca. É diferente de "esperando resposta".
+- `PedidoPainel` ganha `id` e `visto` em todas as listas e na resposta do status.
 
 **Assinaturas**
 ```json
@@ -638,6 +652,7 @@ Não há ciclo: `midia` depende só de `loja`, e `loja_visual` e `produto` depen
 | V4 | `pedido`, `pedido_item` |
 | V5 | coluna `loja_dominio.conferencias_erradas` |
 | V6 | `clube`, `clube_tamanho`; colunas em `loja_visual`, `produto` e `pedido` |
+| V7 | `pedido.visto_em DATETIME(6) NULL`, preenchida com `criado_em` nos que já existem; índice `ix_pedido_visto (loja_id, visto_em, id)` |
 
 ### 4.2 DDL
 `A` abrevia `CHARACTER SET ascii COLLATE ascii_bin`. Todas `ENGINE=InnoDB`.
@@ -880,6 +895,7 @@ export const chaves = {
   pedidos: (p: Periodo) => ['painel', 'pedidos', p], pedidosTodos: ['painel', 'pedidos'],
   agenda: ['painel', 'pedidos', 'agenda'], pedidosComAssinatura: ['painel', 'pedidos', 'assinatura'],
   pedidosDoDia: (dia: string, ate?: string) => ['painel', 'pedidos', 'dia', dia, ate ?? dia], clube: ['painel', 'clube'],
+  pedidosNovos: ['painel', 'novos'],                           // fora de 'pedidos': invalidar a lista não a refaz
   atendimento: ['painel', 'atendimento'], link: ['painel', 'link'],
   hortos: ['admin', 'hortos'], horto: (id: number) => ['admin', 'horto', id],
 } as const;
@@ -914,6 +930,8 @@ export interface DefinicaoDoEstilo {
   petalas: { cores: readonly string[]; forma: 'petala' | 'folha' | 'brilho'; fundo: boolean }
   navegacao: readonly { rotulo: string; alvo: string }[]       // alvo = id de seção
   textos: { cenaTitulo: string; cenaApoio: string; clubeTitulo: string; clubeApoio: string }
+  /** Só o desenho do rodapé, sem texto nem link. O conteúdo é de comum/Rodape; a composição, do CSS do estilo. */
+  enfeiteDoRodape?: ComponentType
 }
 // estilos/<x>/index.tsx
 export default { ... } satisfies DefinicaoDoEstilo
@@ -985,9 +1003,13 @@ export function registrar(passo: Passo): { acordar(): void; parar(): void }
 export type Movimento = 'cheio' | 'leve' | 'parado'
 export function useMovimento(): Movimento
 export function movimentoAgora(): Movimento
-export function pararAnimacoes(parar: boolean): void
+export function escolherMovimento(escolha: 'ligado' | 'parado'): void   // botão do rodapé; grava movimento:v1
+// Ordem: botão > aparelho; o modo leve vale por cima de 'ligado'. Nunca liga sozinho.
+// Escreve data-movimento="cheio|leve|parado" no <html> da loja antes de montar, e a cada mudança.
+// O CSS da loja usa esse atributo, nunca @media (prefers-reduced-motion). Painel e admin não têm o atributo e
+// seguem o aparelho. O <html> do quadro da prévia leva sempre 'parado'.
 export function contarQuadro(dtMs: number): void                 // chamado só por ritmo.ts
-// 'parado': prefers-reduced-motion ou botão. 'leve': reduced-data, saveData, deviceMemory <= 2,
+// 'parado': botão, ou prefers-reduced-motion sem escolha no botão. 'leve': reduced-data, saveData, deviceMemory <= 2,
 // ou média < 45 qps em 2 janelas seguidas de 1 s COM animação. Vale até fechar a aba.
 
 // usePetalas.ts

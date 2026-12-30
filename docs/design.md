@@ -2,7 +2,7 @@
 
 Guia para construir as telas sem abrir a simulação (`prompts/horto-3d/loja-viva/`, aprovada pelo dono). Substitui o visual do MVP: onde `DESIGN.md` da raiz disser outra coisa, vale este arquivo. Ordem de força: prompt 1B, `docs/contratos.md` em dados, rotas e componentes, este guia, simulação. Textos entre aspas são exatos. `{assim}` vem do cadastro. **(novo)** não existia na simulação e foi definido aqui. Medidas em px, tiradas do CSS ou da tela em 1440 × 900, 768 × 1024 e 390 × 844.
 
-Índice: 1 Base, 2 Peças comuns, 3 Mensagens comuns, 4 Os seis estilos, 5 Painel, 6 Administração, 7 Páginas do sistema, 8 Formatos, 9 Divergências, 10 Ajustes de acesso e fluidez.
+Índice: 1 Base, 2 Peças comuns, 3 Mensagens comuns, 4 Os seis estilos, 5 Painel, 6 Administração, 7 Páginas do sistema, 8 Formatos, 9 Divergências, 10 Ajustes de acesso e fluidez, 11 Ajustes do teste (rodapés, animações, bola de luz e aviso de pedido).
 
 ## 1. Base
 
@@ -44,10 +44,10 @@ Cores marcadas como **fixas do estilo** na seção 4 são enfeite do estilo e n�
 | Nome no cartão | 26 | 21 (largo 26) | 21 (largo 26) | TRACO 27, RODA 22 |
 | Preço no cartão | 19, 700 | igual | igual | |
 | Marca no topo | 27 | igual | igual | TRACO 29, RODA 28, NOITE 20 até 860 |
-| Nome da loja no rodapé | 104 | 61 | 44 | `clamp(44px, 8vw, 104px)` |
+| Nome da loja no rodapé | 26 a 30 | igual | igual | 11.1; com mais de 20 letras, 22 a 24 |
 | Apoio, legenda | 15 | igual | igual | menor tamanho permitido: 14 |
 
-**Textos longos (novo).** `h1`: até 32 letras, tamanho do estilo; de 33 a 46, × 0,78; de 47 a 60, × 0,62. Marca com mais de 18 letras: 20 px, até 2 linhas, depois reticências. Nome no rodapé e na abertura com mais de 20 letras: × 0,6. Tudo com `overflow-wrap: anywhere`. O menu e os botões do topo não encolhem.
+**Textos longos (novo).** `h1`: até 32 letras, tamanho do estilo; de 33 a 46, × 0,78; de 47 a 60, × 0,62. Marca com mais de 18 letras: 20 px, até 2 linhas, depois reticências. Nome na abertura com mais de 20 letras: × 0,6. No rodapé, ver 11.1. Tudo com `overflow-wrap: anywhere`. O menu e os botões do topo não encolhem.
 
 ### 1.3 Largura e espaço
 | Medida | 1440 | 768 | 390 |
@@ -78,8 +78,8 @@ Cores marcadas como **fixas do estilo** na seção 4 são enfeite do estilo e n�
 | Nível | Quando | O que sobra |
 |---|---|---|
 | Completo | padrão | tudo |
-| Leve | regra de `modoLeve.ts` | sem pétalas de fundo; abertura vira um sumiço de opacidade de 300 ms; "pôr na sacola" vira só o pulo da sacola (380 ms); coração sem pétalas; cena de compra sem pétalas caindo e sem balanço; troca de foto em opacidade, 200 ms |
-| Sem movimento | `prefers-reduced-motion` ou "Parar animações" | sem abertura, voo, pétala, faixa correndo ou anel girando. Tudo aparece no estado final. A rolagem é direta |
+| Leve | regra de `modoLeve.ts` | sem pétalas de fundo; abertura vira um sumiço de opacidade de 300 ms; "pôr na sacola" vira só o pulo da sacola (380 ms); coração sem pétalas; rodapé sem vaga-lumes e sem giro; cena de compra sem pétalas caindo e sem balanço; troca de foto em opacidade, 200 ms |
+| Sem movimento | "Parar animações", ou o aparelho pedindo menos movimento sem "Ligar animações" (11.2) | sem abertura, voo, pétala, faixa correndo ou anel girando. Tudo aparece no estado final. A rolagem é direta |
 
 ## 2. Peças comuns
 
@@ -210,7 +210,7 @@ Os preços têm centavos, pela conta do prompt. "Assinar" avisa "Assinatura {tam
 ### 2.7 Sobre e rodapé
 **Sobre:** duas colunas iguais, `--faixa`. Foto de 420 a 680 de altura, texto com 90 × 60, `{sobre}` em 19, botão. Em 860, foto em cima (até 460) e texto com 48 × 20 × 64. Sem `{sobre}`, não existe. Foto: a do segundo produto mais novo com foto; se não houver, a capa; se não houver, `--faixa` com o desenho. O título é do estilo.
 
-**Rodapé:** 56 em cima, 90 embaixo, vão 24 × 60. Nome da loja na linha toda. Depois, no lugar do texto da simulação: `{cidade}`; "WhatsApp: {número}" (link); "Atendimento: {dias}"; "Privacidade" (link); "Parar animações". Texto de 14, links de 44. O botão alterna para "Ligar animações" (`aria-pressed`), vale até fechar a aba e some com `prefers-reduced-motion` **(novo)**.
+**Rodapé:** um conteúdo, seis composições. Medidas e desenho em 11.1; botão de animações em 11.2.
 
 ### 2.8 Abertura, pétalas, voo e cena de compra
 **Abertura:** camada `z-index` 90, `aria-hidden`, sem receber clique em nenhum estilo. O primeiro toque ou tecla tira a camada e ainda vale na página. Remover o elemento ao fim.
@@ -349,7 +349,7 @@ Quicksand: 700 no `h1`, 600 nos títulos, espaço entre letras −0,02em. Canto 
 |---|---|
 | `abertura` | primeira tela, rodapé, cena de compra |
 | `botao` | botões e fundo da assinatura, com `--texto-botao` |
-| Fixas | acento `#e9f56b` com texto `#132a1b` (botão da primeira tela e "Assinar"); sol `#ffe45c` com borda branca; fundos da luz, abaixo; folhas `#cfe89a/#5f9a3f`, `#8fc77a/#2c6b3a`, `#e9f56b/#8fae33`; coração `#c2224f` |
+| Fixas | acento `#e9f56b` com texto `#132a1b` (botão da primeira tela e "Assinar"); bola da lua ao sol, em 11.3; fundos da luz, abaixo; folhas `#cfe89a/#5f9a3f`, `#8fc77a/#2c6b3a`, `#e9f56b/#8fae33`; coração `#c2224f` |
 
 Menu: "Achar pela luz", "Plantas", "O horto", "Assinatura".
 
@@ -369,11 +369,11 @@ Menu: "Achar pela luz", "Plantas", "O horto", "Assinatura".
 |---|---|---|---|---|
 | 0 `SOMBRA` | "Quase nada de luz" | `#0c2417` | branco | 16,4 |
 | 1 `CLARO` (início) | "Claro, mas sem sol" | `#475431` | branco | 8,1 |
-| 2 `MANHA` | "Sol de manhã" | `#949453` | `#132a1b` | 4,8 |
-| 3 `PLENO` | "Sol o dia todo" | `#f3e27a` | `#132a1b` | 11,6 |
+| 2 `MANHA` | "Sol de manhã" | `#949453` | `#020402` | 6,5 |
+| 3 `PLENO` | "Sol o dia todo" | `#f3e27a` | `#020402` | 15,6 |
 
-- Controle `input range` de 0 a 3, 46 de altura, bola de 46, linha de 3. Pontas: "Escuro" e "Sol o dia todo". Setas, Home e End; `aria-valuetext` com o rótulo.
-- Quatro camadas de fundo prontas; a troca é de opacidade, 700 ms (hoje anima a cor do fundo). A cor do texto troca na metade.
+- Controle contínuo de 0 a 3, com bola de 46 que vai da lua ao sol: desenho, fundo, cor do texto e movimento em 11.3. Pontas: "Escuro" e "Sol o dia todo".
+- Quatro camadas de fundo prontas; só a opacidade muda, junto com a bola.
 - Até 3 plantas com aquela luz, as mais novas, que brotam de baixo: 700 ms `--sai`, 80 entre elas. Cartão: nome 28 e preço sobre degradê escuro de 86%. Toque abre a janela. A fila volta ao começo.
 - Com 2 ou 3 posições preenchidas, o controle para na mais próxima que tem planta e só elas existem. **Pouco produto:** com menos de 2, título "Chegaram agora" **(novo)**, fundo da posição 1, sem controle, 3 mais novas.
 
@@ -388,7 +388,7 @@ Sem camada de abertura: a página já nasce usável. Sem chuva de fundo. Leve: f
 ### 4.3 CORES (`flor.html`)
 Gilda Display 400. Forma: foto do cartão com alto em arco (`999px 999px 18px 18px`); cartão largo com 18; disco redondo.
 
-A loja usa um par vivo, `--f` (fundo forte) e `--t` (texto sobre ele). Ele pinta a primeira tela, a assinatura, o rodapé e a cena de compra, e gera `--fundo` (10% de f + branco), `--faixa` (38%) e `--contorno` (45%).
+A loja usa um par vivo, `--f` (fundo forte) e `--t` (texto sobre ele). Ele pinta a primeira tela, a assinatura e a cena de compra, e gera `--fundo` (10% de f + branco), `--faixa` (38%) e `--contorno` (45%).
 
 | Cor | f | t | f × t | Rodapé | Botão sobre branco |
 |---|---|---|---|---|---|
@@ -441,7 +441,7 @@ Poiret One 400, letras −0,02em, `h3` 27. Forma fixa do estilo: foto em pílula
 | `texto` | rodapé, fio, traços |
 | `fundo` | abertura da página e cena de compra |
 | `botao` | botões, sempre com `--texto-botao` |
-| Fixa | coral `#e2502c`, só em traço e coração marcado (3,8 sobre branco: nunca em texto nem em botão) |
+| Fixa | coral `#e2502c`, só em traço (também no rodapé, 4,3) e coração marcado (3,8 sobre branco: nunca em texto nem em botão) |
 
 Menu: "Na fila", "Todas", "O ateliê", "Assinatura".
 
@@ -517,7 +517,7 @@ Shrikhand 400, linha 1,02. Canto 34 nas fotos da grade e das cartas, fixo do est
 
 | Cor | Onde |
 |---|---|
-| `abertura` | primeira tela, com `--texto` (7,96) |
+| `abertura` | primeira tela, com `--texto` (7,96); uma pétala do rodapé |
 | `botao` | botões, "+", contorno de 2 pétalas |
 | `preco` | rodapé, assinatura, seta da roda, contorno de 2 pétalas |
 | Fixas | amarelo `#ffd400` (miolo, faixa, tamanhos; texto `#3a0a22`, 11,8); sombra do miolo `#c99700`; laranja `#ff5a2a` com `#2d0719` (Sobre e cena, 5,8) |
@@ -568,7 +568,7 @@ O botão "Gira!" desce 7 ao apertar, 120 ms; a sombra é uma camada própria.
 - **Logo:** com logo cadastrado, ele entra redondo, 42, antes do nome no topo. A simulação não tem logo.
 
 ## 5. Painel do horto
-Títulos de aba: `{tela} | Painel do horto`. Nada no painel fala de estilo, modelo, cor, letra, capa ou logo.
+Títulos de aba: `{tela} | {nome do horto}`, com "({n}) " na frente quando há pedido novo (11.4); antes de entrar, `{tela} | Painel do horto`. Nada no painel fala de estilo, modelo, cor, letra, capa ou logo.
 
 ### 5.1 Base de gestão (painel, administração e páginas do sistema)
 Troca a combinação Jardim do MVP. Gilda Display 400 nos títulos (`h1` 34 a 52, `h2` 29, `h3` 22), Nunito 16 / 1,5 no resto.
@@ -590,7 +590,7 @@ Troca a combinação Jardim do MVP. Gilda Display 400 nos títulos (`h1` 34 a 52
 - Foco: contorno de 3, verde sobre claro, **branco sobre mata** (hoje verde, 2,7).
 - Seção entra subindo 12 em 350 ms, só ao trocar de tela. Cor não é animada.
 - Interruptor: 52 × 32 em área de 44. Ligado verde.
-- **Menu:** em 1440, coluna mata de 236, presa: nome do horto (26, até 2 linhas) e itens de 50, canto 16. Até 820, barra embaixo de 66 com a área segura, itens de 50, letra 14, lateral 4, contador no canto do item; o conteúdo ganha 78 embaixo. Item atual com `aria-current="page"`.
+- **Menu:** em 1440, coluna mata de 236, presa: nome do horto (26, até 2 linhas), "Avisos" (11.4) e itens de 50, canto 16. Até 820, barra embaixo de 66 com a área segura, itens de 50, letra 14, lateral 4, contador no canto do item; o conteúdo ganha 78 embaixo. No painel, uma barra de 56 em cima traz o nome do horto e o sino (11.4). Item atual com `aria-current="page"`.
 - Itens: "Pedidos" (contador dos que esperam), "Produtos", "Assinaturas", "Meu link", "Conta". "Sair" fica no fim da coluna e, até 820, dentro de "Conta".
 - Conteúdo: até 1500, espaço 36 × (20 a 52) × 80; 24 em cima até 820.
 - **Carregando:** blocos `#e2dccd` na forma do conteúdo. **Erro:** seção 3. Com dados na tela, falha ao atualizar só mostra o aviso.
@@ -639,7 +639,8 @@ Coluna de 480, uma caixa, sem menu; "Sair" embaixo, como botão de texto. Obriga
 4. **Pedidos**, vão 14: foto 86 × 104 (até 3, uma sobre a outra em 40; depois "+{n}"), "{qtd}x {produto} e …", "Pedido {numero}. Entregar, manhã, dia 31/12" ("Retirar", "hoje"), valor (22) e botões. Em 1000 ou menos os botões vão para baixo; em 390, foto de 66 × 84.
    - Com assinatura, linha própria: "Assinatura média, toda semana".
    - Item excluído: foto vira o desenho. Pedido antigo sem período: sem essa parte.
-5. Apoio no fim: "Os dados de quem comprou estão na conversa do WhatsApp." **(novo)**
+5. Pedido novo, frase fixa e avisos: 11.4.
+6. Apoio no fim: "Os dados de quem comprou estão na conversa do WhatsApp." **(novo)**
 
 | Status | Mostra |
 |---|---|
@@ -979,7 +980,7 @@ Mudança mínima que mantém a cara aprovada. "Medido" foi visto na simulação;
 | 19 | `filter` animado (NOITE, voo, painel) | repinta | véu com opacidade |
 | 20 | `clip-path` em cartões, botões e cortinas | repinta | cortina de duas camadas; círculo com `scale` |
 | 21 | `border-radius` animado (TRACO) | repinta | troca direta do canto, com a foto crescendo 4% em 600 ms |
-| 22 | `box-shadow` da bola de luz e do miolo | repinta | brilho e sombra em camada, com opacidade ou `transform` |
+| 22 | `box-shadow` animado da bola de luz e do miolo | repinta | brilho e sombra em camada, com opacidade ou `transform` |
 | 23 | `stroke-dashoffset` (abertura, fio, hastes) | repinta | hastes com `scale`; na TRACO fica, só na abertura e no voo, como **exceção pedida**. Se `npm run ritmo` reprovar, desenhar 4 pétalas em vez de 8 |
 | 24 | NOITE, camada de 4320 × 4320 | memória | 2 × a primeira tela |
 | 25 | MATA, `--a` na seção | recalcula tudo dentro | `transform` direto em cada folha |
@@ -990,3 +991,249 @@ Mudança mínima que mantém a cara aprovada. "Medido" foi visto na simulação;
 **Exceção de `clip-path`:** só troca de foto (PETALA, CORES) e capa que floresce (TRACO), um elemento por vez.
 
 **Teclado, caminho completo:** pular para as flores, marca, menu, favoritas, sacola, ideia do estilo, produtos, assinatura, sobre, rodapé. Janela e gaveta prendem o foco, fecham com Esc e devolvem o foco a quem abriu; se a janela fechou por "Colocar na sacola", o foco volta ao cartão.
+
+## 11. Ajustes do teste
+Pedidos do dono em 30/12/2026. Vence qualquer texto anterior deste arquivo. "Medido": desenhado fora do projeto, com as letras e cores reais, no Chromium.
+
+### 11.1 Os seis rodapés
+**Ideia do gerador de prompts, o dono pode mudar.** Cada um fica no CSS e no enfeite do próprio estilo, para trocar um sem tocar nos outros.
+
+**Conteúdo**, irmãos diretos e nesta ordem dentro de `<footer class="rodape">`:
+1. `.rodape-enfeite`, `aria-hidden`: o `enfeiteDoRodape` do estilo.
+2. `<strong class="rodape-nome" data-nome={nome} data-longo>`: `{nome}`. `data-longo` com mais de 20 letras.
+3. `<p class="rodape-dados">`: "{cidade} · Atendimento: {dias}". Sem cidade: "Atendimento: {dias}".
+4. `.rodape-contato`: link `.botao` "Falar no WhatsApp" (nova aba, sem mensagem pronta) e `<span>` com o número, sem link. Na prévia, o botão é `<span>`.
+5. `.rodape-fim`: "Privacidade" e o botão de animações.
+
+O botão não usa `.bolha`: com mouse, sobe 2 em 160 ms, sem trocar de cor. Foco: 3 px em `--foco`, que aqui é a cor do texto do rodapé, e não `currentColor` (sumiria em volta do botão).
+
+**Altura medida**, com o enfeite. Entre parênteses, nome de 50 letras. Nenhum passa da meta nem cria rolagem lateral, também em 1024, 601 e 320.
+
+| Estilo | 1440 (até 200) | 768 (até 240) | 390 (até 300) | Reconhece-se por |
+|---|---|---|---|---|
+| PETALA | 190 (183) | 182 (202) | 256 (275) | borda de pétalas; nome à esquerda, contato à direita |
+| MATA | 178 (173) | 178 (200) | 226 (248) | samambaia à direita; tudo à esquerda, contato e fim na mesma linha |
+| CORES | 141 (141) | 141 (141) | 236 (256) | faixa de cinco cores; três colunas |
+| TRACO | 196 (191) | 196 (218) | 230 (252) | flor de linha cujo caule vira a divisória; tudo no centro |
+| NOITE | 151 (151) | 174 (193) | 229 (248) | nome em neon no meio; dados à esquerda, contato à direita |
+| RODA | 188 (183) | 188 (210) | 226 (248) | meia flor na borda; texto à direita |
+
+Até 600 px, todos empilham à esquerda e só o enfeite diferencia. Nele, TRACO e RODA passam o desenho para a direita, longe do texto; em 390 o desenho começa em 286 (vaga-lumes, em 246), e o texto ao lado dele termina em 217.
+
+| Estilo | Fundo / texto | Contraste | Botão: fundo `--rb` / letra `--rl` | Contraste |
+|---|---|---|---|---|
+| PETALA | `--abertura` / `--texto-abertura` | 17,9 | `--botao` / `--texto-botao` | 4,9 |
+| MATA | `--abertura` / `--texto-abertura` | 16,4 | `#e9f56b` / `#132a1b` | 12,9 |
+| CORES | `--rodape-fundo` / `--rodape-texto` atuais | 9,3 a 16,0 | `--rt` / `--rf` | igual |
+| TRACO | `--texto` / `--fundo` | 16,1 | `--botao` / `--texto-botao` | 5,2 |
+| NOITE | `--abertura` / `--texto-abertura` | 17,9; nome apagado 6,6, aceso 14,7 | `--faixa` / `--texto-faixa` | 17,5 |
+| RODA | `--preco` / `--texto-preco` | 8,8 | `--roda-amarelo` / `--roda-no-amarelo` | 11,8 |
+
+**Enfeites**
+
+| Estilo | Marcação dentro de `.rodape-enfeite` |
+|---|---|
+| PETALA | `<i/><i/>`: fileira de trás (58% abertura + 42% botao) e da frente (cor do rodapé). Fica **para fora**, sobre os últimos 44, 36 ou 27 px da seção anterior; o texto de toda seção e página termina 60 ou mais acima do rodapé, então só fundo ou foto fica coberto |
+| MATA | `<picture>` com `folha-direita-em-pe.webp` em `(max-aspect-ratio: 4/5)` e `folha-direita.webp` no resto: os mesmos endereços da primeira tela, sem baixar nada novo. O degradê é da `::after`, parada |
+| CORES | nada: é o fundo do próprio elemento, sempre com as cinco cores fixas |
+| TRACO | `<svg viewBox="0 0 120 132">` e `<i/>` (a linha). Pétala `M0 0C-10 -8 -9 -24 0 -30C9 -24 10 -8 0 0`, 6 vezes, `rotate(0, 60 ... 300)`, em `<g transform="translate(44 40)">` com `<circle r="3.5">`; caule `M44 70C46 92 44 112 62 123C72 130 92 131.25 120 131.25`; folha `M46 96C32 94 25 85 23 75C36 76 44 84 46 96`. Todo caminho com `pathLength={1}` e ponta reta |
+| NOITE | seis `<i/>` (quatro até 600 px). O nome aceso é a `::after` do nome |
+| RODA | `<div><svg viewBox="-270 -270 540 540">`: a `PETALA` de `desenho.ts` 8 vezes, `rotate(n × 45)`, em `--botao`, `--roda-laranja`, `--roda-amarelo`, `--abertura`, e repete; `<circle r="62">` em `--roda-sombra` e `r="54">` em `--roda-amarelo`. Quem gira é a `<div>` |
+
+Marcação e CSS dos seis juntos: 2,9 KB comprimidos, fora as folhas, que já existem.
+
+**Receita medida.** `.petala` abrevia `[data-estilo='petala']` e `.petala.rodape`, `[data-estilo='petala'] .rodape`; o mesmo para os outros. As regras de até 600 px precisam vencer as de cada estilo (aqui, `.rodape.rodape`).
+
+```css
+.rodape{--rf:var(--rodape-fundo,var(--abertura));--rt:var(--rodape-texto,var(--texto-abertura));--foco:var(--rt);position:relative;isolation:isolate;display:grid;background:var(--rf);color:var(--rt);font-size:14px;line-height:1.5;padding:var(--cima) var(--g) var(--baixo)}
+.rodape-enfeite{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.rodape-nome{font-size:var(--nome,28px);line-height:1.1;overflow-wrap:anywhere;text-wrap:balance}
+.rodape-nome[data-longo]{font-size:24px}
+.rodape-dados{margin-top:4px}
+.rodape-contato{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.rodape-contato span{font-size:15px}
+.rodape .botao{display:inline-flex;align-items:center;min-height:46px;padding:6px 18px;border-radius:99px;background:var(--rb);color:var(--rl);font-weight:700;font-size:16px;line-height:1.25;text-decoration:none}
+.rodape-fim{display:flex;gap:0 20px}.rodape-fim>*{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+.mata .rodape-nome{letter-spacing:-.02em}
+/* PETALA */
+.petala.rodape{--cima:24px;--baixo:12px;--nome:30px;grid-template:"n c" auto "d c" auto "f c" auto/1fr auto;column-gap:32px}
+.petala .rodape-nome{grid-area:n}.petala .rodape-dados{grid-area:d}.petala .rodape-contato{grid-area:c;align-self:center}.petala .rodape-fim{grid-area:f;margin-top:8px}
+.petala .rodape-enfeite{inset:auto 0 100%;height:44px;--p:160px}
+.petala .rodape-enfeite i{position:absolute;inset:0;background:var(--rf);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 44' preserveAspectRatio='none'%3E%3Cpath d='M0 44C6 14 44 0 80 0C116 0 154 14 160 44Z'/%3E%3C/svg%3E") 50% 100%/var(--p) 100% repeat-x}
+.petala .rodape-enfeite i:first-child{background:color-mix(in srgb,var(--abertura) 58%,var(--botao));mask-position:calc(50% + var(--p)/2) 100%;top:8px}
+/* MATA */
+.mata.rodape{--cima:30px;--baixo:30px;grid-template:"n n" auto "d d" auto "c f" auto/auto 1fr;column-gap:28px}
+.mata .rodape-nome,.mata .rodape-dados{max-width:min(640px,100% - 210px)}.mata .rodape-nome{grid-area:n}.mata .rodape-dados{grid-area:d}.mata .rodape-contato{grid-area:c;margin-top:16px}.mata .rodape-fim{grid-area:f;margin-top:16px;align-self:center}
+.mata .rodape-enfeite{left:auto;width:min(460px,100vw - 578px)}
+.mata .rodape-enfeite img{display:block;width:100%;height:100%;object-fit:cover;object-position:0 62%}
+.mata .rodape-enfeite::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--rf),transparent 45%),linear-gradient(var(--rf),transparent 55%)}
+/* CORES */
+.cores.rodape{--cima:40px;--baixo:24px;--nome:26px;grid-template:"n c f" auto "d c f" 1fr/1.2fr 1fr auto;column-gap:clamp(28px,3vw,40px)}
+.cores .rodape-nome[data-longo]{font-size:22px}
+.cores .rodape-nome{grid-area:n}.cores .rodape-dados{grid-area:d}.cores .rodape-contato{grid-area:c;align-self:start}.cores .rodape-fim{grid-area:f;flex-direction:column;margin-top:-11px}
+.cores .rodape-enfeite{bottom:auto;height:12px;background:linear-gradient(90deg,#ffc62e 20%,#c4122f 0 40%,#2f3fb4 0 60%,#f0ead9 0 80%,#f7a1b8 0)}
+/* TRACO */
+.traco.rodape{--cima:18px;--baixo:6px;justify-items:center;text-align:center}
+.traco .rodape-nome,.traco .rodape-dados{max-width:min(640px,100% - 288px)}.traco .rodape-dados{margin-top:2px}.traco .rodape-contato{margin-top:12px}.traco .rodape-fim{margin-top:16px}
+.traco .rodape-enfeite{inset:auto var(--g) 50px;height:132px;overflow:visible}
+.traco .rodape-enfeite svg{position:absolute;left:0;bottom:0;width:120px;height:132px;fill:none;stroke:var(--traco-coral);stroke-width:2}
+.traco .rodape-enfeite i{position:absolute;left:120px;right:0;bottom:0;height:2px;background:var(--traco-coral)}
+/* NOITE */
+.noite.rodape{--cima:38px;--baixo:38px;--nome:30px;grid-template:"d n c" auto "f n c" auto/1fr auto 1fr;column-gap:32px}
+.noite .rodape-nome{grid-area:n;align-self:center;max-width:380px;text-align:center;position:relative;color:color-mix(in srgb,var(--rt) 60%,var(--rf))}
+.noite .rodape-nome::after{content:attr(data-nome);content:attr(data-nome)/"";position:absolute;inset:0;color:color-mix(in srgb,var(--botao) 18%,var(--rt));text-shadow:0 0 14px color-mix(in srgb,var(--botao) 70%,transparent),0 0 34px var(--botao)}
+.noite .rodape-dados{grid-area:d;margin:0}.noite .rodape-fim{grid-area:f;margin-top:4px}.noite .rodape-contato{grid-area:c;justify-self:end;flex-direction:column;align-items:flex-end}
+.noite .rodape-enfeite i{position:absolute;left:var(--x);top:var(--y);width:22px;height:22px;margin:-11px;border-radius:50%;background:radial-gradient(#fbffe0 10%,#d6ff5a 18%,rgb(214 255 90/.3) 34%,transparent 68%);opacity:.8}
+.noite .rodape-enfeite i:nth-child(1){--x:3%;--y:40%}.noite .rodape-enfeite i:nth-child(2){--x:31%;--y:28%}.noite .rodape-enfeite i:nth-child(3){--x:34%;--y:76%}.noite .rodape-enfeite i:nth-child(4){--x:67%;--y:70%}.noite .rodape-enfeite i:nth-child(5){--x:73%;--y:30%}.noite .rodape-enfeite i:nth-child(6){--x:96%;--y:64%}
+/* RODA */
+.roda.rodape{--cima:20px;--baixo:10px;justify-items:end;text-align:right}
+.roda .rodape-nome,.roda .rodape-dados{max-width:min(720px,100% - 150px)}.roda .rodape-dados{margin-top:2px}.roda .rodape-contato{margin-top:12px;flex-direction:row-reverse}.roda .rodape-fim{margin-top:2px}
+.roda .rodape-enfeite div{--d:340px;position:absolute;width:var(--d);height:var(--d);left:calc(var(--d)/-2);top:calc(62% - var(--d)/2)}
+.roda .rodape-enfeite svg{display:block;width:100%;height:100%}.roda .rodape-enfeite path{stroke:var(--rf);stroke-width:10}
+@media(max-width:900px){.petala .rodape-enfeite{height:36px;--p:132px}
+.noite.rodape{--cima:30px;--baixo:22px;grid-template:"n n" auto "d c" auto "f c" auto/1fr auto}.noite .rodape-nome{justify-self:center;margin-bottom:14px}
+.noite .rodape-enfeite i:nth-child(1){--x:8%;--y:22%}.noite .rodape-enfeite i:nth-child(2){--x:22%;--y:30%}.noite .rodape-enfeite i:nth-child(3){--x:80%;--y:20%}.noite .rodape-enfeite i:nth-child(4){--x:92%;--y:32%}.noite .rodape-enfeite i:nth-child(5){--x:50%;--y:62%}.noite .rodape-enfeite i:nth-child(6){--x:58%;--y:84%}
+.roda .rodape-enfeite div{--d:280px}}
+@media(max-width:900px) and (max-aspect-ratio:4/5){.mata .rodape-enfeite img{object-position:0 48%}}
+@media(max-width:600px){.rodape.rodape{display:flex;flex-direction:column;align-items:flex-start;text-align:left;--cima:22px;--baixo:12px}
+.rodape.rodape .rodape-nome,.rodape.rodape .rodape-dados{max-width:none;text-align:left;margin:0;align-self:auto}.rodape.rodape .rodape-dados{margin-top:4px}
+.rodape.rodape .rodape-contato{flex-direction:column;align-items:flex-start;align-self:auto;margin-top:14px;gap:6px}.rodape.rodape .rodape-fim{flex-direction:row;margin-top:4px;align-self:auto}
+.petala .rodape-enfeite{height:27px;--p:98px}
+.mata .rodape-enfeite{top:auto;width:104px;height:140px}
+.rodape.cores{--cima:34px}
+.rodape.traco{--baixo:8px}.rodape.traco .rodape-fim{margin-top:12px}.traco .rodape-enfeite{bottom:52px;height:92px}.traco .rodape-enfeite svg{left:auto;right:0;width:84px;height:92px;transform:scaleX(-1);stroke-width:2.9}.traco .rodape-enfeite i{left:0;right:84px}
+.noite .rodape-enfeite i:nth-child(1){--x:66%;--y:50%}.noite .rodape-enfeite i:nth-child(2){--x:90%;--y:44%}.noite .rodape-enfeite i:nth-child(3){--x:76%;--y:72%}.noite .rodape-enfeite i:nth-child(4){--x:93%;--y:88%}.noite .rodape-enfeite i:nth-child(n+5){display:none}
+.rodape.rodape.roda .rodape-dados{max-width:290px}.roda .rodape-enfeite div{--d:180px;left:auto;right:-90px;top:auto;bottom:-12px}}
+```
+
+**Movimento.** "Aparece" é a primeira vez que 20% do rodapé entra na tela (`useAVista`, 0,2). "À vista" liga e desliga a cada entrada, com `animation-play-state`. Só `cheio` e `leve` escondem o estado inicial; sem JavaScript de observação, tudo nasce pronto.
+
+| Estilo | Gatilho | O que faz | Duração e curva |
+|---|---|---|---|
+| PETALA | aparece | cada fileira sobe de `translateY(12px)` a 0; a de trás, 90 ms depois | 700, `--sai` |
+| MATA | aparece | a `img` sobe de `translateY(100%)` a 0, cortada pelo quadro | 1100, `--sai` |
+| CORES | aparece | `scaleX(0)` a 1, origem à esquerda | 900, `--sai` |
+| TRACO | aparece | `stroke-dashoffset` 1 a 0: pétalas de 0 a 200 (+40 cada), 420 cada; caule em 350, 400; folha em 600, 250. Linha `scaleX(0)` a 1 em 750, 450, origem na flor | total 1200, `ease-out`; linha `--sai` |
+| NOITE | aparece | opacidade da `::after`: 0; 1 em 18%; 0 em 26%; 1 em 44% e fica. Dois clarões | 900, `steps(1)` |
+| NOITE | à vista | vaga-lumes: `translate(14px, -10px)` e opacidade de 0,8 a 0,3, ida e volta; o segundo, o quarto e o sexto andam ao contrário | 5, 6, 7, 5,5, 6,5 e 8 s, `ease-in-out` |
+| RODA | à vista | `rotate(0)` a `360deg`; para no ângulo em que está | 40 s, `linear`, repete |
+
+- **Leve:** os movimentos de uma vez continuam. Sem vaga-lumes (`display: none`) e flor da RODA parada.
+- **Sem movimento:** tudo no estado final: pétalas no alto, folha inteira, faixa e traço completos, nome aceso, vaga-lumes acesos e parados, flor em 0 grau.
+
+### 11.2 "Ligar animações" e "Parar animações"
+- Último item da linha final do rodapé, depois de "Privacidade". Botão de texto igual ao link: 14 px, sublinhado, 44 de altura, largura mínima de 105 para a linha não andar quando o texto troca. Aparece sempre, em todos os aparelhos.
+- Parado: "Ligar animações". Cheio ou leve: "Parar animações". Só o texto diz o estado: sem `aria-pressed`, que diria duas vezes. O foco fica no botão, e o leitor de tela lê o nome novo. Nenhum aviso na tela.
+- Ligar mostra na hora o enfeite do próprio rodapé, uma vez: é a confirmação de que funcionou. Não repete a abertura nem a entrada dos cartões. Parar deixa tudo no estado final, sem sumir com nada.
+- Na prévia da administração: "Parar animações", sem ação, como hoje.
+
+### 11.3 Bola da lua ao sol (MATA)
+Medidas da caixa do controle: altura 56 (toque), rótulo 14 acima, pontas 14 abaixo. Com esses 14, nenhum brilho encosta no texto antes de a cor trocar. O centro da bola anda de 23 a `largura - 23`: `x = 23 + (largura - 46) × posicao / 3`.
+
+**De trás para a frente**, todas centradas na bola:
+
+| Peça | Desenho |
+|---|---|
+| Brilhos | círculos de 120. Frio: `radial-gradient(closest-side, #bcd3ff 26%, transparent)`. Quente: igual, `#ffd400` |
+| Linha | 3 de altura, largura toda, cantos redondos, `currentColor`, por cima dos brilhos e parada |
+| Raios | SVG de 80, `viewBox="-40 -40 80 80"`: 12 traços `M0 -30V-37`, a cada 30 graus, `#a84600`, 3,5, ponta redonda. Encolhidos (0,6) ficam escondidos atrás da bola |
+| Bola | círculo de 46 com `overflow: hidden`, fundo `#3b4a66` (o céu antes do sol) e anel de 2 por fora em `#132a1b` (`box-shadow` fixo) |
+| Lua, dentro | SVG `0 0 46 46`, `#e9edf2` inteiro. Crateras `#c9d1da`: (16,5; 16) raio 4,2; (26; 26,5) raio 5,2; (14,5; 28,5) raio 2,6; (27,5; 13,5) raio 2,2. Sombra por cima de tudo: degradê radial com centro em 30% × 42% e raio 80%, `#0c2417` de 0 em 50% a 0,82 em 78%. A luz vem da esquerda |
+| Sol, dentro | círculo de 46 em `#ff9d3c`, e outro igual em `#ffe45c` por cima |
+| Borda | 3 em branco, por dentro e acima da lua e do sol |
+
+A borda dupla aparece nos quatro fundos: branco 16,4 e 8,1 nos dois escuros; anel escuro 4,8 e 11,6 nos dois claros. Agarrada: `cursor: grabbing`, sem crescer. Foco: `outline` de 3 em `currentColor`, a 5 da bola, quando o `input` tem `:focus-visible`. O `input` real fica transparente por cima, com 56 de altura.
+
+**Aparência** (contas do prompt)
+
+| `posicao` | Lua: opacidade, subida | Sol: opacidade, desvio, amarelo | Raios: opacidade, escala, giro | Brilho frio / quente (escala) | O que se vê |
+|---|---|---|---|---|---|
+| 0 | 1; 0 | 0; 70%; 0 | 0 | 0,35 / 0 | lua com crateras e sombra à direita, halo azulado, fundo quase preto |
+| 0,75 | 0,75; 7,5% | 0,5; 49%; 0 | 0 | 0,16 / 0 | lua mais fraca, um arco laranja nascendo embaixo |
+| 1,5 | 0,13; 26% | 1; 14%; 0,11 | 0; 0,6; 0 | 0 / 0,33 (0,67) | sol laranja quase inteiro, fresta de céu azul no alto |
+| 2,25 | 0 | 1; 0; 0,67 | 0,71; 0,89; 21 graus | 0 / 0,67 (0,83) | sol dourado com raios curtos |
+| 3 | 0 | 1; 0; 1 | 1; 1; 30 graus | 0 / 1 (1) | sol amarelo cheio, 12 raios, halo dourado, fundo claro |
+
+Em 1, onde o controle começa: lua a 0,54 e sol a 0,78, subindo pela metade. É o amanhecer, e não a lua cheia.
+
+**Cor do texto.** Branco enquanto `posicao < 1,6`; `#020402` a partir de 1,6, de uma vez, sem transição. Vale para título, rótulo, linha e pontas.
+- O texto escuro atual, `#132a1b`, não serve: ele e o branco empatam em 3,9 (posição 1,76), e nenhum ajuste de um fundo contínuo escapa desse empate. Com `#020402` o empate é 4,54, sem mudar nenhuma das quatro cores aprovadas.
+- Medido de 0 a 3, de 0,001 em 0,001, com os brilhos: **mínimo 4,52**, logo antes de 1,6.
+
+| De 0,1 em 0,1 | Contraste com a cor em uso |
+|---|---|
+| 0 a 0,9, branco | 16,4 15,5 14,6 13,7 12,8 11,9 11,0 10,2 9,5 8,8 |
+| 1,0 a 1,5, branco | 8,1 7,4 6,7 6,0 5,5 5,0 |
+| 1,6 a 2,2, `#020402` | 4,6 5,0 5,5 6,0 6,5 7,2 7,9 |
+| 2,3 a 3,0, `#020402` | 8,7 9,5 10,4 11,4 12,4 13,4 14,5 15,6 |
+
+Fundo em 1,5: `#6e7442`; em 1,6: `#757a45`. As camadas usam a opacidade do prompt, sem `transition`.
+
+**Deslize:** `posicao = de + (para - de) × (1 - (1 - p)³)`, com `p = min(1, tempo / duração)`. Toque na linha e teclado: 350 ms. Ao soltar: `min(350, 160 + 380 × distância)`, com a distância em posições, para um ajuste pequeno não se arrastar. Tocar na linha e já mover o dedo: o destino passa a ser o dedo, no mesmo tempo restante, e depois a bola fica embaixo dele. Agarrar a bola fora do centro guarda essa diferença, para não pular.
+
+**Leve:** igual. **Sem movimento:** acompanha o arrasto com o mesmo desenho; ao soltar, tocar ou usar o teclado, vai direto.
+
+### 11.4 Aviso de pedido novo no painel
+Amarelo (`--sol` com `--texto`, 10,4) quer dizer "novo"; rosa continua sendo "esperando resposta". Ícone: `Bell`, do `lucide-react`, já instalado, 22 px, traço 1,6.
+
+**Onde fica o sino**
+- **Acima de 820:** na coluna, entre o nome do horto e "Pedidos": item de 50, canto 16, largura toda, com `Bell`, "Avisos" e o número à direita. 14 abaixo dele até "Pedidos". Texto `#d8e6d3` sobre mata (11,0). Aberto: fundo branco a 9%.
+- **Até 820 (768 e 390):** barra de 56 no alto, presa (`position: sticky`), fundo mata, lateral `--margem`, `z-index` 7: nome do horto em 22, uma linha com reticências, e o sino à direita, 48 × 48, só o ícone em 24. Número no canto do ícone. Com ela, `scroll-padding` de cima vira 72. Não rola com o conteúdo e fica fora do menu de baixo.
+- Um sino só no documento, com a mesma lista nos dois lugares. A administração não tem sino nem barra.
+- **Número:** pílula `--sol`, 14/700, altura 22, mínimo 22, lateral 6. Some em 0; "99+" acima de 99. Ao chegar pedido: o sino balança uma vez, `rotate(12deg)`, `-10`, `6`, 0, origem no alto, 600 ms, e o número vai de `scale(.6)` a 1 em 240 ms `--sai`. Sem movimento: só troca.
+- **Nome lido:** "Avisos, nenhum pedido novo", "Avisos, 1 pedido novo" ou "Avisos, {n} pedidos novos", com o número exato mesmo acima de 99.
+
+**Lista** (`Popover` do Radix)
+- 1440: 400 de largura, à direita da coluna, a 12 dela, alinhada ao alto do sino. Até 820: `min(400px, 100vw - 24px)`, 8 abaixo da barra, encostada à direita. Altura até `min(600px, 100dvh - 96px)`; só a parte dos pedidos rola.
+- `--papel`, canto 24, sombra `0 20px 50px rgb(22 48 31 / .25)`. Entra em 180 ms `--sai`, opacidade e 6 de subida; sai em 120.
+- **Cabeça**, 18 × 18 × 10: "Pedidos novos" (`h2`, 22) e, embaixo, "Deixe o painel aberto para receber avisos." em 15 `--suave`.
+- **Linha:** botão da largura toda, mínimo 76, 12 × 18, divisória `--linha`. Em cima, resumo (16/700, até 2 linhas) e total à direita (16/700, sem quebrar). Embaixo, 15 em `--suave` (5,6): "{entrega}" e "{há quanto tempo}", separados por " · ". Com mouse, fundo `--fundo`; foco de 3 por dentro.
+- **Pé**, preso, separado por linha, 12 × 18: "Marcar todos como vistos" (contorno, largura toda, 46), só com pedido; depois som e aviso do computador, linhas de 48.
+
+| Estado | O que aparece |
+|---|---|
+| Carregando | 3 blocos de 76 em `--linha`, canto 14, `aria-busy`; "Carregando" escondido |
+| Vazio | `Bell` de 38 em verde e "Nenhum pedido novo.", no centro, 32 em cima e embaixo |
+| Erro sem nada na tela | "Não deu para carregar os avisos." e "Tentar de novo" (contorno) |
+| Erro com lista na tela | a lista fica. A faixa de falha, abaixo, explica |
+| Sem internet | com lista: acima dela, aviso de atenção "Sem internet. Esta lista pode estar atrasada."; sem lista: "Sem internet. Os avisos voltam junto com a conexão." |
+| Mais de 20 | depois do vigésimo, "E mais {n} pedidos novos." ("E mais 1 pedido novo.") e o link "Ver todos os pedidos", para `/pedidos` |
+| Marcando | "Marcando" no botão; as linhas saem quando o servidor confirma. Se sobrar, entram as próximas |
+| Não marcou | acima do botão: "Não deu para marcar. Tente de novo." |
+
+- **Entrega:** "Entrega" ou "Retirada" + dia + período. Dia: "hoje", "amanhã" ou "dia 31/12" (com o ano se for outro: "dia 02/01/2027"). Período: "de manhã" ou "à tarde"; sem período, nada. Ex.: "Entrega amanhã de manhã", "Retirada dia 31/12 à tarde".
+- **Há quanto tempo:** até 59 s, ou relógio adiantado, "agora mesmo"; "há 1 minuto", "há {n} minutos"; de 60 minutos, "há 1 hora", "há {n} horas"; de 24 horas, "há 1 dia", "há {n} dias"; acima de 7 dias, "em 24/12". Sempre para baixo; recalcula a cada consulta.
+- Abrir não marca nada. O foco vai para o título da lista; Esc e toque fora fecham e devolvem o foco ao sino. Tocar em um pedido fecha e marca.
+
+**Som e aviso do computador**
+
+| Caso | O que aparece |
+|---|---|
+| Som | `Chave` com o rótulo "Som de pedido novo", ligada no começo. Ligar toca o som uma vez, como prova |
+| Som bloqueado pelo navegador | no lugar da `Chave`, botão de texto "Toque para ativar o som". Tocar ativa, toca uma vez e volta a `Chave`. Some sozinho se outro clique já liberar |
+| Permissão ainda não pedida | botão de contorno, largura toda: "Avisar neste computador" |
+| Janela de permissão aberta | igual, com "Aguardando" |
+| Fechou sem responder | volta ao botão, sem mensagem |
+| Permitido | `Chave` "Avisar neste computador", ligada |
+| Negado | texto de 15, sem botão: "O navegador bloqueou os avisos. Para liberar, toque no ícone ao lado do endereço do site e permita as notificações." |
+| Sem suporte, sem HTTPS ou celular sem notificação por página | nada |
+
+A escolha da segunda `Chave` precisa de uma chave nova no aparelho (sugestão: `aviso-do-computador:v1` com `desligado`); só `som-do-aviso:v1` está nos contratos.
+
+Notificação do sistema: "Pedido novo" com o resumo; vários, "{n} pedidos novos" com "Toque para abrir o painel.".
+
+**Mensagem na tela**
+- Peça própria, e não o aviso rápido, que apagaria a anterior e duraria 2,2 s. Fixa, `z-index` 30. 1440: a 20 do alto e da direita, 380 de largura. Até 820: 8 abaixo da barra, 12 das laterais, largura toda até 440. `--texto` com `--papel` (14,8), canto 20, 14 × 16.
+- "Pedido novo" (16/700), resumo e total em 15, até 2 linhas; "Ver pedido" (`sol`, 46) e "×" de 44, "Fechar aviso". Vários na mesma consulta: "3 pedidos novos", "Veja quais são na lista." e "Ver pedidos", que abre `/pedidos`.
+- Fica 10 s; o tempo para com o mouse ou o foco nela. Entra em 300 ms `--sai`, de `translateY(-16px)` e opacidade 0; sai em 160. Sem movimento: aparece e some.
+- Chegou outro com ela aberta: vira uma só, soma e recomeça os 10 s. `role="status"`, sem roubar o foco. Não aparece ao abrir o painel. Com a lista do sino aberta, também não: a linha nova já está à vista.
+- **"Ver pedido"** e a linha do sino vão para `/`. O cartão está na semana: rola até ele. Lista cortada: escolhe o dia dele. Entrega depois dos 7 dias: vai para `/pedidos`, onde os novos vêm primeiro. O cartão fica no meio da tela e o título dele recebe o foco. Se nem lá estiver: "Este pedido não está mais na lista."
+
+**Na lista de Pedidos**
+- **"1 pedido novo"** / "{n} pedidos novos": pílula `sol` de 46 com seta para cima, no centro, presa a 12 do alto (68 até 820), `z-index` 6. Só quando a lista não pode mudar sozinha: página rolada mais de 80, dedo ou botão apertado, ou foco dentro de um cartão. Tocar atualiza, vai ao começo da lista e põe o foco no primeiro cartão novo. Sem isso, a lista se atualiza direto.
+- **Cartão não visto:** selo "Novo", `sol`, 14/700, 3 × 10, sobre a primeira foto, a 8 do alto e da esquerda, com "Novo." antes do título para o leitor de tela; e barra de 6 em `--preco` (5,3) na borda esquerda, de cima a baixo, recortada pelo canto de 24. As duas peças ficam por cima do cartão, então nada anda quando somem, em 300 ms de opacidade.
+- **Destaque de 2 s:** contorno de 3 em `--preco`, em camada própria sobre o cartão: 1600 ms parado e 400 sumindo. Sem movimento: some de uma vez aos 2 s.
+- **Frase fixa**, 15 em `--suave`, até 62 letras por linha, 16 acima do primeiro cartão, em `/` e em `/pedidos`, mesmo com a lista vazia: "O pedido aparece aqui quando o cliente termina a compra. Se a mensagem não chegou no seu WhatsApp, ele pode não ter enviado."
+
+**Faixa de falha:** depois de 3 falhas seguidas, no lugar do "Sem internet" (abaixo da barra ou do alto do conteúdo), `Aviso` de atenção, `role="status"`: "Os pedidos pararam de atualizar. Tentando de novo." Sem botão e sem fechar; some quando voltar. Aparelho sem internet: só "Sem internet. Confira a conexão.", nunca as duas.
+
+**Título da aba:** "(2) Pedidos | Ateliê Pétala"; "(99+)" acima de 99; sem número em 0. Muda junto com o sino.

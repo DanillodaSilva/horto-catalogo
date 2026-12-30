@@ -49,3 +49,15 @@ O que foi decidido, por quê e o que isso causa.
 | A página de privacidade diz que o texto passa ao WhatsApp e pode ficar no histórico do navegador | O texto vai dentro do link aberto | O site não grava os dados, mas não promete que nada fica no aparelho |
 | Adiar o desenho da grade foi medido e descartado | Não houve ganho | A grade continua desenhada junto |
 | Avisos do `gate.mjs` (skill de design) que contrariam a simulação aprovada não foram seguidos | A simulação é a fonte do visual | O resultado dessa verificação não é tratado como aprovação |
+
+## Ajustes do teste (30/12/2026)
+
+| Decisão | Motivo | Consequência |
+|---|---|---|
+| O desenho dos seis rodapés é ideia do gerador de prompts, feita sem o dono ver antes | Ele autorizou assim | Cada rodapé fica isolado no CSS e no enfeite do próprio estilo, fácil de trocar |
+| Até 600 px, o enfeite de TRACO e RODA vai para a direita | À esquerda ficaria atrás do texto, que é alinhado à esquerda no celular | No computador, a flor da RODA continua saindo do canto esquerdo |
+| Na seção de luz da loja MATA, o texto escuro é `#020402` e troca na posição 1,6 | Branco e o verde-escuro anterior empatavam em 3,9 de contraste no meio do caminho | Mínimo calculado de 4,52; os quatro fundos não mudaram |
+| "Ligar animações" toca o enfeite do rodapé uma vez | Mostra na hora que o botão funcionou | A abertura da loja não se repete |
+| "Visto" é do horto, não de cada aparelho | Quem atende é um só: vendo no celular, não precisa ver de novo no computador | Dois atendentes dividem a mesma marca |
+| Trocar a senha recomeça os 7 dias da sessão | A senha acabou de ser digitada | Vale também para o administrador |
+| O `id` do pedido passa a sair na API do painel | Marcar vários como vistos de uma vez | O número segue a contagem de todo o sistema; na tela e no endereço, continua o `numero` do horto |
