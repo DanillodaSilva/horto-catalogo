@@ -11,6 +11,7 @@ import br.com.horto.endereco.Lojas;
 import br.com.horto.produtos.ProdutoDoPedido;
 import br.com.horto.produtos.Produtos;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,7 +41,10 @@ public class PedidosDeExemplo {
         this.relogio = relogio;
     }
 
-    /** {@code quantidades} vai do id do produto para as unidades, na ordem dos itens; {@code tamanho} pode ser nulo. */
+    /**
+     * {@code quantidades} vai do id do produto para as unidades, na ordem dos itens; {@code tamanho} pode ser nulo.
+     * Fica novo para o horto só o que chegou hoje e ainda espera resposta.
+     */
     @Transactional
     public void gravar(long lojaId, int numero, StatusPedido status, PeriodoDoDia periodo, Modalidade modalidade,
             int criadoHaDias, int dataEmDias, Map<Long, Integer> quantidades, TamanhoDoClube tamanho,
@@ -61,9 +65,13 @@ public class PedidosDeExemplo {
         }).toList();
         ClubeDoPedido clube = tamanho == null ? null : clubes.valor(lojaId, tamanho, ritmo)
                 .map(valor -> new ClubeDoPedido(tamanho, ritmo, valor.nome(), valor.centavos())).orElseThrow();
-        pedidos.saveAndFlush(new Pedido(lojaId, numero, UUID.randomUUID().toString(), status,
-                relogio.hoje().plusDays(dataEmDias), periodo, modalidade, itens, clube,
-                relogio.agora().minus(Duration.ofDays(criadoHaDias))));
+        Instant criadoEm = relogio.agora().minus(Duration.ofDays(criadoHaDias));
+        Pedido pedido = new Pedido(lojaId, numero, UUID.randomUUID().toString(), status,
+                relogio.hoje().plusDays(dataEmDias), periodo, modalidade, itens, clube, criadoEm);
+        if (status != StatusPedido.ENVIADO || criadoHaDias > 0) {
+            pedido.marcarVisto(criadoEm);
+        }
+        pedidos.saveAndFlush(pedido);
         lojas.avancarNumero(lojaId);
     }
 }

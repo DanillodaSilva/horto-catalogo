@@ -104,6 +104,14 @@ class CargaDemoTest extends BaseApi {
                 .andExpect(jsonPath("$.resumo.valorVendidoCentavos").value(14900))
                 .andExpect(jsonPath("$.pedidos[*].numero", contains(4, 3, 2, 1)))
                 .andExpect(jsonPath("$.pedidos[0].clube.centavos").value(42840));
+        // Novo é só o que chegou hoje e espera resposta: no máximo um por horto.
+        flor.get("/api/painel/pedidos/novos").andExpect(jsonPath("$.naoVistos").value(1))
+                .andExpect(jsonPath("$.pedidos[*].numero", contains(4)))
+                .andExpect(jsonPath("$.pedidos[0].resumo").value("Assinatura médio, toda semana"));
+        entrar("painel.localhost", "vale@exemplo.com", DEMO_SENHA).get("/api/painel/pedidos/novos")
+                .andExpect(jsonPath("$.naoVistos").value(0));
+        assertThat(jdbc.queryForObject("select count(*) from pedido where visto_em is null", Integer.class))
+                .isEqualTo(5);
         assertThat(jdbc.queryForList("select status from loja_dominio", String.class)).containsExactly("PENDENTE");
 
         List<Object> antes = retrato();

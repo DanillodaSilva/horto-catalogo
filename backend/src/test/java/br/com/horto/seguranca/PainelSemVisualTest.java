@@ -68,6 +68,10 @@ class PainelSemVisualTest extends BaseApi {
             respostas.put("GET /api/painel/produtos", painel.get("/api/painel/produtos"));
             respostas.put("GET /api/painel/pedidos", painel.get("/api/painel/pedidos"));
             respostas.put("GET /api/painel/pedidos/agenda", painel.get("/api/painel/pedidos/agenda"));
+            ResultActions novos = painel.get("/api/painel/pedidos/novos").andExpect(jsonPath("$.naoVistos").value(1));
+            respostas.put("GET /api/painel/pedidos/novos", novos);
+            respostas.put("POST /api/painel/pedidos/vistos", painel.post("/api/painel/pedidos/vistos",
+                    Map.of("ids", List.of(ler(novos).at("/ultimoId").asLong()))));
             respostas.put("PUT /api/painel/pedidos/{numero}/status",
                     painel.put("/api/painel/pedidos/1/status", Map.of("status", "VENDIDO")));
             ResultActions atendimento = painel.get("/api/painel/atendimento");
@@ -156,7 +160,7 @@ class PainelSemVisualTest extends BaseApi {
             }
         }
         assertThat(conferidas).contains("POST /api/acesso/entrar", "PUT /api/acesso/senha",
-                "POST /api/publico/pedidos", "PUT /api/painel/clube", "POST /api/admin/hortos").hasSize(14);
+                "POST /api/publico/pedidos", "PUT /api/painel/clube", "POST /api/admin/hortos").hasSize(15);
     }
 
     private void pedir(Horto horto, long produto) throws Exception {

@@ -30,6 +30,7 @@ class PedidosServico implements PedidosDaLoja {
     private static final int POR_PAGINA = 30;
     private static final int MAXIMO_POR_DIA = 200;
     private static final int DIAS_DA_AGENDA = 7;
+    private static final int MAXIMO_DE_NOVOS = 20;
 
     private final PedidoRepositorio pedidos;
     private final Produtos produtos;
@@ -76,6 +77,20 @@ class PedidosServico implements PedidosDaLoja {
                         .map(dia -> new AgendaPainel.Dia(dia, porData.getOrDefault(dia, 0L))).toList());
     }
 
+    @Transactional(readOnly = true)
+    PedidosNovos novos(long lojaId) {
+        return new PedidosNovos(pedidos.countByLojaIdAndVistoEmIsNull(lojaId),
+                pedidos.ultimoId(lojaId, Limit.of(1)).orElse(0L),
+                pedidos.findByLojaIdAndVistoEmIsNullOrderByIdDesc(lojaId, Limit.of(MAXIMO_DE_NOVOS)).stream()
+                        .map(Pedido::novo).toList());
+    }
+
+    @Transactional
+    void marcarVistos(long lojaId, List<Long> ids) {
+        pedidos.marcarVistos(lojaId, ids, relogio.agora());
+    }
+
+    /** Quem muda o status viu o pedido; desfazer não o torna novo outra vez. */
     @Transactional
     PedidoPainel mudarStatus(long lojaId, int numero, StatusPedido status) {
         Pedido pedido = pedidos.findByLojaIdAndNumero(lojaId, numero)

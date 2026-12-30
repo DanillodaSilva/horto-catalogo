@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 /** Toda busca leva a loja. */
@@ -19,6 +20,22 @@ interface PedidoRepositorio extends JpaRepository<Pedido, Long> {
     boolean existsByLojaId(long lojaId);
 
     long countByLojaIdAndStatus(long lojaId, StatusPedido status);
+
+    long countByLojaIdAndVistoEmIsNull(long lojaId);
+
+    List<Pedido> findByLojaIdAndVistoEmIsNullOrderByIdDesc(long lojaId, Limit limite);
+
+    /**
+     * O último número também tem o maior id, porque os pedidos da loja entram um de cada vez. Pelo número, o banco
+     * lê uma linha só do índice.
+     */
+    @Query("select p.id from Pedido p where p.lojaId = :lojaId order by p.numero desc")
+    Optional<Long> ultimoId(long lojaId, Limit limite);
+
+    /** Os de outra loja e os já vistos ficam de fora sem aviso. */
+    @Modifying
+    @Query("update Pedido p set p.vistoEm = :agora where p.lojaId = :lojaId and p.vistoEm is null and p.id in :ids")
+    void marcarVistos(long lojaId, Collection<Long> ids, Instant agora);
 
     @Query("select p from Pedido p where p.lojaId = :lojaId and p.criadoEm >= :desde and p.numero < :antesDe "
             + "and p.status in :status and (:soAssinatura = false or p.clube.centavos is not null) "

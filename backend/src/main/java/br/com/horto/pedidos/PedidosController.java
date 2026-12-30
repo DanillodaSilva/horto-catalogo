@@ -2,13 +2,16 @@ package br.com.horto.pedidos;
 
 import br.com.horto.comum.sessao.UsuarioSessao;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -38,6 +41,18 @@ class PedidosController {
     @GetMapping("/agenda")
     AgendaPainel agenda(@AuthenticationPrincipal UsuarioSessao usuario) {
         return pedidos.agenda(usuario.lojaId());
+    }
+
+    /** O painel aberto pergunta de tempos em tempos. */
+    @GetMapping("/novos")
+    PedidosNovos novos(@AuthenticationPrincipal UsuarioSessao usuario) {
+        return pedidos.novos(usuario.lojaId());
+    }
+
+    @PostMapping("/vistos")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void marcarVistos(@AuthenticationPrincipal UsuarioSessao usuario, @Valid @RequestBody VistosEntrada entrada) {
+        pedidos.marcarVistos(usuario.lojaId(), entrada.conferidos());
     }
 
     @PutMapping("/{numero}/status")
