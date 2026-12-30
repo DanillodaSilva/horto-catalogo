@@ -297,7 +297,12 @@ export const IDEIA_PROPRIA: Record<Modelo, (pagina: Page) => Promise<void>> = {
     if (ehCelular(pagina)) await pagina.touchscreen.tap(12, 200)
     else await pagina.mouse.move(60, 200)
     await expect.poll(onde).not.toBe(antes)
-    if (await pagina.getByRole('dialog').isVisible()) await pagina.keyboard.press('Escape')
+    if (ehCelular(pagina)) {
+      // O toque também cai em uma flor, e abre o produto.
+      await expect(pagina.getByRole('dialog')).toBeVisible()
+      await pagina.keyboard.press('Escape')
+      await expect(pagina.getByRole('dialog')).toBeHidden()
+    }
     await tocar(pagina, acender)
     const apagar = pagina.getByRole('button', { name: 'Apagar' })
     await expect(apagar).toBeVisible()
