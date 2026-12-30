@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { request as chamarHttp } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import {
   test as base,
@@ -8,6 +9,7 @@ import {
   type BrowserContext,
   type BrowserContextOptions,
   type Page,
+  type Route,
 } from '@playwright/test'
 import type {
   Atendimento,
@@ -285,6 +287,65 @@ export async function pedir(browser: Browser, horto: Horto, itens: PedidoEntrada
   } finally {
     await site.fechar()
   }
+}
+
+/**
+ * O servidor aceita 20 pedidos por IP a cada 10 minutos, e a suíte inteira já usa 18. Os testes de
+ * aviso compram de outro endereço do próprio PC (127.0.x.x), como faria outro cliente.
+ */
+function deOutroIp(host: string, method: 'GET' | 'POST', caminho: string, corpo = '') {
+  return new Promise<{ status: number; body: string }>((pronto, falhou) => {
+    const envio = chamarHttp(
+      {
+        host: '127.0.0.1',
+        port: 8091,
+        localAddress: `127.0.${randomInt(1, 255)}.${randomInt(1, 255)}`,
+        path: caminho,
+        method,
+        headers: { Host: host, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(corpo) },
+      },
+      (resposta) => {
+        let body = ''
+        resposta.setEncoding('utf8')
+        resposta.on('data', (parte: string) => (body += parte))
+        resposta.on('end', () => pronto({ status: resposta.statusCode ?? 0, body }))
+      },
+    )
+    envio.on('error', falhou)
+    envio.end(corpo)
+  })
+}
+
+/** Para `site.route(...)` no envio do pedido: a compra é a da tela, só o IP muda. */
+export async function postarDeOutroIp(rota: Route) {
+  const pedido = rota.request()
+  const { host, pathname } = new URL(pedido.url())
+  const resposta = await deOutroIp(host, 'POST', pathname, pedido.postData() ?? '')
+  await rota.fulfill({ ...resposta, contentType: 'application/json' })
+}
+
+/** Compra direto no servidor uma unidade de um produto do catálogo, para a primeira data. */
+export async function pedirDeOutroIp(horto: Horto, nome: string) {
+  const { host } = new URL(horto.site)
+  const loja = JSON.parse((await deOutroIp(host, 'GET', '/api/publico/loja')).body) as LojaPublica
+  const produto = loja.produtos.find((um) => um.nome === nome)
+  if (!produto) throw new Error('Produto fora do catálogo do teste.')
+  const { status, body } = await deOutroIp(
+    host,
+    'POST',
+    '/api/publico/pedidos',
+    JSON.stringify({
+      chave: crypto.randomUUID(),
+      itens: [{ produtoId: produto.id, quantidade: 1 }],
+      dataDesejada: loja.datas.primeira,
+      periodo: 'MANHA',
+      modalidade: 'RETIRADA',
+      clube: null,
+      totalVistoCentavos: produto.precoCentavos,
+    } satisfies PedidoEntrada),
+  )
+  if (status !== 201) throw new Error(`Pedido recusado: ${status}`)
+  return JSON.parse(body) as PedidoCriado
 }
 
 /** Do mais antigo para o mais novo: a loja mostra ao contrário. Cada marca tem o próprio produto. */

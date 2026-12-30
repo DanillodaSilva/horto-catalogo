@@ -29,6 +29,7 @@ import {
 test.describe.configure({ timeout: 180_000 })
 
 // O servidor aceita 20 pedidos por IP a cada 10 minutos: a suíte inteira fica em 9 por tamanho de tela.
+// Os testes de aviso (avisos.spec.ts) compram de outro endereço e não entram nesta conta.
 
 interface PedidoDoPainel extends PedidoCriado {
   status: string
@@ -470,7 +471,8 @@ test('sem movimento, os seis estilos fazem tudo', async ({ admin, horto, abrir, 
     const site = await abrir(horto.site, undefined, { reducedMotion: 'reduce' })
     await expect(site.locator('html')).toHaveAttribute('data-movimento', 'parado')
     await expect(site.locator('.abertura, canvas.petalas')).toHaveCount(0)
-    // O aparelho já pediu calma: o botão não faria nada.
+    // O padrão respeita o aparelho: ninguém liga sozinho, e o botão diz como ligar.
+    await expect(site.getByRole('button', { name: 'Ligar animações' })).toBeVisible()
     await expect(site.getByRole('button', { name: 'Parar animações' })).toHaveCount(0)
     await IDEIA_PROPRIA[modelo](site)
     await expect(site.getByRole('button', { name: 'Colocar Tulipas na sacola' }), modelo).toBeVisible({ timeout: 5000 })

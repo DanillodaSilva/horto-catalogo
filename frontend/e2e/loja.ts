@@ -189,6 +189,29 @@ export async function arrastarComODedo(pagina: Page, alvo: Locator, distancia: n
   await cdp.detach()
 }
 
+/** Aperta, move e solta de verdade: dedo no celular, mouse no computador. */
+export async function dedoOuMouse(pagina: Page) {
+  if (!ehCelular(pagina)) {
+    return {
+      apertar: async (x: number, y: number) => {
+        await pagina.mouse.move(x, y)
+        await pagina.mouse.down()
+      },
+      mover: (x: number, y: number) => pagina.mouse.move(x, y),
+      soltar: () => pagina.mouse.up(),
+    }
+  }
+  const cdp = await pagina.context().newCDPSession(pagina)
+  const tocarEm = async (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) => {
+    await cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  }
+  return {
+    apertar: (x: number, y: number) => tocarEm('touchStart', [{ x, y }]),
+    mover: (x: number, y: number) => tocarEm('touchMove', [{ x, y }]),
+    soltar: () => tocarEm('touchEnd', []),
+  }
+}
+
 const pressionado = (alvo: Locator, sim: boolean) =>
   expect(alvo).toHaveAttribute('aria-pressed', String(sim))
 
@@ -224,8 +247,10 @@ export const IDEIA_PROPRIA: Record<Modelo, (pagina: Page) => Promise<void>> = {
     const area = await controle.boundingBox()
     if (!area) throw new Error('Controle sem área.')
     const naPonta = { x: area.width - 6, y: area.height / 2 }
-    if (ehCelular(pagina)) await controle.tap({ position: naPonta })
-    else await controle.click({ position: naPonta })
+    // O toque é da caixa toda: o range de verdade fica por baixo, para teclado e leitor de tela.
+    const caixa = pagina.locator('.luz-controle')
+    if (ehCelular(pagina)) await caixa.tap({ position: naPonta })
+    else await caixa.click({ position: naPonta })
     await expect(controle).toHaveAttribute('aria-valuetext', 'Sol o dia todo')
     await expect(plantas).toContainText('Girassóis')
     await controle.focus()
