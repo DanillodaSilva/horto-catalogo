@@ -1,6 +1,7 @@
 package br.com.horto.pedidos;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -17,16 +18,53 @@ interface PedidoRepositorio extends JpaRepository<Pedido, Long> {
 
     boolean existsByLojaId(long lojaId);
 
-    List<Pedido> findByLojaIdAndCriadoEmGreaterThanEqualAndNumeroLessThanAndStatusInOrderByNumeroDesc(
-            long lojaId, Instant desde, int antesDe, Collection<StatusPedido> status, Limit limite);
+    long countByLojaIdAndStatus(long lojaId, StatusPedido status);
+
+    @Query("select p from Pedido p where p.lojaId = :lojaId and p.criadoEm >= :desde and p.numero < :antesDe "
+            + "and p.status in :status and (:soAssinatura = false or p.clube.centavos is not null) "
+            + "order by p.numero desc")
+    List<Pedido> recebidos(long lojaId, Instant desde, int antesDe, Collection<StatusPedido> status,
+            boolean soAssinatura, Limit limite);
 
     @Query("select p.status as status, count(p) as quantidade, sum(p.totalCentavos) as valor from Pedido p "
-            + "where p.lojaId = :lojaId and p.criadoEm >= :desde group by p.status")
-    List<PorStatus> somar(long lojaId, Instant desde);
+            + "where p.lojaId = :lojaId and p.criadoEm >= :desde "
+            + "and (:soAssinatura = false or p.clube.centavos is not null) group by p.status")
+    List<PorStatus> somarRecebidos(long lojaId, Instant desde, boolean soAssinatura);
+
+    List<Pedido> findByLojaIdAndDataDesejadaBetweenAndStatusInOrderByDataDesejadaAscNumeroAsc(long lojaId,
+            LocalDate primeiro, LocalDate ultimo, Collection<StatusPedido> status, Limit limite);
+
+    @Query("select p.status as status, count(p) as quantidade, sum(p.totalCentavos) as valor from Pedido p "
+            + "where p.lojaId = :lojaId and p.dataDesejada between :primeiro and :ultimo group by p.status")
+    List<PorStatus> somarPorDia(long lojaId, LocalDate primeiro, LocalDate ultimo);
+
+    @Query("select p.dataDesejada as data, count(p) as quantidade from Pedido p where p.lojaId = :lojaId "
+            + "and p.dataDesejada between :primeiro and :ultimo and p.status <> StatusPedido.NAO_VENDEU "
+            + "group by p.dataDesejada")
+    List<PorData> contarPorData(long lojaId, LocalDate primeiro, LocalDate ultimo);
+
+    @Query("select coalesce(sum(p.totalCentavos), 0) from Pedido p where p.lojaId = :lojaId "
+            + "and p.status = StatusPedido.VENDIDO and p.statusEm >= :inicio and p.statusEm < :fim")
+    long vendidoEntre(long lojaId, Instant inicio, Instant fim);
 
     @Query("select p.lojaId as lojaId, count(p) as quantidade from Pedido p "
             + "where p.lojaId in :lojaIds group by p.lojaId")
     List<PorLoja> contar(Collection<Long> lojaIds);
+
+    @Query("select p.lojaId as lojaId, count(p) as quantidade from Pedido p "
+            + "where p.lojaId in :lojaIds and p.criadoEm >= :inicio and p.criadoEm < :fim group by p.lojaId")
+    List<PorLoja> contarRecebidos(Collection<Long> lojaIds, Instant inicio, Instant fim);
+
+    @Query("select p.lojaId as lojaId, count(p) as quantidade from Pedido p "
+            + "where p.lojaId in :lojaIds and p.status = StatusPedido.VENDIDO "
+            + "and p.statusEm >= :inicio and p.statusEm < :fim group by p.lojaId")
+    List<PorLoja> contarVendidos(Collection<Long> lojaIds, Instant inicio, Instant fim);
+
+    interface PorData {
+        LocalDate getData();
+
+        Long getQuantidade();
+    }
 
     interface PorStatus {
         StatusPedido getStatus();

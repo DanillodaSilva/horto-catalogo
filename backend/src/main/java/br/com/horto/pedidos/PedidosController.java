@@ -21,12 +21,23 @@ class PedidosController {
         this.pedidos = pedidos;
     }
 
+    /** Com {@code dia}, a lista é pelo dia desejado, e período, página e assinatura não contam. */
     @GetMapping
     PedidosPainel listar(@AuthenticationPrincipal UsuarioSessao usuario,
             @RequestParam(defaultValue = "30D") String periodo,
             @RequestParam(required = false) StatusPedido status,
-            @RequestParam(required = false) Integer antesDe) {
-        return pedidos.listar(usuario.lojaId(), periodo, status, antesDe);
+            @RequestParam(required = false) Integer antesDe,
+            @RequestParam(defaultValue = "false") boolean assinatura,
+            @RequestParam(required = false) String dia,
+            @RequestParam(required = false) String ate) {
+        FaixaDeDias dias = FaixaDeDias.ler(dia, ate);
+        return dias == null ? pedidos.listar(usuario.lojaId(), periodo, status, antesDe, assinatura)
+                : pedidos.listarPorDia(usuario.lojaId(), dias, status);
+    }
+
+    @GetMapping("/agenda")
+    AgendaPainel agenda(@AuthenticationPrincipal UsuarioSessao usuario) {
+        return pedidos.agenda(usuario.lojaId());
     }
 
     @PutMapping("/{numero}/status")
