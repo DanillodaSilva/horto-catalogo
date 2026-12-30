@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { type CSSProperties, useState } from 'react'
-import { Link } from 'react-router'
+import { type CSSProperties, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { chaves } from '../../api/chaves'
 import { listarPedidosDoDia } from '../../api/painel'
 import type { AgendaPainel, PedidosPainel } from '../../api/tipos'
@@ -12,9 +12,11 @@ import { Dados } from '../../gestao/Dados'
 import { dataPorExtenso, nomeDoMes, semanaCurta } from '../../util/datas'
 import { formatarPreco } from '../../util/preco'
 import { contar } from '../../util/texto'
-import { CartaoDoPedido } from '../CartaoDoPedido'
 import { consultaDaAgenda, consultaDoLink } from '../consultas'
+import { FraseDosPedidos } from '../FraseDosPedidos'
+import { ListaDePedidos } from '../ListaDePedidos'
 import { PedidosCarregando } from '../PedidosEmPaginas'
+import { type Procurado, useProcurado } from '../procurado'
 import { SemPedidos } from '../SemPedidos'
 import { useContagem } from '../useContagem'
 import { useTituloDoPainel } from '../useTituloDoPainel'
@@ -86,44 +88,63 @@ function Dias({
   )
 }
 
-function Entregas({ dados, dia }: { dados: PedidosPainel; dia: string | null }) {
+function Entregas({
+  dados,
+  dia,
+  procurado,
+  aoDestacar,
+}: {
+  dados: PedidosPainel
+  dia: string | null
+  procurado: Procurado | null
+  aoDestacar: () => void
+}) {
   const pedidos = dados.pedidos.filter(({ dataDesejada }) => !dia || dataDesejada === dia)
-  if (!dados.existePedido) return <SemPedidos />
-  if (!pedidos.length) {
-    return (
-      <p className="py-6">
-        {dia
-          ? 'Dia livre. Bom para fotografar flores novas.'
-          : 'Nenhuma entrega nos próximos 7 dias.'}
-      </p>
-    )
-  }
   return (
-    <div className="g-pedidos">
-      {pedidos.map((pedido) => (
-        <CartaoDoPedido key={pedido.numero} pedido={pedido} />
-      ))}
+    <ListaDePedidos
+      // Outro dia é outra lista: o que estava à espera entra.
+      key={dia}
+      pedidos={pedidos}
+      procuradoId={procurado?.id}
+      aoDestacar={aoDestacar}
+      vazio={
+        dados.existePedido ? (
+          <p className="py-6">
+            {dia
+              ? 'Dia livre. Bom para fotografar flores novas.'
+              : 'Nenhuma entrega nos próximos 7 dias.'}
+          </p>
+        ) : (
+          <SemPedidos />
+        )
+      }
+    >
       {dados.temMais && (
         <p className="text-apoio text-suave">
           Aqui aparecem os 200 primeiros. {dia ? 'Os outros estão em' : 'Toque em um dia ou abra'}{' '}
           "Ver todos".
         </p>
       )}
-    </div>
+    </ListaDePedidos>
   )
 }
 
 function Inicio({ agenda }: { agenda: AgendaPainel }) {
   const { dias } = agenda
   const [tocado, setTocado] = useState<string | null>(null)
-  // Virou o dia com a tela aberta: o que saiu da agenda deixa de filtrar.
-  const dia = dias.some(({ data }) => data === tocado) ? tocado : null
+  const { procurado, esquecer } = useProcurado()
+  const navegar = useNavigate()
   const hoje = dias[0]?.data ?? ''
   const fim = dias.at(-1)?.data ?? hoje
   const semana = useQuery({
     queryKey: chaves.pedidosDoDia(hoje, fim),
     queryFn: () => listarPedidosDoDia(hoje, fim),
   })
+  const naSemana = semana.data?.pedidos.some(({ id }) => id === procurado?.id)
+  // Virou o dia com a tela aberta: o que saiu da agenda deixa de filtrar.
+  let dia = dias.some(({ data }) => data === tocado) ? tocado : null
+  // "Ver pedido" passa por cima do filtro. Só escolhe o dia se a semana veio cortada.
+  if (procurado) dia = semana.data?.temMais && !naSemana ? procurado.data : null
   // A semana já traz o dia. Só busca de novo se ela veio cortada.
   const cortada = dia !== null && semana.data?.temMais === true
   const doDia = useQuery({
@@ -131,6 +152,24 @@ function Inicio({ agenda }: { agenda: AgendaPainel }) {
     queryFn: () => listarPedidosDoDia(dia ?? hoje, dia ?? hoje),
     enabled: cortada,
   })
+
+  const lista = cortada ? doDia : semana
+  useEffect(() => {
+    if (!procurado) return
+    if (dias.some(({ data }) => data === procurado.data)) {
+      if (!lista.data || lista.isFetching) return
+      if (lista.data.pedidos.some(({ id }) => id === procurado.id)) return
+      if (lista.dataUpdatedAt < procurado.em && !lista.isError) return void lista.refetch()
+    }
+    // Entrega fora dos 7 dias, ou o pedido mudou: em "Todos os pedidos" os novos vêm primeiro.
+    void navegar('/pedidos', { replace: true, state: { procurado } })
+  }, [procurado, dias, lista, navegar])
+
+  /** Fim do destaque ou outro dia tocado: o filtro que está na tela passa a ser o da pessoa. */
+  function filtrar(novo: string | null) {
+    setTocado(novo)
+    if (procurado) void esquecer()
+  }
 
   let titulo = 'Próximas entregas'
   if (dia) titulo = dia === hoje ? 'Entregas de hoje' : dataPorExtenso(dia).replace(/^./, (letra) => letra.toUpperCase())
@@ -144,9 +183,12 @@ function Inicio({ agenda }: { agenda: AgendaPainel }) {
           Ver todos
         </Link>
       </div>
-      <Dias dias={dias} escolhido={dia} aoEscolher={setTocado} />
-      <Dados consulta={cortada ? doDia : semana} esqueleto={<PedidosCarregando />}>
-        {(dados) => <Entregas dados={dados} dia={dia} />}
+      <Dias dias={dias} escolhido={dia} aoEscolher={filtrar} />
+      <FraseDosPedidos />
+      <Dados consulta={lista} esqueleto={<PedidosCarregando />}>
+        {(dados) => (
+          <Entregas dados={dados} dia={dia} procurado={procurado} aoDestacar={() => filtrar(dia)} />
+        )}
       </Dados>
       <p className="mt-6 text-apoio text-suave">
         Os dados de quem comprou estão na conversa do WhatsApp.

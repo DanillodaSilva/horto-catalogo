@@ -5,6 +5,7 @@ import type { AgendaPainel, PedidoPainel, PedidosPainel, StatusPedido } from '..
 import { nomeDaAssinatura } from '../util/clube'
 import { diaDoInstante, diaEMes } from '../util/datas'
 import { juntar } from '../util/texto'
+import { aplicarVistos } from './avisos/vistos'
 import { useMudancaNaHora } from './consultas'
 
 /** `em`: quando o status mudou. É por ele que a venda entra no total do mês. */
@@ -64,7 +65,7 @@ function trocarStatus(cliente: QueryClient, pedido: PedidoPainel, antes: Situaca
 
 /** Muda na hora em todas as listas e volta se o servidor recusar. */
 export function useStatusDoPedido(pedido: PedidoPainel) {
-  const { numero, status, statusEm } = pedido
+  const { id, numero, status, statusEm, visto } = pedido
   const cliente = useQueryClient()
   const mudar = useMudancaNaHora<Situacao, PedidoPainel>({
     chave: ['status', numero],
@@ -72,7 +73,11 @@ export function useStatusDoPedido(pedido: PedidoPainel) {
     atual: { status, em: statusEm },
     aplicar: (depois, antes) => trocarStatus(cliente, pedido, antes, depois),
     enviar: (novo) => mudarStatusDoPedido(numero, novo.status),
-    aoConfirmar: () => void cliente.invalidateQueries({ queryKey: chaves.pedidosTodos }),
+    aoConfirmar: () => {
+      // No servidor, responder ao pedido também conta como visto.
+      if (!visto) aplicarVistos(cliente, [id])
+      void cliente.invalidateQueries({ queryKey: chaves.pedidosTodos })
+    },
   })
   return (novo: StatusPedido) => mudar({ status: novo, em: new Date().toISOString() })
 }

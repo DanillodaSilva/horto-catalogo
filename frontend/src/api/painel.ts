@@ -8,6 +8,7 @@ import type {
   ClubePainel,
   LinkPainel,
   PedidoPainel,
+  PedidosNovos,
   PedidosPainel,
   Periodo,
   ProdutoAlteracao,
@@ -70,6 +71,16 @@ export function buscarAgenda() {
 
 export function mudarStatusDoPedido(numero: number, status: StatusPedido) {
   return chamar<PedidoPainel>('PUT', `/api/painel/pedidos/${numero}/status`, { status })
+}
+
+/** Os que ninguém do horto viu ainda. Também mantém a sessão viva com o painel aberto. */
+export function listarPedidosNovos() {
+  return chamar<PedidosNovos>('GET', '/api/painel/pedidos/novos')
+}
+
+/** De 1 a 100 ids por vez. Repetir não muda nada. */
+export function marcarPedidosVistos(ids: readonly number[]) {
+  return chamar<undefined>('POST', '/api/painel/pedidos/vistos', { ids })
 }
 
 export function buscarAtendimento() {

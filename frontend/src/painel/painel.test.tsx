@@ -38,6 +38,8 @@ const ROSAS = produto(1, 'Rosas com mosquitinho')
 const VASO = produto(2, 'Orquídea no vaso', { categoria: 'PLANTAS', precoCentavos: 124990 })
 
 const pedido = (numero: number, mais: Partial<PedidoPainel> = {}): PedidoPainel => ({
+  id: numero,
+  visto: true,
   numero,
   itens: [{ nome: 'Rosas', precoCentavos: 18900, quantidade: 2, subtotalCentavos: 37800, fotoId: null }],
   totalCentavos: 37800,
@@ -105,6 +107,7 @@ beforeEach(() => {
     'GET /painel/link': [200, { endereco: 'https://flor.exemplo.com', nome: 'Flor de Exemplo', cidade: null, fotos: [] }],
     [SEMANA]: [200, pagina([pedido(12)])],
     'GET /painel/atendimento': [200, ATENDIMENTO],
+    'GET /painel/pedidos/novos': [200, { naoVistos: 0, ultimoId: 12, pedidos: [] }],
   }
   vi.stubGlobal('scrollTo', vi.fn())
   vi.stubGlobal('scrollBy', vi.fn())

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { PedidoPainel, StatusPedido } from '../api/tipos'
 import { avisar } from '../componentes/avisar'
 import { Botao } from '../componentes/Botao'
@@ -10,8 +10,10 @@ import { formatarInstante } from '../util/datas'
 import { formatarPreco } from '../util/preco'
 import { toqueRepetido } from './consultas'
 import { combinado, tituloDoPedido, useStatusDoPedido } from './pedidos'
+import { useVistoNaTela } from './useVistoNaTela'
 
 const FOTOS_A_MOSTRA = 3
+const DESTAQUE_MS = 2_000
 
 function Fotos({ itens }: Pick<PedidoPainel, 'itens'>) {
   const sobra = itens.length - FOTOS_A_MOSTRA
@@ -27,18 +29,35 @@ function Fotos({ itens }: Pick<PedidoPainel, 'itens'>) {
   )
 }
 
+/** Selo e barra por cima do cartão: ao sumir, nada anda. Ficam na página para sumir aos poucos. */
+function MarcaDeNovo({ visto }: { visto: boolean }) {
+  const [eraNovo] = useState(!visto)
+  return eraNovo || !visto ? (
+    <div className="g-marca" data-visto={visto || undefined} aria-hidden="true">
+      <span>Novo</span>
+    </div>
+  ) : null
+}
+
 export function CartaoDoPedido({
   pedido,
   comRecebido = false,
+  destaque = false,
+  aoDestacar,
 }: {
   pedido: PedidoPainel
   /** Mostra quando o pedido chegou. */
   comRecebido?: boolean
+  /** Vem para o meio da tela, com o foco no título e um contorno por 2 s. */
+  destaque?: boolean
+  aoDestacar?: () => void
 }) {
-  const { numero, status, itens, clube, criadoEm, totalCentavos } = pedido
+  const { numero, status, itens, clube, criadoEm, totalCentavos, visto } = pedido
   const mudar = useStatusDoPedido(pedido)
   const acoes = useRef<HTMLDivElement>(null)
   const tocou = useRef(false)
+  const cartao = useRef<HTMLElement>(null)
+  const titulo = useRef<HTMLHeadingElement>(null)
   const id = `pedido-${numero}`
 
   // O botão tocado some: o foco segue no primeiro do mesmo pedido.
@@ -47,6 +66,23 @@ export function CartaoDoPedido({
     tocou.current = false
     acoes.current?.querySelector('button')?.focus()
   }, [status])
+
+  useVistoNaTela(cartao, pedido.id, visto)
+
+  const terminou = useEffectEvent(() => aoDestacar?.())
+  useEffect(() => {
+    if (!destaque) return
+    // Depois de a troca de tela voltar ao alto e focar o h1.
+    const ir = setTimeout(() => {
+      cartao.current?.scrollIntoView?.({ block: 'center' })
+      titulo.current?.focus({ preventScroll: true })
+    })
+    const fim = setTimeout(terminou, DESTAQUE_MS)
+    return () => {
+      clearTimeout(ir)
+      clearTimeout(fim)
+    }
+  }, [destaque])
 
   const botao = (novo: StatusPedido, texto: string, variante: 'cheio' | 'contorno') => (
     <Botao
@@ -64,10 +100,13 @@ export function CartaoDoPedido({
   )
 
   return (
-    <article className="g-pedido" aria-labelledby={id}>
+    <article ref={cartao} className="g-pedido" aria-labelledby={id}>
       <Fotos itens={itens} />
       <div className="g-pedido-texto">
-        <h3 id={id}>{tituloDoPedido(pedido)}</h3>
+        <h3 ref={titulo} id={id} tabIndex={-1}>
+          {!visto && <span className="sr-only">Novo.</span>}{' '}
+          {tituloDoPedido(pedido)}
+        </h3>
         {clube && itens.length > 0 && <p className="font-bold">{nomeDaAssinatura(clube)}</p>}
         <p className="text-suave">
           Pedido {numero}. {combinado(pedido)}
@@ -94,6 +133,8 @@ export function CartaoDoPedido({
           </>
         )}
       </div>
+      <MarcaDeNovo visto={visto} />
+      {destaque && <div className="g-destaque" aria-hidden="true" />}
     </article>
   )
 }

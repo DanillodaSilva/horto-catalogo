@@ -7,6 +7,7 @@ import { useEu } from '../gestao/sessao'
 import { ErroCarregamento } from '../sistema/ErroCarregamento'
 import { RotaNaoEncontrada } from '../sistema/RotaNaoEncontrada'
 import { useFocoNoTitulo } from '../util/foco'
+import { AvisosDePedido } from './avisos/AvisosDePedido'
 import { consultaDaAgenda } from './consultas'
 import { useTituloDoPainel } from './useTituloDoPainel'
 
@@ -41,9 +42,13 @@ function ComMenu({ nome }: { nome: string }) {
     { para: '/conta', nome: 'Conta', ativo: (rota) => rota === '/conta' },
   ]
   return (
-    <Moldura nome={nome} rotulo="Painel" itens={itens} sairSoNaColuna>
-      <Outlet />
-    </Moldura>
+    <AvisosDePedido>
+      {(pecas) => (
+        <Moldura nome={nome} rotulo="Painel" itens={itens} sairSoNaColuna {...pecas}>
+          <Outlet />
+        </Moldura>
+      )}
+    </AvisosDePedido>
   )
 }
 
@@ -52,7 +57,8 @@ export function Protegida() {
   const { data: eu, isError, refetch } = useEu()
   if (eu === null) return <Navigate to="/entrar" replace />
   if (eu?.trocarSenha) return <Navigate to="/trocar-senha" replace />
-  if (eu) return <ComMenu nome={eu.loja?.nome ?? ''} />
+  // Outro horto na mesma aba: nada dos avisos do anterior continua.
+  if (eu) return <ComMenu key={eu.email} nome={eu.loja?.nome ?? ''} />
   return (
     <main className="px-margem py-9">
       {isError ? (
