@@ -5,7 +5,7 @@ Um sistema só para várias floriculturas e hortos. Cada horto tem o próprio si
 São três partes:
 
 - **Administração** (dono do sistema): cria os hortos, muda o visual, pausa e reativa.
-- **Painel** (dono do horto): pedidos da semana, produtos, assinatura de flores, atendimento e link.
+- **Painel** (dono do horto): pedidos da semana, aviso de pedido novo, produtos, assinatura de flores, atendimento e link.
 - **Site da loja** (cliente): catálogo, favoritas, sacola, assinatura de flores e pedido.
 
 A publicação em servidor está preparada, mas **desligada**.

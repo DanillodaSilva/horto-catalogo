@@ -129,6 +129,19 @@ Os pedidos do site não têm esse risco: repetir o mesmo envio devolve o mesmo p
 
 O conteúdo da conversa fica no WhatsApp, fora do sistema.
 
+## Aviso de pedido novo
+
+O painel aberto pergunta por pedidos novos a cada 20 segundos, em qualquer tela.
+
+- **Sino:** mostra quantos pedidos o horto ainda não viu. "Visto" vale para todos os aparelhos do horto e é diferente de "esperando resposta".
+- **Na hora:** mensagem na tela por 10 segundos, som e número no título da aba. O som só toca depois do primeiro clique na página: é regra do navegador. Dá para desligar no sino.
+- **Avisar neste computador:** mostra a notificação do sistema quando a aba está escondida. Pede a permissão no toque. Não aparece em celular Android nem sem HTTPS.
+- **Aba escondida:** o navegador pode atrasar as consultas; conte com até 1 minuto.
+- **Painel fechado não avisa.** O pedido fica guardado e aparece no sino ao abrir.
+- **Sem conexão:** depois de três falhas aparece uma faixa, que some sozinha quando volta.
+- **Pedido sem mensagem no WhatsApp:** o pedido entra no painel quando o cliente termina a compra. Ele pode não ter enviado a mensagem.
+- **Senha de novo a cada 7 dias**, mesmo com o painel aberto. Em computador compartilhado, use "Sair".
+
 ## Fluidez
 
 As lojas têm animação, e ela não pode travar.
@@ -142,6 +155,8 @@ As lojas têm animação, e ela não pode travar.
 | Rolagem | 50 |
 | Pôr na sacola | 55 |
 | Cena de compra | 50 |
+| Arrastar a bola de luz, ida e volta (MATA) | 55, e nenhum quadro acima de 100 ms |
+| Rolar até o rodapé e ficar 3 s | 50, e nenhum quadro acima de 100 ms |
 
 Em todos: 95% dos quadros em até 34 ms, nenhum quadro acima de 150 ms e nenhuma tarefa acima de 100 ms. Ao carregar, com 4G lento simulado: maior conteúdo em até 2,5 s, deslocamento de layout até 0,1 e resposta ao toque até 200 ms.
 
@@ -153,21 +168,23 @@ Na pasta `frontend`, rode `npm run build` e depois `npm run ritmo`. Não deixe o
 
 Medido em 30/12/2026, Chrome no PC, tela de 390 x 844, processador 4 vezes mais lento. Quadros por segundo (mediana de 3 rodadas) e maior conteúdo ao carregar em 4G lento:
 
-| Estilo | Abertura | Parada | Rolagem | Sacola | Cena | Carga |
-|---|---|---|---|---|---|---|
-| PETALA | 57,5 | 60 | 60 | 58 | 58,6 | 2,37 s |
-| MATA | não tem | 60 | 60 | 59,1 | 58,6 | 2,47 s |
-| CORES | 58,3 | 60 | 60 | 58,6 | 57,9 | 2,49 s |
-| TRACO | 58 | 60 | 60 | 57,8 | 58 | 2,38 s |
-| NOITE | 59,5 | 60 | 60 | 59,1 | 59 | 2,40 s |
-| RODA | 57,1 | 60 | 60 | 58,8 | 58,3 | 2,28 s |
+| Estilo | Abertura | Parada | Rolagem | Rodapé | Sacola | Cena | Carga |
+|---|---|---|---|---|---|---|---|
+| PETALA | 57,5 | 60 | 55,4 | 57,4 | 58 | 58,6 | 2,45 s |
+| MATA | não tem | 60 | 55,2 | 58,5 | 59,1 | 58,6 | 2,44 a 2,57 s |
+| CORES | 58,3 | 60 | 54,8 | 58,9 | 58,6 | 57,9 | 2,43 a 2,45 s |
+| TRACO | 58 | 60 | 56,9 | 57,7 | 57,8 | 58 | 2,46 s |
+| NOITE | 59,5 | 60 | 54,9 | 58,5 | 59,1 | 59 | 2,35 s |
+| RODA | 57,1 | 60 | 56,5 | 59,1 | 58,8 | 58,3 | 2,27 s |
 
-Pior quadro: 83 ms. Resposta ao toque: até 128 ms. A carga tem pouca folga: em MATA e CORES (mediana de 5 rodadas), medições isoladas foram de 2,37 a 2,63 s, e com o PC ocupado passam da meta.
+Pior quadro: 83 ms. Resposta ao toque: até 128 ms. Bola de luz (MATA): 59,2, com pior quadro de 33 ms.
+
+**A MATA fica em cima da meta de carga:** algumas medições passam dos 2,5 s, e com o PC ocupado todos os estilos passam. As colunas Abertura, Parada, Sacola e Cena são da medição anterior aos ajustes do teste. A rolagem mostrava 60 até 30/12/2026 porque o gesto simulado não movia a página; agora a medição falha se ela não rolar.
 
 ### Se um celular travar
 
 1. **Modo leve automático:** liga sozinho com economia de dados, aparelho com pouca memória (quando o navegador informa) ou quando os quadros ficam abaixo de 45 por segundo em dois segundos seguidos de animação. Tira as pétalas de fundo e o voo elaborado, encurta a abertura e mantém as funções. Vale até fechar a aba, sem aviso.
-2. **Parar animações:** botão no rodapé da loja. Desliga tudo até fechar a aba. Quem já pede menos movimento no aparelho recebe a loja parada e não vê o botão.
+2. **Parar animações:** botão no rodapé da loja. Desliga tudo até fechar a aba. Quem já pede menos movimento no aparelho recebe a loja parada e vê **Ligar animações**: vale só naquela aba, e a loja nunca liga sozinha. No Windows, a opção fica em Configurações, Acessibilidade, Efeitos visuais, Efeitos de animação.
 3. **Correção no sistema:** se um estilo não alcançar a meta, tire enfeite daquele estilo primeiro. Não baixe a meta para passar.
 
 ### Limites conhecidos

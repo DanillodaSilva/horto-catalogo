@@ -379,7 +379,7 @@ Menu: "Achar pela luz", "Plantas", "O horto", "Assinatura".
 
 | Movimento | Começa | Dura | Curva |
 |---|---|---|---|
-| Folhas entram, `translate(±70%) rotate(±14deg)` | 0 | 1500 | `--sai` |
+| Folhas entram, `translate(±34%) rotate(±8deg)` | 0 | 1500 | `--sai` |
 | `h1` / frase / botão sobem 14 | 250 / 450 / 550 | 900 / 800 / 800 | ease |
 | Folhas do estouro na sacola | fim do voo | até 1,9 s | |
 
