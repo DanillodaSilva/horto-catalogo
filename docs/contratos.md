@@ -462,7 +462,7 @@ Resumo: `{ "noAr": 6, "pausados": 0, "pedidosRecebidos": 240, "pedidosNoMes": 31
 | `tamanho` | Tipos | Maior lado |
 |---|---|---|
 | `pequena` | PRODUTO, CAPA | 480, JPEG |
-| `media` | PRODUTO, CAPA | 800, JPEG |
+| `media` | PRODUTO, CAPA | 800, JPEG com qualidade 0,72 (as outras, 0,82) |
 | `grande` | PRODUTO, CAPA | 1.200, JPEG |
 | `logo` | LOGO | 240, JPEG ou PNG |
 

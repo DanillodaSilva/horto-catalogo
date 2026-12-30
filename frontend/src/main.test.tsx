@@ -65,7 +65,7 @@ it('a loja começa sem as cores da gestão', async () => {
 })
 
 it('a foto da primeira tela começa a descer antes da loja', async () => {
-  const corpo = JSON.stringify({ visual: { capaId: 'capa-1' } })
+  const corpo = JSON.stringify({ visual: { modelo: 'MATA', letra: 'QUICKSAND', capaId: 'capa-1' }, produtos: [] })
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(corpo))))
   await abrirEm('flordeexemplo.localhost')
   await vi.waitFor(() => expect(document.head.querySelector('link[rel="preload"]')).not.toBeNull())

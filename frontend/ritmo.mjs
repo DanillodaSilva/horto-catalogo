@@ -109,15 +109,15 @@ async function reduzirFotos(estilo) {
     if (servidor.fotos.has(`${nome}/pequena`)) continue
     const reduzidas = await pagina.evaluate(async (caminho) => {
       const foto = await createImageBitmap(await (await fetch(caminho)).blob())
-      const reduzir = (lado) => {
+      const reduzir = (lado, qualidade = 0.82) => {
         const escala = Math.min(1, lado / Math.max(foto.width, foto.height))
         const tela = document.createElement('canvas')
         tela.width = Math.round(foto.width * escala)
         tela.height = Math.round(foto.height * escala)
         tela.getContext('2d').drawImage(foto, 0, 0, tela.width, tela.height)
-        return tela.toDataURL('image/jpeg', 0.82).split(',')[1]
+        return tela.toDataURL('image/jpeg', qualidade).split(',')[1]
       }
-      return { pequena: reduzir(480), media: reduzir(800), grande: reduzir(1200) }
+      return { pequena: reduzir(480), media: reduzir(800, 0.72), grande: reduzir(1200) }
     }, `/midia/${nome}/grande`)
     for (const [tamanho, texto] of Object.entries(reduzidas)) {
       servidor.fotos.set(`${nome}/${tamanho}`, Buffer.from(texto, 'base64'))

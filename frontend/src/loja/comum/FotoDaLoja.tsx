@@ -2,6 +2,7 @@ import { Flower2 } from 'lucide-react'
 import { useState } from 'react'
 import { larguras, urlFoto } from '../../api/foto'
 import { classes } from '../../componentes/estilos'
+import { LARGURA_DA_CAPA } from './primeiraFoto'
 
 /** Foto que preenche o quadro de quem a contém. Sem foto, ou se não abrir, o desenho de flor. */
 export function FotoDaLoja({
@@ -48,8 +49,7 @@ export function FotoDaLoja({
 }
 
 /** Foto da primeira tela. Sem ela, fica a cor de abertura com a flor apagada. */
-// 66vw no celular: numa tela muito densa, 100vw faria baixar a de 1200 sem ganho visível.
-export function Capa({ id, sizes = '(max-width: 600px) 66vw, 100vw', className }: { id: string | null; sizes?: string; className?: string }) {
+export function Capa({ id, sizes = LARGURA_DA_CAPA, className }: { id: string | null; sizes?: string; className?: string }) {
   return (
     <span className={classes('capa', className)} data-capa="">
       <FotoDaLoja id={id} sizes={sizes} prioridade tamanhoDaFlor={160} />

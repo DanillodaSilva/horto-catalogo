@@ -9,6 +9,9 @@ import { descobrirContexto } from './config/contexto'
 import { porIconeNeutro } from './config/dev/icone'
 import { recarregarSeFaltarArquivo } from './config/recarregar'
 import './estilos/index.css'
+import { primeiraFoto } from './loja/comum/primeiraFoto'
+import { REGISTRO } from './loja/estilos/registro'
+import { esperarLetra } from './tema/letras'
 import { aplicarTemaNeutro } from './tema/neutro'
 
 type Pagina = Promise<{ default: ComponentType }>
@@ -31,14 +34,18 @@ function carregarLetraDaGestao() {
   import('@fontsource/gilda-display/latin-400.css').catch(() => undefined)
 }
 
-/** Enquanto o código da loja desce, os dados já chegam e a foto da primeira tela começa a descer. */
-async function adiantarCapa() {
-  const { capaId } = (await adiantarLoja()).visual
-  if (!capaId || !/^\/(lista|p\/\d+)?$/.test(location.pathname)) return
+/** Enquanto o código da loja desce, os dados já chegam e a foto da primeira tela, a letra e o estilo começam a descer. */
+async function adiantar() {
+  const loja = await adiantarLoja()
+  const { modelo, letra } = loja.visual
+  // Falha aqui não interrompe: a loja pede os mesmos arquivos e sabe o que mostrar.
+  REGISTRO[modelo]().catch(() => undefined)
+  esperarLetra(letra).catch(() => undefined)
+  const { id, sizes } = primeiraFoto(loja)
+  if (!id || !/^\/(lista|p\/\d+)?$/.test(location.pathname)) return
   const link = document.createElement('link')
-  // Tudo igual ao de FotoDaLoja; se não, a foto desceria duas vezes.
-  Object.assign(link, { rel: 'preload', as: 'image', imageSizes: '100vw', fetchPriority: 'high' })
-  link.imageSrcset = larguras(capaId)
+  Object.assign(link, { rel: 'preload', as: 'image', imageSizes: sizes, fetchPriority: 'high' })
+  link.imageSrcset = larguras(id)
   document.head.append(link)
 }
 
@@ -68,7 +75,7 @@ async function abrir(alvo: HTMLElement) {
   // A loja só ganha cor e letra quando os dados chegam. O resto usa as cores da gestão, já no CSS.
   if (loja) {
     aplicarTemaNeutro(document.documentElement)
-    adiantarCapa().catch(() => undefined)
+    adiantar().catch(() => undefined)
   } else {
     carregarLetraDaGestao()
   }
