@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Visual } from '../api/tipos'
-import { carregarLetra, LETRAS } from '../tema/letras'
+import { esperarLetra } from '../tema/letras'
 
 const ESPERA_MAXIMA_MS = 800
 
@@ -13,12 +13,6 @@ function capaChegou() {
   })
 }
 
-async function letraChegou({ letra }: Visual) {
-  await carregarLetra(letra)
-  const { nome, pesos } = LETRAS[letra]
-  await document.fonts?.load(`${pesos[1]} 40px "${nome}"`)
-}
-
 /** A letra e a capa estão na tela, ou já se esperou o bastante: a abertura pode começar. */
 export function usePronta(visual: Visual) {
   const [pronta, setPronta] = useState(false)
@@ -29,7 +23,7 @@ export function usePronta(visual: Visual) {
       if (vale) setPronta(true)
     }
     const espera = setTimeout(abrir, ESPERA_MAXIMA_MS)
-    void Promise.allSettled([letraChegou(visual), capaChegou()]).then(abrir)
+    void Promise.allSettled([esperarLetra(visual.letra), capaChegou()]).then(abrir)
     return () => {
       vale = false
       clearTimeout(espera)

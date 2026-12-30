@@ -66,3 +66,10 @@ export function carregarLetra(letra: Letra): Promise<void> {
     () => undefined,
   )
 }
+
+/** Resolve com a letra pronta para desenhar. Pede já: o navegador esperaria o primeiro título. */
+export async function esperarLetra(letra: Letra) {
+  await carregarLetra(letra)
+  const { nome, pesos } = LETRAS[letra]
+  await document.fonts?.load(`${pesos[1]} 40px "${nome}"`)
+}
