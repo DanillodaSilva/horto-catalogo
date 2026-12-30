@@ -413,7 +413,7 @@ describe('janelas e endereços', () => {
     await abrir('/')
     await screen.findByRole('heading', { level: 1 })
     // A primeira tela pode destacar o mesmo produto: aqui vale o da grade.
-    const grade = within(document.getElementById('flores')!)
+    const grade = within(document.getElementById('flores') as HTMLElement)
     const nome = grade.getByRole('button', { name: 'Peônias com eucalipto' })
     await pessoa.click(nome)
     expect(location.pathname).toBe('/p/12')
