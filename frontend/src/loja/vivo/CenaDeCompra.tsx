@@ -1,5 +1,6 @@
 import { type CSSProperties, useId, useLayoutEffect, useRef } from 'react'
 import { urlFoto } from '../../api/foto'
+import { marcarFechamento } from '../comum/toqueDuplo'
 import { useLoja } from '../comum/useLoja'
 import { parDeCores } from './cor'
 import { useMovimento } from './modoLeve'
@@ -144,7 +145,14 @@ export function CenaDeCompra({
           >
             Abrir o WhatsApp
           </a>
-          <button type="button" className="botao contorno" onClick={aoVoltar}>
+          <button
+            type="button"
+            className="botao contorno"
+            onClick={() => {
+              marcarFechamento()
+              aoVoltar()
+            }}
+          >
             Voltar à loja
           </button>
         </div>

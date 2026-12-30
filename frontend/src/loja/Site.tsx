@@ -13,7 +13,7 @@ import { JanelaDoProduto } from './comum/JanelaDoProduto'
 import { MolduraDaLoja } from './comum/MolduraDaLoja'
 import { PaginaInexistente, PaginaPrivacidade } from './comum/paginas'
 import { SemInternet } from './comum/SemInternet'
-import { acabouDeFechar, marcarFechamento } from './comum/toqueDuplo'
+import { acabouDeFechar } from './comum/toqueDuplo'
 import { type AcoesDaLoja, ContextoDaLoja, type ValorDaLoja } from './comum/useLoja'
 import { acertarFavoritas } from './favoritas/favoritas'
 import { Favoritas } from './favoritas/JanelaDasFavoritas'
@@ -205,7 +205,6 @@ export function Site({
   function fecharJanela() {
     if (fechando.current) return
     fechando.current = true
-    marcarFechamento()
     if ((state as { dentro?: boolean } | null)?.dentro) void navegar(-1)
     else void navegar('/', { replace: true })
   }

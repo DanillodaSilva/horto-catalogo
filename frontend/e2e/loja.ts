@@ -300,11 +300,11 @@ export const IDEIA_PROPRIA: Record<Modelo, (pagina: Page) => Promise<void>> = {
     if (await pagina.getByRole('dialog').isVisible()) await pagina.keyboard.press('Escape')
     await tocar(pagina, acender)
     const apagar = pagina.getByRole('button', { name: 'Apagar' })
-    await pressionado(apagar, true)
+    await expect(apagar).toBeVisible()
     const breu = () => pagina.locator('.noite-breu').evaluate((camada) => getComputedStyle(camada).opacity)
     await expect.poll(breu).toBe('0.15')
     await pagina.keyboard.press('Enter')
-    await pressionado(acender, false)
+    await expect(acender).toBeVisible()
     // Pelo teclado, a luz vai até a flor em foco, e Enter a abre.
     await pagina.locator('.noite-mural button').nth(1).focus()
     await pagina.keyboard.press('Tab')

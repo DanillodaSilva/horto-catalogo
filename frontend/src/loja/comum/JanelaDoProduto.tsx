@@ -6,6 +6,7 @@ import { BotaoDaLoja } from './Botao'
 import { FotoDaLoja } from './FotoDaLoja'
 import { Janela } from './Janela'
 import { Quantidade } from './Quantidade'
+import { marcarFechamento } from './toqueDuplo'
 import { useLoja } from './useLoja'
 
 export function JanelaDoProduto({
@@ -59,6 +60,7 @@ export function JanelaDoProduto({
                   if (posto.current) return
                   posto.current = true
                   porNaSacola(produto, quantidade, foto.current)
+                  marcarFechamento()
                   aoFechar()
                 }}
               >
