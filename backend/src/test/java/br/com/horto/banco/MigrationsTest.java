@@ -45,7 +45,7 @@ class MigrationsTest extends BaseIntegracao {
         assertThat(jdbc.queryForList(
                         "SELECT version FROM flyway_schema_history WHERE success = 1 AND version IS NOT NULL",
                         String.class))
-                .contains("1", "2", "3", "4", "5", "6");
+                .contains("1", "2", "3", "4", "5", "6", "7");
         assertThat(jdbc.queryForList(
                         "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()",
                         String.class))
@@ -221,14 +221,9 @@ class MigrationsTest extends BaseIntegracao {
         recusa("fk_item_produto", () -> jdbc.update("DELETE FROM produto WHERE id = ?", produto));
     }
 
-    /** Só o administrador do contêiner cria outro banco; no Testcontainers a senha dele é a mesma do usuário. */
     @Test
     void v6PreservaOsDadosDoMvp() {
-        String url = ambiente.getProperty("DB_URL");
-        String senha = ambiente.getProperty("DB_SENHA");
-        new JdbcTemplate(new DriverManagerDataSource(url, "root", senha)).execute("CREATE DATABASE antes_da_v6");
-        var banco = new DriverManagerDataSource(
-                url.replaceFirst("/horto(?=\\?|$)", "/antes_da_v6"), "root", senha);
+        var banco = outroBanco("antes_da_v6");
         var mvp = new JdbcTemplate(banco);
         migrar(banco, "5");
         List<String> antigos = List.of("CAPA", "VITRINE", "REVISTA");
@@ -260,6 +255,36 @@ class MigrationsTest extends BaseIntegracao {
         assertThat(mvp.queryForObject(
                         "SELECT COUNT(*) FROM produto WHERE ocasioes = '' AND luz = '' AND cor IS NULL", Integer.class))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void v7DeixaOsPedidosAntigosVistosEOsSeguintesNovos() {
+        var banco = outroBanco("antes_da_v7");
+        var antes = new JdbcTemplate(banco);
+        migrar(banco, "6");
+        antes.update("INSERT INTO loja (id, slug, nome, whatsapp, criada_em) "
+                + "VALUES (1, 'loja1', 'Loja de teste', '5500900000009', UTC_TIMESTAMP(6))");
+        String pedido = "INSERT INTO pedido (loja_id, numero, chave, status, total_centavos, data_desejada, "
+                + "modalidade, criado_em, status_em) VALUES (1, ?, UUID(), ?, 18900, '2027-01-12', 'RETIRADA', "
+                + "'2026-12-30 10:00:00.123456', '2026-12-30 11:00:00')";
+        antes.update(pedido, 1, "ENVIADO");
+        antes.update(pedido, 2, "VENDIDO");
+        var linhasAntes = antes.queryForList("SELECT * FROM pedido ORDER BY id");
+
+        migrar(banco, "7");
+
+        var linhas = antes.queryForList("SELECT * FROM pedido ORDER BY id");
+        assertThat(linhas).hasSize(2);
+        for (int i = 0; i < linhas.size(); i++) {
+            assertThat(linhas.get(i)).containsAllEntriesOf(linhasAntes.get(i));
+            assertThat(linhas.get(i).get("visto_em")).isNotNull().isEqualTo(linhas.get(i).get("criado_em"));
+        }
+        antes.update(pedido, 3, "ENVIADO");
+        assertThat(antes.queryForList("SELECT numero FROM pedido WHERE visto_em IS NULL", Integer.class))
+                .containsExactly(3);
+        assertThat(antes.queryForList("SELECT column_name FROM information_schema.statistics WHERE table_schema = "
+                        + "DATABASE() AND index_name = 'ix_pedido_visto' ORDER BY seq_in_index", String.class))
+                .containsExactly("loja_id", "visto_em", "id");
     }
 
     @ParameterizedTest
@@ -300,6 +325,14 @@ class MigrationsTest extends BaseIntegracao {
             recusa("ck_pedido_clube",
                     () -> jdbc.update("UPDATE pedido SET clube_centavos = ? WHERE id = ?", centavos, pedido));
         }
+    }
+
+    /** Só o administrador do contêiner cria outro banco; no Testcontainers a senha dele é a mesma do usuário. */
+    private DriverManagerDataSource outroBanco(String nome) {
+        String url = ambiente.getProperty("DB_URL");
+        String senha = ambiente.getProperty("DB_SENHA");
+        new JdbcTemplate(new DriverManagerDataSource(url, "root", senha)).execute("CREATE DATABASE " + nome);
+        return new DriverManagerDataSource(url.replaceFirst("/horto(?=\\?|$)", "/" + nome), "root", senha);
     }
 
     private static void migrar(DriverManagerDataSource banco, String versao) {
