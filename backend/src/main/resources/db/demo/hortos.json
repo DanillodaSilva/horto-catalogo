@@ -8,155 +8,196 @@
       "email": "flor@exemplo.com",
       "dominio": null,
       "visual": {
-        "modelo": "CAPA",
+        "modelo": "CORES",
         "cores": {
-          "fundo": "#faf5e6",
-          "papel": "#fffdf6",
-          "faixa": "#e1ebd3",
-          "botao": "#c3d8ae",
-          "preco": "#4d693b",
-          "texto": "#463729",
-          "contorno": "#b58e62"
+          "fundo": "#fffaf0",
+          "papel": "#ffffff",
+          "faixa": "#ffecb8",
+          "botao": "#3a2100",
+          "preco": "#3a2100",
+          "texto": "#2a1b0c",
+          "contorno": "#ffe3a0",
+          "abertura": "#ffc62e"
         },
-        "letra": "GILDA",
-        "cantos": 14,
-        "capa": "capa.jpg",
-        "logo": null,
-        "frase": "Flores para alegrar o dia",
-        "apoio": "Monte sua lista e combine a retirada ou a entrega pelo WhatsApp.",
-        "sobre": "Uma floricultura de bairro que monta cada buquê na hora, com o que chegou de mais bonito."
+        "capa": "feira.jpg",
+        "sobre": "Aqui flor não é só para data importante. Leve uma para a mesa da cozinha e pronto."
+      },
+      "clube": {
+        "ativo": true,
+        "descontoSemanal": 10,
+        "descontoQuinzenal": 5,
+        "tamanhos": [
+          {
+            "tamanho": "P",
+            "nome": "Pequeno",
+            "apoio": "Para a mesa de cabeceira",
+            "precoCentavos": 7900
+          },
+          {
+            "tamanho": "M",
+            "nome": "Médio",
+            "apoio": "Para a sala",
+            "precoCentavos": 11900
+          },
+          {
+            "tamanho": "G",
+            "nome": "Grande",
+            "apoio": "Para chamar atenção",
+            "precoCentavos": 17900
+          }
+        ],
+        "versao": 0
       },
       "produtos": [
+        {
+          "nome": "Girassóis no balde",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 14900,
+          "descricao": "Girassóis abertos, altos e alegres, em balde de metal.",
+          "foto": "girassol.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": "AMARELO"
+        },
+        {
+          "nome": "Buquê azul",
+          "categoria": "BUQUES",
+          "precoCentavos": 9900,
+          "descricao": "Um maço de florzinhas azuis bem cheias.",
+          "foto": "azul.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": "AZUL"
+        },
+        {
+          "nome": "Vermelho aceso",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 13900,
+          "descricao": "Flores vermelhas de muitas pétalas em vaso de vidro.",
+          "foto": "ranunculo.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": "VERMELHO"
+        },
+        {
+          "nome": "Campo na lata",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 6900,
+          "descricao": "Flores brancas do campo em lata antiga.",
+          "foto": "margaridas-lata.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": "BRANCO"
+        },
+        {
+          "nome": "Rosas cor-de-rosa",
+          "categoria": "BUQUES",
+          "precoCentavos": 15900,
+          "descricao": "Rosas abertas, com pétalas claras nas pontas.",
+          "foto": "cor-de-rosa.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": "ROSA"
+        },
+        {
+          "nome": "Margaridas no vidro",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 7900,
+          "descricao": "Margaridas brancas de miolo amarelo, em pote de vidro.",
+          "foto": "margaridas.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": "BRANCO"
+        },
+        {
+          "nome": "Cravos no kraft",
+          "categoria": "BUQUES",
+          "precoCentavos": 8900,
+          "descricao": "Cravos e rosas claras embrulhados em papel kraft.",
+          "foto": "cravos.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": "ROSA"
+        },
+        {
+          "nome": "Lírio amarelo",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 9500,
+          "descricao": "Um lírio amarelo grande, para ser o centro da mesa.",
+          "foto": "lirio.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": "AMARELO"
+        },
         {
           "nome": "Rosas com mosquitinho",
           "categoria": "BUQUES",
           "precoCentavos": 18900,
-          "descricao": "Rosas vermelhas e cor-de-rosa com mosquitinho, embrulhadas em papel branco.",
-          "tamanho": "Cerca de 45 cm",
-          "cuidados": "Troque a água a cada dois dias.",
+          "descricao": "Rosas vermelhas e cor-de-rosa com mosquitinho.",
           "foto": "rosas.jpg",
-          "emFalta": false
-        },
-        {
-          "nome": "Peônias com eucalipto",
-          "categoria": "BUQUES",
-          "precoCentavos": 21900,
-          "descricao": "Peônias cor-de-rosa bem abertas, com ramos soltos de eucalipto.",
-          "tamanho": "Cerca de 40 cm",
-          "cuidados": "Deixe longe do sol direto.",
-          "foto": "peonias.jpg",
-          "emFalta": false
-        },
-        {
-          "nome": "Tulipas cor-de-rosa",
-          "categoria": "BUQUES",
-          "precoCentavos": 12900,
-          "descricao": "Tulipas delicadas em papel jornal, com laço vermelho.",
-          "tamanho": "Cerca de 35 cm",
-          "cuidados": "Use pouca água, bem fresca.",
-          "foto": "tulipas-rosa.jpg",
-          "emFalta": false
-        },
-        {
-          "nome": "Rosas e cravos no kraft",
-          "categoria": "BUQUES",
-          "precoCentavos": 8900,
-          "descricao": "Rosas claras e cravos cor-de-rosa, em um embrulho simples de kraft.",
-          "tamanho": "Cerca de 35 cm",
-          "cuidados": "Troque a água a cada dois dias.",
-          "foto": "cravos.jpg",
-          "emFalta": false
-        },
-        {
-          "nome": "Girassóis na lata",
-          "categoria": "ARRANJOS",
-          "precoCentavos": 9900,
-          "descricao": "Girassóis frescos em lata decorada, prontos para a mesa.",
-          "tamanho": "Cerca de 40 cm",
-          "cuidados": "Gostam de luz e de bastante água.",
-          "foto": "girassois.jpg",
-          "emFalta": false
-        },
-        {
-          "nome": "Tulipas no vaso de vidro",
-          "categoria": "ARRANJOS",
-          "precoCentavos": 15900,
-          "descricao": "Tulipas brancas em vaso de vidro com fita lilás. O vaso vai junto.",
-          "tamanho": "Cerca de 45 cm",
-          "cuidados": "Complete a água todos os dias.",
-          "foto": "tulipas-vaso.jpg",
-          "emFalta": false
-        },
-        {
-          "nome": "Orquídea no vaso branco",
-          "categoria": "PLANTAS",
-          "precoCentavos": 8500,
-          "descricao": "Orquídea branca e rosa em vaso branco quadrado.",
-          "tamanho": "Cerca de 40 cm",
-          "cuidados": "Regue uma vez por semana.",
-          "foto": "orquidea.jpg",
-          "emFalta": true
-        },
-        {
-          "nome": "Suculenta no cimento",
-          "categoria": "PLANTAS",
-          "precoCentavos": 4500,
-          "descricao": "Suculenta em vaso de cimento com detalhe de corda.",
-          "tamanho": "Cerca de 15 cm",
-          "cuidados": "Regue a cada dez dias.",
-          "foto": "suculenta.jpg",
-          "emFalta": false
-        },
-        {
-          "nome": "Par de vasos claros",
-          "categoria": "VASOS",
-          "precoCentavos": 7900,
-          "descricao": "Dois vasos claros de cerâmica, já com plantinhas fáceis de cuidar.",
-          "tamanho": "Cerca de 20 cm",
-          "cuidados": "Pouca água e bastante luz.",
-          "foto": "duo-suculentas.jpg",
-          "emFalta": false
+          "ocasioes": [],
+          "luz": [],
+          "cor": "VERMELHO"
         }
       ],
       "pedidos": [
         {
           "numero": 1,
           "status": "VENDIDO",
+          "periodo": "MANHA",
           "modalidade": "RETIRADA",
           "criadoHaDias": 2,
           "dataEmDias": -1,
           "itens": [
             {
-              "produto": "Girassóis na lata",
+              "produto": "Girassóis no balde",
               "quantidade": 1
             }
-          ]
+          ],
+          "clube": null
         },
         {
           "numero": 2,
           "status": "ENVIADO",
+          "periodo": "TARDE",
           "modalidade": "ENTREGA",
           "criadoHaDias": 1,
           "dataEmDias": 1,
           "itens": [
             {
-              "produto": "Peônias com eucalipto",
+              "produto": "Buquê azul",
               "quantidade": 1
             }
-          ]
+          ],
+          "clube": null
         },
         {
           "numero": 3,
           "status": "NAO_VENDEU",
+          "periodo": "MANHA",
           "modalidade": "RETIRADA",
           "criadoHaDias": 0,
           "dataEmDias": 1,
           "itens": [
             {
-              "produto": "Suculenta no cimento",
+              "produto": "Margaridas no vidro",
               "quantidade": 1
             }
-          ]
+          ],
+          "clube": null
+        },
+        {
+          "numero": 4,
+          "status": "ENVIADO",
+          "periodo": "MANHA",
+          "modalidade": "ENTREGA",
+          "criadoHaDias": 0,
+          "dataEmDias": 3,
+          "itens": [],
+          "clube": {
+            "tamanho": "M",
+            "ritmo": "SEMANAL"
+          }
         }
       ]
     },
@@ -166,104 +207,183 @@
       "cidade": "Vila das Flores",
       "whatsapp": "5500900000002",
       "email": "petala@exemplo.com",
-      "dominio": {
-        "dominio": "ateliepetala.test",
-        "status": "PENDENTE"
-      },
+      "dominio": "ateliepetala.test",
       "visual": {
-        "modelo": "REVISTA",
+        "modelo": "PETALA",
         "cores": {
-          "fundo": "#fcf3f0",
-          "papel": "#fffcfa",
-          "faixa": "#f6dfd9",
-          "botao": "#eebfb6",
-          "preco": "#97504a",
-          "texto": "#4b3234",
-          "contorno": "#c79a8a"
+          "fundo": "#fff4f2",
+          "papel": "#ffffff",
+          "faixa": "#ffd9d6",
+          "botao": "#d81e5b",
+          "preco": "#b31248",
+          "texto": "#33111f",
+          "contorno": "#efcfcd",
+          "abertura": "#2b0c1a"
         },
-        "letra": "ITALIANA",
-        "cantos": 4,
-        "capa": "peonias.jpg",
-        "logo": null,
-        "frase": "Buquês feitos sem pressa",
-        "apoio": "Poucas peças por dia, montadas à mão para quem gosta de detalhe.",
+        "capa": "rosas-pessego.jpg",
         "sobre": "O ateliê trabalha com flores da estação e faz um buquê por vez. Conte para quem é, e a gente escolhe junto."
+      },
+      "clube": {
+        "ativo": true,
+        "descontoSemanal": 10,
+        "descontoQuinzenal": 5,
+        "tamanhos": [
+          {
+            "tamanho": "P",
+            "nome": "Pequeno",
+            "apoio": "Para a mesa de cabeceira",
+            "precoCentavos": 7900
+          },
+          {
+            "tamanho": "M",
+            "nome": "Médio",
+            "apoio": "Para a sala",
+            "precoCentavos": 11900
+          },
+          {
+            "tamanho": "G",
+            "nome": "Grande",
+            "apoio": "Para chamar atenção",
+            "precoCentavos": 17900
+          }
+        ],
+        "versao": 0
       },
       "produtos": [
         {
-          "nome": "Peônias com eucalipto",
+          "nome": "Rosas ao entardecer",
           "categoria": "BUQUES",
-          "precoCentavos": 21900,
-          "descricao": "Peônias cor-de-rosa bem abertas, com ramos soltos de eucalipto.",
-          "tamanho": "Cerca de 40 cm",
-          "cuidados": "Deixe longe do sol direto.",
-          "foto": "peonias.jpg",
-          "emFalta": false
+          "precoCentavos": 24900,
+          "descricao": "Rosas cor de pêssego com flores amarelas miúdas. Quente, cheio e com cara de pintura.",
+          "foto": "rosas-pessego.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
         },
         {
-          "nome": "Tulipas cor-de-rosa",
-          "categoria": "BUQUES",
-          "precoCentavos": 12900,
-          "descricao": "Tulipas delicadas em papel jornal, com laço vermelho.",
-          "tamanho": "Cerca de 35 cm",
-          "cuidados": "Use pouca água, bem fresca.",
-          "foto": "tulipas-rosa.jpg",
-          "emFalta": false
+          "nome": "Tulipas da feira",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 16900,
+          "descricao": "Tulipas de cores misturadas com ramos soltos, em garrafa de vidro.",
+          "foto": "tulipas.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
         },
         {
-          "nome": "Rosas e cravos no kraft",
+          "nome": "Cravos no kraft",
           "categoria": "BUQUES",
           "precoCentavos": 8900,
-          "descricao": "Rosas claras e cravos cor-de-rosa, em um embrulho simples de kraft.",
-          "tamanho": "Cerca de 35 cm",
-          "cuidados": "Troque a água a cada dois dias.",
+          "descricao": "Cravos e rosas claras, embrulhados em papel kraft.",
           "foto": "cravos.jpg",
-          "emFalta": false
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
         },
         {
-          "nome": "Tulipas no vaso de vidro",
-          "categoria": "ARRANJOS",
-          "precoCentavos": 15900,
-          "descricao": "Tulipas brancas em vaso de vidro com fita lilás. O vaso vai junto.",
-          "tamanho": "Cerca de 45 cm",
-          "cuidados": "Complete a água todos os dias.",
-          "foto": "tulipas-vaso.jpg",
-          "emFalta": false
-        },
-        {
-          "nome": "Arranjo lilás",
+          "nome": "Ranúnculos vermelhos",
           "categoria": "ARRANJOS",
           "precoCentavos": 13900,
-          "descricao": "Flores lilases em vaso claro de cerâmica, para sala ou recepção.",
-          "tamanho": "Cerca de 50 cm",
-          "cuidados": "Deixe em lugar arejado.",
-          "foto": "arranjo-lilas.jpg",
-          "emFalta": false
+          "descricao": "Vermelho intenso, muitas pétalas finas e um vaso de vidro.",
+          "foto": "ranunculo.jpg",
+          "ocasioes": ["ANIVERSARIO"],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Rosas brancas",
+          "categoria": "BUQUES",
+          "precoCentavos": 22900,
+          "descricao": "Um buquê redondo de rosas brancas, preso com fita de cetim.",
+          "foto": "brancas.jpg",
+          "ocasioes": ["DESCULPA"],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Jardim da vovó",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 28900,
+          "descricao": "Flores em tons de rosa e branco, em garrafas e vasos de vidro.",
+          "foto": "natureza.jpg",
+          "ocasioes": ["MAE"],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Rosas salmão no vaso",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 19900,
+          "descricao": "Rosas abertas em vaso de vidro, prontas para pôr na mesa.",
+          "foto": "salmao.jpg",
+          "ocasioes": ["CASA"],
+          "luz": [],
+          "cor": null
         },
         {
           "nome": "Rosas com mosquitinho",
           "categoria": "BUQUES",
           "precoCentavos": 18900,
-          "descricao": "Rosas vermelhas e cor-de-rosa com mosquitinho, embrulhadas em papel branco.",
-          "tamanho": "Cerca de 45 cm",
-          "cuidados": "Troque a água a cada dois dias.",
+          "descricao": "Rosas vermelhas e cor-de-rosa com mosquitinho. O clássico que funciona.",
           "foto": "rosas.jpg",
-          "emFalta": false
+          "ocasioes": ["AMOR"],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Buquê branco e pêssego",
+          "categoria": "BUQUES",
+          "precoCentavos": 21900,
+          "descricao": "Flores claras com toques de pêssego e cabo enrolado em cetim.",
+          "foto": "noiva.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Tulipas na jarra",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 23900,
+          "descricao": "Tulipas cor-de-rosa e roxas em jarra de louça.",
+          "foto": "jarra.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
         }
       ],
       "pedidos": [
         {
           "numero": 1,
           "status": "VENDIDO",
+          "periodo": "TARDE",
           "modalidade": "ENTREGA",
           "criadoHaDias": 1,
           "dataEmDias": 1,
           "itens": [
             {
-              "produto": "Tulipas cor-de-rosa",
+              "produto": "Tulipas da feira",
               "quantidade": 2
             }
-          ]
+          ],
+          "clube": null
+        },
+        {
+          "numero": 2,
+          "status": "ENVIADO",
+          "periodo": "MANHA",
+          "modalidade": "ENTREGA",
+          "criadoHaDias": 0,
+          "dataEmDias": 2,
+          "itens": [
+            {
+              "produto": "Rosas brancas",
+              "quantidade": 1
+            }
+          ],
+          "clube": {
+            "tamanho": "P",
+            "ritmo": "QUINZENAL"
+          }
         }
       ]
     },
@@ -275,90 +395,143 @@
       "email": "vale@exemplo.com",
       "dominio": null,
       "visual": {
-        "modelo": "VITRINE",
+        "modelo": "MATA",
         "cores": {
-          "fundo": "#f1f3e8",
-          "papel": "#fcfdf7",
-          "faixa": "#d5e0c6",
-          "botao": "#35573c",
-          "preco": "#35573c",
-          "texto": "#26331f",
-          "contorno": "#8f9c74"
+          "fundo": "#f3f6ea",
+          "papel": "#ffffff",
+          "faixa": "#d5e6c4",
+          "botao": "#2c7a3f",
+          "preco": "#17552a",
+          "texto": "#132a1b",
+          "contorno": "#d3dfc3",
+          "abertura": "#0c2417"
         },
-        "letra": "QUICKSAND",
-        "cantos": 20,
-        "capa": "duo-suculentas.jpg",
-        "logo": null,
-        "frase": "Plantas e vasos para a casa toda",
-        "apoio": "Escolha, monte a lista e retire no horto ou receba em casa.",
-        "sobre": "Horto familiar com plantas cultivadas aqui mesmo. Venha escolher a sua ou peça pelo site."
+        "capa": "estufa.jpg",
+        "sobre": "Antes de vender, a gente pergunta onde ela vai ficar. Assim ela dura, e você volta porque quis outra."
+      },
+      "clube": {
+        "ativo": true,
+        "descontoSemanal": 10,
+        "descontoQuinzenal": 5,
+        "tamanhos": [
+          {
+            "tamanho": "P",
+            "nome": "Broto",
+            "apoio": "Vaso pequeno",
+            "precoCentavos": 4900
+          },
+          {
+            "tamanho": "M",
+            "nome": "Folha",
+            "apoio": "Vaso médio",
+            "precoCentavos": 9900
+          },
+          {
+            "tamanho": "G",
+            "nome": "Selva",
+            "apoio": "Vaso grande",
+            "precoCentavos": 18900
+          }
+        ],
+        "versao": 0
       },
       "produtos": [
         {
-          "nome": "Par de vasos claros",
-          "categoria": "VASOS",
-          "precoCentavos": 7900,
-          "descricao": "Dois vasos claros de cerâmica, já com plantinhas fáceis de cuidar.",
-          "tamanho": "Cerca de 20 cm",
-          "cuidados": "Pouca água e bastante luz.",
-          "foto": "duo-suculentas.jpg",
-          "emFalta": false
+          "nome": "Singônio no vaso estampado",
+          "categoria": "PLANTAS",
+          "precoCentavos": 11900,
+          "descricao": "Folhas claras em formato de flecha. Gosta de claridade, sem sol direto.",
+          "foto": "singonio.jpg",
+          "ocasioes": [],
+          "luz": ["CLARO", "MANHA"],
+          "cor": null
         },
         {
-          "nome": "Suculenta no cimento",
+          "nome": "Clorofito",
           "categoria": "PLANTAS",
-          "precoCentavos": 4500,
-          "descricao": "Suculenta em vaso de cimento com detalhe de corda.",
-          "tamanho": "Cerca de 15 cm",
-          "cuidados": "Regue a cada dez dias.",
-          "foto": "suculenta.jpg",
-          "emFalta": false
+          "precoCentavos": 5900,
+          "descricao": "Folhas finas que caem para os lados. Fácil de cuidar e ótimo para começar.",
+          "foto": "clorofito.jpg",
+          "ocasioes": [],
+          "luz": ["SOMBRA", "CLARO", "MANHA"],
+          "cor": null
+        },
+        {
+          "nome": "Fitônia",
+          "categoria": "PLANTAS",
+          "precoCentavos": 4900,
+          "descricao": "Folha verde riscada de branco. Prefere sombra clara e terra úmida.",
+          "foto": "fitonia.jpg",
+          "ocasioes": [],
+          "luz": ["SOMBRA", "CLARO"],
+          "cor": null
         },
         {
           "nome": "Pendente verde",
           "categoria": "PLANTAS",
-          "precoCentavos": 6900,
-          "descricao": "Planta de folhas finas em vaso de pendurar, com corrente.",
-          "tamanho": "Cerca de 60 cm",
-          "cuidados": "Regue quando a terra secar.",
+          "precoCentavos": 13900,
+          "descricao": "Para pendurar e deixar cair. Gosta de lugar claro.",
           "foto": "pendente.jpg",
-          "emFalta": false
+          "ocasioes": [],
+          "luz": ["SOMBRA", "CLARO"],
+          "cor": null
         },
         {
           "nome": "Orquídea no vaso branco",
           "categoria": "PLANTAS",
-          "precoCentavos": 8500,
-          "descricao": "Orquídea branca e rosa em vaso branco quadrado.",
-          "tamanho": "Cerca de 40 cm",
-          "cuidados": "Regue uma vez por semana.",
-          "foto": "orquidea.jpg",
-          "emFalta": false
-        },
-        {
-          "nome": "Girassóis na lata",
-          "categoria": "ARRANJOS",
-          "precoCentavos": 9900,
-          "descricao": "Girassóis frescos em lata decorada, prontos para a mesa.",
-          "tamanho": "Cerca de 40 cm",
-          "cuidados": "Gostam de luz e de bastante água.",
-          "foto": "girassois.jpg",
-          "emFalta": false
-        },
-        {
-          "nome": "Tulipas brancas no kraft",
-          "categoria": "BUQUES",
           "precoCentavos": 14900,
-          "descricao": "Um maço generoso de tulipas brancas em papel kraft.",
-          "tamanho": "Cerca de 40 cm",
-          "cuidados": "Corte a ponta dos caules ao chegar.",
-          "foto": "tulipas-brancas.jpg",
-          "emFalta": false
+          "descricao": "Fica bonita por semanas. Claridade sim, sol forte não.",
+          "foto": "orquidea.jpg",
+          "ocasioes": [],
+          "luz": ["CLARO", "MANHA"],
+          "cor": null
+        },
+        {
+          "nome": "Suculenta roseta",
+          "categoria": "PLANTAS",
+          "precoCentavos": 3900,
+          "descricao": "Desenho perfeito e pouca água. Quanto mais sol, melhor.",
+          "foto": "roseta.jpg",
+          "ocasioes": [],
+          "luz": ["MANHA", "PLENO"],
+          "cor": null
+        },
+        {
+          "nome": "Suculenta na lata",
+          "categoria": "PLANTAS",
+          "precoCentavos": 4500,
+          "descricao": "Pequena, resistente e já no vaso de lata.",
+          "foto": "lata-azul.jpg",
+          "ocasioes": [],
+          "luz": ["MANHA", "PLENO"],
+          "cor": null
+        },
+        {
+          "nome": "Cacto no vaso branco",
+          "categoria": "PLANTAS",
+          "precoCentavos": 5500,
+          "descricao": "Pede sol e quase nenhuma água.",
+          "foto": "cacto.jpg",
+          "ocasioes": [],
+          "luz": ["PLENO"],
+          "cor": null
+        },
+        {
+          "nome": "Par de vasos claros",
+          "categoria": "VASOS",
+          "precoCentavos": 7900,
+          "descricao": "Dois vasos de concreto com suculentas, para deixar juntos.",
+          "foto": "duo-suculentas.jpg",
+          "ocasioes": [],
+          "luz": ["MANHA", "PLENO"],
+          "cor": null
         }
       ],
       "pedidos": [
         {
           "numero": 1,
           "status": "ENVIADO",
+          "periodo": "MANHA",
           "modalidade": "RETIRADA",
           "criadoHaDias": 1,
           "dataEmDias": 0,
@@ -367,7 +540,523 @@
               "produto": "Pendente verde",
               "quantidade": 3
             }
-          ]
+          ],
+          "clube": null
+        },
+        {
+          "numero": 2,
+          "status": "VENDIDO",
+          "periodo": "TARDE",
+          "modalidade": "ENTREGA",
+          "criadoHaDias": 0,
+          "dataEmDias": 4,
+          "itens": [
+            {
+              "produto": "Clorofito",
+              "quantidade": 1
+            },
+            {
+              "produto": "Cacto no vaso branco",
+              "quantidade": 2
+            }
+          ],
+          "clube": null
+        }
+      ]
+    },
+    {
+      "slug": "linhaecaule",
+      "nome": "Linha & Caule",
+      "cidade": "Jardim Claro",
+      "whatsapp": "5500900000004",
+      "email": "linha@exemplo.com",
+      "dominio": null,
+      "visual": {
+        "modelo": "TRACO",
+        "cores": {
+          "fundo": "#fbfcfb",
+          "papel": "#ffffff",
+          "faixa": "#dcebee",
+          "botao": "#c53d1a",
+          "preco": "#a9330f",
+          "texto": "#16211d",
+          "contorno": "#d5dfdc",
+          "abertura": "#d9eef0"
+        },
+        "capa": "hastes.jpg",
+        "sobre": "A gente corta, limpa e entrega pronta para pôr na água. Sem espuma e sem excesso."
+      },
+      "clube": {
+        "ativo": true,
+        "descontoSemanal": 10,
+        "descontoQuinzenal": 5,
+        "tamanhos": [
+          {
+            "tamanho": "P",
+            "nome": "Uma haste",
+            "apoio": "Para o vidro pequeno",
+            "precoCentavos": 3900
+          },
+          {
+            "tamanho": "M",
+            "nome": "Três hastes",
+            "apoio": "Para a mesa",
+            "precoCentavos": 7900
+          },
+          {
+            "tamanho": "G",
+            "nome": "Sete hastes",
+            "apoio": "Para a sala",
+            "precoCentavos": 13900
+          }
+        ],
+        "versao": 0
+      },
+      "produtos": [
+        {
+          "nome": "Haste cor-de-rosa",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 4500,
+          "descricao": "Uma flor aberta e um botão, no mesmo tom.",
+          "foto": "rosado.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Violetas soltas",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 5900,
+          "descricao": "Roxo forte em hastes finas que caem para o lado.",
+          "foto": "violetas.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Cinco em fila",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 11900,
+          "descricao": "Cinco hastes em tons de laranja e pêssego, cada uma de uma altura.",
+          "foto": "papoulas.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Galho verde no vidro",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 4900,
+          "descricao": "Um galho cheio de folhas em garrafa redonda. Dura bastante.",
+          "foto": "galho.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Flor de papel de seda",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 3900,
+          "descricao": "Pétalas finas, uma sobre a outra, em vaso azul.",
+          "foto": "solo.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Tulipas brancas",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 12900,
+          "descricao": "Tulipas brancas em vaso de vidro, com folhas longas.",
+          "foto": "tulipas-vaso.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Maço de tulipas",
+          "categoria": "BUQUES",
+          "precoCentavos": 10900,
+          "descricao": "Tulipas brancas sem vaso, embrulhadas em papel pardo.",
+          "foto": "tulipas-brancas.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Dois vidros",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 9500,
+          "descricao": "Flores de quintal em dois vidros pequenos.",
+          "foto": "quintal.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        }
+      ],
+      "pedidos": [
+        {
+          "numero": 1,
+          "status": "VENDIDO",
+          "periodo": "MANHA",
+          "modalidade": "RETIRADA",
+          "criadoHaDias": 1,
+          "dataEmDias": 0,
+          "itens": [
+            {
+              "produto": "Haste cor-de-rosa",
+              "quantidade": 2
+            }
+          ],
+          "clube": null
+        },
+        {
+          "numero": 2,
+          "status": "ENVIADO",
+          "periodo": "TARDE",
+          "modalidade": "ENTREGA",
+          "criadoHaDias": 0,
+          "dataEmDias": 5,
+          "itens": [
+            {
+              "produto": "Cinco em fila",
+              "quantidade": 1
+            }
+          ],
+          "clube": null
+        }
+      ]
+    },
+    {
+      "slug": "jasmimdanoite",
+      "nome": "Jasmim da Noite",
+      "cidade": "Vila da Lua",
+      "whatsapp": "5500900000005",
+      "email": "jasmim@exemplo.com",
+      "dominio": null,
+      "visual": {
+        "modelo": "NOITE",
+        "cores": {
+          "fundo": "#0e0d15",
+          "papel": "#17151f",
+          "faixa": "#d6ff5a",
+          "botao": "#ff4f8b",
+          "preco": "#d6ff5a",
+          "texto": "#f5f2ea",
+          "contorno": "#34303f",
+          "abertura": "#08070d"
+        },
+        "capa": "ouro.jpg",
+        "sobre": "Para o jantar que virou encontro e para o pedido de desculpa que não pode esperar a manhã."
+      },
+      "clube": {
+        "ativo": true,
+        "descontoSemanal": 10,
+        "descontoQuinzenal": 5,
+        "tamanhos": [
+          {
+            "tamanho": "P",
+            "nome": "Pequeno",
+            "apoio": "Para a mesa de cabeceira",
+            "precoCentavos": 7900
+          },
+          {
+            "tamanho": "M",
+            "nome": "Médio",
+            "apoio": "Para a sala",
+            "precoCentavos": 11900
+          },
+          {
+            "tamanho": "G",
+            "nome": "Grande",
+            "apoio": "Para chamar atenção",
+            "precoCentavos": 17900
+          }
+        ],
+        "versao": 0
+      },
+      "produtos": [
+        {
+          "nome": "Lírio aceso",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 9900,
+          "descricao": "Um lírio laranja bem aberto, com um botão para amanhã.",
+          "foto": "lirio-fogo.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Branco no breu",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 14900,
+          "descricao": "Flores brancas e mosquitinho em vidro transparente.",
+          "foto": "alstro.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Sol da meia-noite",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 7900,
+          "descricao": "Amarelo intenso com o centro alaranjado.",
+          "foto": "sol-preto.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Peônia tardia",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 13900,
+          "descricao": "Pétalas claras com pontas rosadas e um botão ao lado.",
+          "foto": "peonia-noite.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Ouro velho",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 16900,
+          "descricao": "Flores amarelas de muitas pétalas, com cara de pintura antiga.",
+          "foto": "ouro.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Estrelas roxas",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 12900,
+          "descricao": "Flores pequenas em forma de estrela, em vidro escuro.",
+          "foto": "sombra.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Rosas do portão",
+          "categoria": "BUQUES",
+          "precoCentavos": 11900,
+          "descricao": "Rosas pequenas cor-de-rosa, ainda no ramo.",
+          "foto": "rosas-noite.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Dálias da chuva",
+          "categoria": "BUQUES",
+          "precoCentavos": 15900,
+          "descricao": "Dálias cor-de-rosa colhidas com folhas escuras.",
+          "foto": "dalias.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        }
+      ],
+      "pedidos": [
+        {
+          "numero": 1,
+          "status": "VENDIDO",
+          "periodo": "TARDE",
+          "modalidade": "ENTREGA",
+          "criadoHaDias": 2,
+          "dataEmDias": 0,
+          "itens": [
+            {
+              "produto": "Lírio aceso",
+              "quantidade": 1
+            }
+          ],
+          "clube": null
+        },
+        {
+          "numero": 2,
+          "status": "ENVIADO",
+          "periodo": "TARDE",
+          "modalidade": "ENTREGA",
+          "criadoHaDias": 0,
+          "dataEmDias": 2,
+          "itens": [
+            {
+              "produto": "Rosas do portão",
+              "quantidade": 1
+            }
+          ],
+          "clube": {
+            "tamanho": "M",
+            "ritmo": "MENSAL"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "donagira",
+      "nome": "Dona Gira",
+      "cidade": "Praça da Alegria",
+      "whatsapp": "5500900000006",
+      "email": "gira@exemplo.com",
+      "dominio": null,
+      "visual": {
+        "modelo": "RODA",
+        "cores": {
+          "fundo": "#fff5fa",
+          "papel": "#ffffff",
+          "faixa": "#ffd3e4",
+          "botao": "#d3165f",
+          "preco": "#00563c",
+          "texto": "#3a0a22",
+          "contorno": "#ffc3da",
+          "abertura": "#ff8fbe"
+        },
+        "capa": "dalia-pink.jpg",
+        "sobre": "Cor forte, laço grande e nenhum buquê igual ao outro. Se o dia está cinza, melhor ainda."
+      },
+      "clube": {
+        "ativo": true,
+        "descontoSemanal": 10,
+        "descontoQuinzenal": 5,
+        "tamanhos": [
+          {
+            "tamanho": "P",
+            "nome": "Mimo",
+            "apoio": "Buquê de mão",
+            "precoCentavos": 6900
+          },
+          {
+            "tamanho": "M",
+            "nome": "Festa",
+            "apoio": "Buquê cheio",
+            "precoCentavos": 12900
+          },
+          {
+            "tamanho": "G",
+            "nome": "Carnaval",
+            "apoio": "Buquê enorme",
+            "precoCentavos": 21900
+          }
+        ],
+        "versao": 0
+      },
+      "produtos": [
+        {
+          "nome": "Tulipa sapeca",
+          "categoria": "BUQUES",
+          "precoCentavos": 12900,
+          "descricao": "Tulipas cor-de-rosa, muitas e bem juntas.",
+          "foto": "tulipas-rosa-vivo.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Fogo no parquinho",
+          "categoria": "BUQUES",
+          "precoCentavos": 14900,
+          "descricao": "Vermelho e laranja na mesma flor, com pétalas que não acabam.",
+          "foto": "fogo.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Lírio risonho",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 9500,
+          "descricao": "Um lírio amarelo aberto até as pontas.",
+          "foto": "lirio.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Dália de gala",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 8900,
+          "descricao": "Uma dália pink enorme. Sozinha já resolve.",
+          "foto": "dalia-pink.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Laranja no pé",
+          "categoria": "BUQUES",
+          "precoCentavos": 11900,
+          "descricao": "Tulipas laranja para acordar a sala.",
+          "foto": "tulipas-laranja.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Gema",
+          "categoria": "ARRANJOS",
+          "precoCentavos": 5900,
+          "descricao": "Amarela por dentro, mais clara por fora.",
+          "foto": "gema.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Pink da cidade",
+          "categoria": "VASOS",
+          "precoCentavos": 7900,
+          "descricao": "Flores pink bem abertas para a janela.",
+          "foto": "pink-cidade.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        },
+        {
+          "nome": "Laranjinha",
+          "categoria": "VASOS",
+          "precoCentavos": 6900,
+          "descricao": "Flores pequenas cor de coral, várias no mesmo vaso.",
+          "foto": "laranjinha.jpg",
+          "ocasioes": [],
+          "luz": [],
+          "cor": null
+        }
+      ],
+      "pedidos": [
+        {
+          "numero": 1,
+          "status": "VENDIDO",
+          "periodo": "MANHA",
+          "modalidade": "ENTREGA",
+          "criadoHaDias": 1,
+          "dataEmDias": 0,
+          "itens": [
+            {
+              "produto": "Tulipa sapeca",
+              "quantidade": 1
+            }
+          ],
+          "clube": null
+        },
+        {
+          "numero": 2,
+          "status": "ENVIADO",
+          "periodo": "MANHA",
+          "modalidade": "RETIRADA",
+          "criadoHaDias": 0,
+          "dataEmDias": 1,
+          "itens": [
+            {
+              "produto": "Gema",
+              "quantidade": 2
+            },
+            {
+              "produto": "Laranjinha",
+              "quantidade": 1
+            }
+          ],
+          "clube": null
         }
       ]
     }
