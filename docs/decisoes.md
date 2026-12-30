@@ -62,7 +62,7 @@ O que foi decidido, por quê e o que isso causa.
 | Trocar a senha recomeça os 7 dias da sessão | A senha acabou de ser digitada | Vale também para o administrador |
 | O `id` do pedido passa a sair na API do painel | Marcar vários como vistos de uma vez | O número segue a contagem de todo o sistema; na tela e no endereço, continua o `numero` do horto |
 | As folhas da loja MATA começam a entrar com a ponta à vista (34%, antes 70%) | Escondidas, só contavam como desenhadas no fim da animação, 1,5 s depois | A entrada fica um pouco mais curta do que na simulação aprovada; o dono pode pedir a antiga |
-| A meta de 2,40 s de folga na MATA não foi alcançada | Ficou entre 2,44 e 2,57 s, melhor que antes dos ajustes | A meta de 2,5 s não foi baixada; o próximo ganho exige diminuir o JavaScript comum das lojas |
+| A MATA abre com pouca folga | Mediana final de 2,40 s, mas medições anteriores da mesma versão foram até 2,57 s | A meta de 2,5 s não foi baixada; o próximo ganho exige diminuir o JavaScript comum das lojas |
 | Consulta de pedidos novos corta em 8 s e repete uma vez | Uma consulta presa atrasava o aviso até 49 s | No pior caso com uma falha, o aviso sai em cerca de 28 s |
 | Com dois hortos abertos no mesmo navegador, a aba antiga passa para o horto novo | O cookie é um só para o painel | Se a rede falhar bem na troca, ela pode mostrar o anterior até a consulta responder. Fechar de vez exige o servidor conferir o `id` do pedido |
 | Nome de 50 letras chega a 3 linhas entre 600 e 767 px em PETALA e CORES | Caber em 2 pediria outra composição | Nada fica cortado; 1440, 768 e 390 ficam em até 2 |

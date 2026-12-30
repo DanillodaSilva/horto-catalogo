@@ -170,16 +170,16 @@ Medido em 30/12/2026, Chrome no PC, tela de 390 x 844, processador 4 vezes mais 
 
 | Estilo | Abertura | Parada | Rolagem | Rodapé | Sacola | Cena | Carga |
 |---|---|---|---|---|---|---|---|
-| PETALA | 57,5 | 60 | 55,4 | 57,4 | 58 | 58,6 | 2,45 s |
-| MATA | não tem | 60 | 55,2 | 58,5 | 59,1 | 58,6 | 2,44 a 2,57 s |
-| CORES | 58,3 | 60 | 54,8 | 58,9 | 58,6 | 57,9 | 2,43 a 2,45 s |
-| TRACO | 58 | 60 | 56,9 | 57,7 | 57,8 | 58 | 2,46 s |
-| NOITE | 59,5 | 60 | 54,9 | 58,5 | 59,1 | 59 | 2,35 s |
-| RODA | 57,1 | 60 | 56,5 | 59,1 | 58,8 | 58,3 | 2,27 s |
+| PETALA | 57,5 | 60 | 55,4 | 57,4 | 58 | 59 | 2,27 s |
+| MATA | não tem | 60 | 55,9 | 59,2 | 59,1 | 58,9 | 2,40 s |
+| CORES | 58,3 | 60 | 54,8 | 58,9 | 58,6 | 59 | 2,36 s |
+| TRACO | 58 | 60 | 56,9 | 57,7 | 57,8 | 58,3 | 2,32 s |
+| NOITE | 59,5 | 60 | 54,9 | 58,5 | 59,1 | 58,6 | 2,25 s |
+| RODA | 57,1 | 60 | 56,5 | 59,1 | 58,8 | 59,3 | 2,26 s |
 
-Pior quadro: 83 ms. Resposta ao toque: até 128 ms. Bola de luz (MATA): 59,2, com pior quadro de 33 ms.
+Pior quadro: 83 ms. Resposta ao toque: até 128 ms. Bola de luz (MATA): 59,7, com pior quadro de 33 ms.
 
-**A MATA fica em cima da meta de carga:** algumas medições passam dos 2,5 s, e com o PC ocupado todos os estilos passam. As colunas Abertura, Parada, Sacola e Cena são da medição anterior aos ajustes do teste. A rolagem mostrava 60 até 30/12/2026 porque o gesto simulado não movia a página; agora a medição falha se ela não rolar.
+**A carga tem pouca folga, sobretudo na MATA:** medições anteriores da mesma versão foram de 2,44 a 2,57 s, e com o PC ocupado todos os estilos passam da meta. Na cena de compra, uma rodada da MATA e uma da TRACO tiveram tarefa de 114 e 109 ms (limite 100); nas duas repetições de cada uma, ficou em até 75 ms. Fora da MATA, Abertura, Parada e Sacola são de antes dos ajustes do teste, e Rolagem e Rodapé, de antes das últimas correções. A rolagem mostrava 60 até 30/12/2026 porque o gesto simulado não movia a página; agora a medição falha se ela não rolar.
 
 ### Se um celular travar
 
