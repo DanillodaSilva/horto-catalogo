@@ -105,8 +105,8 @@ export interface PedidoNovo {
   id: number; numero: number; resumo: string; totalCentavos: number
   data: string; periodo: PeriodoDoDia | null; modalidade: Modalidade; criadoEm: string
 }
-/** `naoVistos` conta todos; `pedidos` traz os 20 mais novos. */
-export interface PedidosNovos { naoVistos: number; ultimoId: number; pedidos: PedidoNovo[] }
+/** `naoVistos` conta todos; `pedidos` traz os 20 mais novos; `agora` é a hora do servidor. */
+export interface PedidosNovos { agora: string; naoVistos: number; ultimoId: number; pedidos: PedidoNovo[] }
 export interface PedidosPainel {
   resumo: { recebidos: number; vendidos: number; valorVendidoCentavos: number }
   pedidos: PedidoPainel[]; temMais: boolean; existePedido: boolean

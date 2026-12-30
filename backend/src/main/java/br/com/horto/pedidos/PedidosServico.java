@@ -79,7 +79,9 @@ class PedidosServico implements PedidosDaLoja {
 
     @Transactional(readOnly = true)
     PedidosNovos novos(long lojaId) {
-        return new PedidosNovos(pedidos.countByLojaIdAndVistoEmIsNull(lojaId),
+        // Antes das consultas: o que chegar depois desta hora aparece na próxima.
+        Instant agora = relogio.agora();
+        return new PedidosNovos(agora, pedidos.countByLojaIdAndVistoEmIsNull(lojaId),
                 pedidos.ultimoId(lojaId, Limit.of(1)).orElse(0L),
                 pedidos.findByLojaIdAndVistoEmIsNullOrderByIdDesc(lojaId, Limit.of(MAXIMO_DE_NOVOS)).stream()
                         .map(Pedido::novo).toList());

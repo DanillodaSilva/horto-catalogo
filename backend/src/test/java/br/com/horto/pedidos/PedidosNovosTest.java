@@ -9,7 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import br.com.horto.comum.BaseApi;
 import br.com.horto.comum.Navegador;
+import br.com.horto.comum.tempo.Relogio;
 import jakarta.persistence.EntityManagerFactory;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -40,6 +42,9 @@ class PedidosNovosTest extends BaseApi {
     @Autowired
     private EntityManagerFactory fabrica;
 
+    @Autowired
+    private Relogio relogio;
+
     private Navegador admin;
     private Horto horto;
     private Navegador painel;
@@ -69,6 +74,7 @@ class PedidosNovosTest extends BaseApi {
         pedir(null, aurora);
 
         long id = idDo(1);
+        Instant antes = relogio.agora();
         JsonNode novos = ler(painel.get(NOVOS).andExpect(jsonPath("$.naoVistos").value(1))
                 .andExpect(jsonPath("$.ultimoId").value(id)).andExpect(jsonPath("$.pedidos", hasSize(1)))
                 .andExpect(jsonPath("$.pedidos[0].id").value(id)).andExpect(jsonPath("$.pedidos[0].numero").value(1))
@@ -76,7 +82,10 @@ class PedidosNovosTest extends BaseApi {
                 .andExpect(jsonPath("$.pedidos[0].data").value(primeira))
                 .andExpect(jsonPath("$.pedidos[0].periodo").value("MANHA"))
                 .andExpect(jsonPath("$.pedidos[0].modalidade").value("ENTREGA")));
-        assertThat(novos.propertyNames()).containsExactlyInAnyOrder("naoVistos", "ultimoId", "pedidos");
+        assertThat(novos.propertyNames()).containsExactly("agora", "naoVistos", "ultimoId", "pedidos");
+        assertThat(novos.get("agora").asString()).endsWith("Z");
+        assertThat(Instant.parse(novos.get("agora").asString())).isBetween(antes, relogio.agora())
+                .isAfterOrEqualTo(Instant.parse(novos.at("/pedidos/0/criadoEm").asString()));
         // Fechado: um campo a mais aqui poderia ser dado de quem comprou.
         assertThat(novos.at("/pedidos/0").propertyNames()).containsExactlyInAnyOrder("id", "numero", "resumo",
                 "totalCentavos", "data", "periodo", "modalidade", "criadoEm");

@@ -354,11 +354,12 @@ Nome, telefone, endereço, cartão ou qualquer outro campo extra: 400 `REQUISICA
 
 **Pedidos novos** (V7)
 ```json
-{ "naoVistos": 1, "ultimoId": 57, "pedidos": [ { "id": 57, "numero": 12, "resumo": "Girassóis e mais 2",
+{ "agora": "2027-01-10T13:05:20Z", "naoVistos": 1, "ultimoId": 57, "pedidos": [ { "id": 57, "numero": 12, "resumo": "Girassóis e mais 2",
     "totalCentavos": 46830, "data": "2027-01-12", "periodo": "MANHA", "modalidade": "ENTREGA",
     "criadoEm": "2027-01-10T13:05:00Z" } ] }
 ```
 - `GET /api/painel/pedidos/novos`: os 20 não vistos mais novos, `id` decrescente. `naoVistos` conta todos. `ultimoId` é o maior `id` da loja, visto ou não; sem pedido, 0.
+- `agora`: hora do servidor na resposta. O painel compara com `criadoEm` para avisar o que chegou desde que abriu, sem depender do relógio do aparelho.
 - `resumo`: nome do primeiro item; com N itens a mais (linhas, não unidades), " e mais N"; assinatura junto conta como um a mais. Só assinatura: "Assinatura média, toda semana" (nome gravado no pedido, em minúsculas; "a cada 15 dias"; "uma vez por mês"). Nada de quem comprou.
 - `POST /api/painel/pedidos/vistos`, corpo `{"ids": [57]}`, 1 a 100 ids positivos; fora disso, 400 `VALIDACAO` em `ids`. Responde 204 sempre que o corpo é válido: id repetido, já visto, inexistente ou de outra loja não muda nada e não é revelado. Um só `UPDATE` com `loja_id` e `visto_em IS NULL`.
 - "Visto" é do horto, não do aparelho. `PUT .../status` também marca, se ainda não estava; desfazer não desmarca. É diferente de "esperando resposta".
