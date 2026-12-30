@@ -13,7 +13,6 @@ import br.com.horto.comum.BaseApi;
 import br.com.horto.comum.Navegador;
 import br.com.horto.comum.portas.UsoDeMidia;
 import br.com.horto.midia.ImagensDeTeste;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -106,6 +105,22 @@ class ProdutosTest extends BaseApi {
         recusar("tamanho", "a".repeat(41));
         recusar("cuidados", "a".repeat(121));
         recusar("fotoId", "nao-existe");
+        for (String marcacao : new String[] {"ocasioes", "luz"}) {
+            recusar(marcacao, null);
+            Map<String, Object> ausente = produto("Vaso", 100);
+            ausente.remove(marcacao);
+            painel.post(ROTA, ausente).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.campos." + marcacao).value("Atualize a página."));
+        }
+        recusar("ocasioes", List.of("AMOR", "AMOR"));
+        recusar("luz", List.of("PLENO", "PLENO"));
+        for (Map.Entry<String, Object> caso : Map.<String, Object>of("ocasioes", List.of("PLENO"), "luz",
+                List.of("AMOR"), "cor", "PRETO").entrySet()) {
+            Map<String, Object> produto = produto("Vaso", 100);
+            produto.put(caso.getKey(), caso.getValue());
+            painel.post(ROTA, produto).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.codigo").value("REQUISICAO_INVALIDA"));
+        }
         for (Object categoria : new Object[] {"OUTRA", 0}) {
             Map<String, Object> produto = produto("Vaso", 100);
             produto.put("categoria", categoria);
@@ -121,6 +136,33 @@ class ProdutosTest extends BaseApi {
         limites.put("tamanho", "a".repeat(40));
         limites.put("cuidados", "a".repeat(120));
         painel.post(ROTA, limites).andExpect(status().isCreated());
+    }
+
+    @Test
+    void marcacoesVoltamNaOrdemEChegamAoSite() throws Exception {
+        painel.get(ROTA).andExpect(jsonPath("$.campoExtra").value("OCASIOES"));
+        Map<String, Object> novo = produto("Marcado", 100);
+        novo.put("ocasioes", List.of("CASA", "AMOR", "DESCULPA", "MAE", "ANIVERSARIO"));
+        novo.put("luz", List.of("PLENO", "SOMBRA"));
+        novo.put("cor", "AZUL");
+        long id = criar(painel, novo);
+        for (ResultActions lista : List.of(painel.get(ROTA), em(horto.host()).get("/api/publico/loja"))) {
+            lista.andExpect(jsonPath("$.produtos[0].ocasioes",
+                            contains("AMOR", "MAE", "ANIVERSARIO", "DESCULPA", "CASA")))
+                    .andExpect(jsonPath("$.produtos[0].luz", contains("SOMBRA", "PLENO")))
+                    .andExpect(jsonPath("$.produtos[0].cor").value("AZUL"));
+        }
+        // Trocar de estilo não apaga nada; só muda a marcação que o formulário mostra.
+        admin.put("/api/admin/hortos/" + horto.id() + "/visual", visual(0)).andExpect(status().isOk());
+        painel.get(ROTA).andExpect(jsonPath("$.campoExtra").value("COR"))
+                .andExpect(jsonPath("$.produtos[0].ocasioes", hasSize(5)));
+
+        Map<String, Object> vazio = produto("Sem marca", 100);
+        vazio.put("versao", 0);
+        painel.put(ROTA + "/" + id, vazio).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ocasioes", hasSize(0))).andExpect(jsonPath("$.luz", hasSize(0)));
+        String site = em(horto.host()).get("/api/publico/loja").andReturn().getResponse().getContentAsString();
+        assertThat(site).contains("\"ocasioes\":[],\"luz\":[],\"cor\":null");
     }
 
     @Test
@@ -159,7 +201,8 @@ class ProdutosTest extends BaseApi {
         painel.get(ROTA).andExpect(jsonPath("$.produtos[0].versao").value(0))
                 .andExpect(jsonPath("$.produtos[0].emFalta").value(false));
 
-        for (String caminho : new String[] {ROTA, "/api/painel/pedidos", "/api/painel/atendimento"}) {
+        for (String caminho : new String[] {ROTA, "/api/painel/pedidos", "/api/painel/pedidos/agenda",
+                "/api/painel/atendimento", "/api/painel/clube"}) {
             visitante("painel.localhost").get(caminho).andExpect(status().isUnauthorized());
             admin.get(caminho).andExpect(status().isNotFound());
             em(horto.host()).get(caminho).andExpect(status().isNotFound());
@@ -229,10 +272,9 @@ class ProdutosTest extends BaseApi {
     }
 
     private static Map<String, Object> produto(String nome, long preco) {
-        Map<String, Object> produto = new LinkedHashMap<>();
-        produto.put("nome", nome);
+        Map<String, Object> produto = novoProduto(nome, preco);
         produto.put("categoria", "VASOS");
-        produto.put("precoCentavos", preco);
+        produto.put("cor", null);
         for (String vazio : new String[] {"descricao", "tamanho", "cuidados", "fotoId"}) {
             produto.put(vazio, null);
         }
