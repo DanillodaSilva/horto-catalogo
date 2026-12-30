@@ -1,30 +1,17 @@
 import { useEffect, useRef } from 'react'
-import { preload } from 'react-dom'
 import { useMovimento } from '../../vivo/modoLeve'
 import { registrar } from '../../vivo/ritmo'
-import direitaEmPe from './folha-direita-em-pe.webp'
-import direita from './folha-direita.webp'
-import esquerdaEmPe from './folha-esquerda-em-pe.webp'
-import esquerda from './folha-esquerda.webp'
+import { EM_PE, FOLHAS } from './arquivosDasFolhas'
 
 /** Nem no alto da página elas fecham de vez: a foto aparece entre as duas. */
 const ABERTURA_MINIMA = 0.24
 const FORA = 88
 const GIRO = 9
 
-const FOLHAS = [
-  { lado: 'esquerda', deitada: esquerda, emPe: esquerdaEmPe },
-  { lado: 'direita', deitada: direita, emPe: direitaEmPe },
-]
-
-export const EM_PE = '(max-aspect-ratio: 4/5)'
-// Pedidas junto com o estilo: são a maior imagem da primeira tela, e a página ainda vai ser montada.
-for (const { deitada, emPe } of FOLHAS) {
-  preload(emPe, { as: 'image', media: EM_PE })
-  preload(deitada, { as: 'image', media: `not all and ${EM_PE}` })
-}
-
-/** Duas samambaias que se abrem com a rolagem da primeira tela. */
+/**
+ * Duas samambaias que se abrem com a rolagem da primeira tela. main.tsx já as pediu: com
+ * decoding="sync", aparecem no mesmo quadro que o título.
+ */
 export function Folhas() {
   const camada = useRef<HTMLDivElement>(null)
   const cheio = useMovimento() === 'cheio'
@@ -82,7 +69,7 @@ export function Folhas() {
       {FOLHAS.map(({ lado, deitada, emPe }) => (
         <picture key={lado} className={`folha ${lado}`}>
           <source media={EM_PE} srcSet={emPe} />
-          <img src={deitada} alt="" width={900} height={1016} decoding="async" />
+          <img src={deitada} alt="" width={900} height={1016} decoding="sync" />
         </picture>
       ))}
     </div>

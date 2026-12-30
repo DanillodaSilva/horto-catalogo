@@ -1265,6 +1265,7 @@
 
   .loja .rodape-dados {
     margin-top: 4px;
+    text-wrap: balance;
   }
 
   .loja .rodape-contato {
@@ -1316,6 +1317,12 @@
     .loja .rodape-contato {
       flex-direction: column;
       align-items: flex-start;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .loja .rodape-nome[data-longo] {
+      font-size: 22px;
     }
   }
 

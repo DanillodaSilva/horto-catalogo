@@ -464,9 +464,10 @@
   height: 100svh;
 }
 
+/* Já começa com a ponta à vista: escondida, a folha só contava como pintada no fim, 1,5 s depois. */
 @keyframes mata-folha-entra {
   from {
-    transform: translateX(calc(var(--sentido) * 70%)) rotate(calc(var(--sentido) * 14deg));
+    transform: translateX(calc(var(--sentido) * 34%)) rotate(calc(var(--sentido) * 8deg));
   }
 }
 

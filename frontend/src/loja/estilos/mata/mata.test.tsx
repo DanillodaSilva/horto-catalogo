@@ -4,6 +4,7 @@ import type { ProdutoPublico } from '../../../api/tipos'
 import { type AcoesDaLoja, ContextoDaLoja } from '../../comum/useLoja'
 import { lojaDeTeste, produtoDeTeste } from '../../dadosDeTeste'
 import { paraPagina } from '../../filtro'
+import { EM_PE, folhasDaTela } from './arquivosDasFolhas'
 import mata from './index'
 import { andar, maisPerto } from './posicoes'
 
@@ -59,6 +60,14 @@ it('com menos de 2 posições, mostra as 3 mais novas e nenhum controle', () => 
   expect(screen.getByRole('heading', { name: 'Chegaram agora' })).toBeVisible()
   expect(screen.queryByRole('slider')).toBeNull()
   expect(plantas()).toEqual(['Cacto', 'Produto 3', 'Produto 4'])
+})
+
+it('as folhas da primeira tela são as que main.tsx adianta, com a mesma condição', () => {
+  desenhar([])
+  const naTela = [...document.querySelectorAll('.folhas picture')]
+  expect(naTela.map((folha) => folha.querySelector('source')?.getAttribute('srcset'))).toEqual(folhasDaTela(true))
+  expect(naTela.map((folha) => folha.querySelector('source')?.media)).toEqual([EM_PE, EM_PE])
+  expect(naTela.map((folha) => folha.querySelector('img')?.getAttribute('src'))).toEqual(folhasDaTela(false))
 })
 
 it('sem produto não há seção de luz nem botão para ela', () => {

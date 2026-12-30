@@ -10,6 +10,7 @@ import { porIconeNeutro } from './config/dev/icone'
 import { recarregarSeFaltarArquivo } from './config/recarregar'
 import './estilos/index.css'
 import { primeiraFoto } from './loja/comum/primeiraFoto'
+import { EM_PE, folhasDaTela } from './loja/estilos/mata/arquivosDasFolhas'
 import { REGISTRO } from './loja/estilos/registro'
 import { esperarLetra } from './tema/letras'
 import { aplicarTemaNeutro } from './tema/neutro'
@@ -41,11 +42,15 @@ async function adiantar() {
   // Falha aqui não interrompe: a loja pede os mesmos arquivos e sabe o que mostrar.
   REGISTRO[modelo]().catch(() => undefined)
   esperarLetra(letra).catch(() => undefined)
+  if (!/^\/(lista|p\/\d+)?$/.test(location.pathname)) return
+  if (modelo === 'MATA') for (const href of folhasDaTela(matchMedia(EM_PE).matches)) adiantarImagem({ href })
   const { id, sizes } = primeiraFoto(loja)
-  if (!id || !/^\/(lista|p\/\d+)?$/.test(location.pathname)) return
+  if (id) adiantarImagem({ imageSizes: sizes, imageSrcset: larguras(id) })
+}
+
+function adiantarImagem(origem: Partial<HTMLLinkElement>) {
   const link = document.createElement('link')
-  Object.assign(link, { rel: 'preload', as: 'image', imageSizes: sizes, fetchPriority: 'high' })
-  link.imageSrcset = larguras(id)
+  Object.assign(link, { rel: 'preload', as: 'image', fetchPriority: 'high' }, origem)
   document.head.append(link)
 }
 
