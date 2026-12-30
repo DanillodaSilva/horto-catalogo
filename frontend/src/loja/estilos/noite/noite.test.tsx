@@ -68,7 +68,6 @@ describe('noite', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Acender tudo' }))
     expect(container.querySelector('[data-aceso]')).not.toBeNull()
     const apagar = screen.getByRole('button', { name: 'Apagar' })
-    expect(apagar).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(apagar)
     expect(container.querySelector('[data-aceso]')).toBeNull()
   })

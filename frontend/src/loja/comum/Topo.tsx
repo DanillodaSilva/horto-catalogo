@@ -34,7 +34,12 @@ function useSolido(topo: RefObject<HTMLElement | null>, pagina: boolean) {
         barra.toggleAttribute('data-solido', parte < 0.98)
       },
       // Só a borda de cima importa: embaixo, a página inteira conta como à vista.
-      { rootMargin: `-${ALTURA}px 0px 100000px 0px`, threshold: [0, 0.98] },
+      // Na prévia, a margem só vale com o documento do quadro como raiz.
+      {
+        root: janela.frameElement ? documento : null,
+        rootMargin: `-${ALTURA}px 0px 100000px 0px`,
+        threshold: [0, 0.98],
+      },
     )
     observador.observe(texto)
     return () => observador.disconnect()

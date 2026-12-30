@@ -100,7 +100,7 @@ export function Inicio({ loja }: { loja: LojaDaPagina }) {
         {visual.apoio && <p>{visual.apoio}</p>}
         <div className="noite-botoes">
           {temOQueVer && (
-            <BotaoDaLoja aria-pressed={aceso} onClick={() => setAceso(!aceso)}>
+            <BotaoDaLoja onClick={() => setAceso(!aceso)}>
               {aceso ? 'Apagar' : 'Acender tudo'}
             </BotaoDaLoja>
           )}

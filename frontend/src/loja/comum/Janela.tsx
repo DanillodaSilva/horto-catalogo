@@ -1,5 +1,6 @@
 import { type ReactNode, useId, useLayoutEffect, useRef } from 'react'
 import { classes } from '../../componentes/estilos'
+import { marcarFechamento } from './toqueDuplo'
 
 interface PropsDaJanela {
   aberta: boolean
@@ -63,6 +64,7 @@ function JanelaAberta({
       }}
       onClick={(evento) => {
         if (comecouFora.current && evento.target === evento.currentTarget) {
+          marcarFechamento()
           evento.currentTarget.close()
         }
       }}
@@ -77,7 +79,10 @@ function JanelaAberta({
           type="button"
           className="fechar"
           aria-label="Fechar"
-          onClick={() => dialogo.current?.close()}
+          onClick={() => {
+            marcarFechamento()
+            dialogo.current?.close()
+          }}
         >
           <span aria-hidden="true">×</span>
         </button>

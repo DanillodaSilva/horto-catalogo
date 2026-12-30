@@ -13,6 +13,7 @@ import { JanelaDoProduto } from './comum/JanelaDoProduto'
 import { MolduraDaLoja } from './comum/MolduraDaLoja'
 import { PaginaInexistente, PaginaPrivacidade } from './comum/paginas'
 import { SemInternet } from './comum/SemInternet'
+import { acabouDeFechar, marcarFechamento } from './comum/toqueDuplo'
 import { type AcoesDaLoja, ContextoDaLoja, type ValorDaLoja } from './comum/useLoja'
 import { acertarFavoritas } from './favoritas/favoritas'
 import { Favoritas } from './favoritas/JanelaDasFavoritas'
@@ -104,7 +105,9 @@ function useAcoes(loja: LojaPublica, estilo: DefinicaoDoEstilo, abrirFavoritas: 
       })
     }
     return {
-      abrirProduto: (id) => void agora.current.navegar(`/p/${id}`, DENTRO),
+      abrirProduto(id) {
+        if (!acabouDeFechar()) void agora.current.navegar(`/p/${id}`, DENTRO)
+      },
       abrirSacola: () => void agora.current.navegar('/lista', DENTRO),
       abrirFavoritas,
       chuva: (x, y, quantidade) => chuvaRef.current?.(x, y, quantidade),
@@ -145,7 +148,7 @@ export function Site({
   estilo: DefinicaoDoEstilo
   semConexao: boolean
 }) {
-  const { pathname, state } = useLocation()
+  const { pathname, state, key } = useLocation()
   const navegar = useNavigate()
   const movimento = useMovimento()
   const pedido = usePedidoFeito()
@@ -155,6 +158,7 @@ export function Site({
   const [comAbertura] = useState(rota.tela === 'inicio')
   const [favoritasAbertas, setFavoritasAbertas] = useState(false)
   const [abrirFavoritas] = useState(() => () => setFavoritasAbertas(true))
+  const fechando = useRef(false)
   const { acoes, chuvaRef } = useAcoes(publica, estilo, abrirFavoritas)
 
   const loja = useMemo(() => paraPagina(publica), [publica])
@@ -193,7 +197,15 @@ export function Site({
     void navegar('/', { replace: true })
   }, [sumiu, navegar])
 
+  useLayoutEffect(() => {
+    fechando.current = false
+  }, [key])
+
+  /** Uma vez por endereço: voltar duas tiraria a pessoa da loja. */
   function fecharJanela() {
+    if (fechando.current) return
+    fechando.current = true
+    marcarFechamento()
     if ((state as { dentro?: boolean } | null)?.dentro) void navegar(-1)
     else void navegar('/', { replace: true })
   }

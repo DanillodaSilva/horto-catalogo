@@ -9,8 +9,8 @@ import { ErroTela } from '../componentes/Vazio'
 import NaoEncontrada from '../sistema/NaoEncontrada'
 import Pausada from '../sistema/Pausada'
 import { TelaCentral } from '../sistema/TelaCentral'
-import { carregarLetra } from '../tema/letras'
 import { limparTema } from '../tema/neutro'
+import { aplicarTema } from '../tema/tema'
 import { carregarEstilo, useEstilo } from './comum/useEstilo'
 import { Site } from './Site'
 
@@ -46,7 +46,8 @@ async function buscar() {
   const loja = await buscarLoja()
   // Sem esperar o React: estilo e letra descem enquanto a página ainda se monta.
   void carregarEstilo(loja.visual.modelo)
-  void carregarLetra(loja.visual.letra)
+  // Antes de montar: aplicada depois, a letra faria a página inteira ser calculada duas vezes.
+  aplicarTema(document.documentElement, loja.visual)
   return loja
 }
 

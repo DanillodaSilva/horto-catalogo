@@ -31,7 +31,7 @@ export function Rodape() {
         Privacidade
       </LinkDaLoja>
       {!aparelhoPedeCalma() && (
-        <button type="button" aria-pressed={parado} onClick={() => pararAnimacoes(!parado)}>
+        <button type="button" onClick={() => pararAnimacoes(!parado)}>
           {parado ? 'Ligar animações' : 'Parar animações'}
         </button>
       )}

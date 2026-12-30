@@ -16,6 +16,13 @@
   :root:has(.loja dialog[open]) {
     overflow: hidden;
     scrollbar-gutter: stable;
+    /* A calha da barra de rolagem fica fora do dialog: igual ao ::backdrop, para não sobrar faixa. */
+    background: color-mix(in srgb, var(--fundo) 40%, rgb(20 12 16));
+  }
+
+  /* A cena cobre a página toda: sem calha, ninguém vê a página se ajeitar por baixo. */
+  :root:has(.loja .cena[open]) {
+    scrollbar-gutter: auto;
   }
 
   .loja {

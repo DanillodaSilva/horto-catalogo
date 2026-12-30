@@ -18,6 +18,8 @@ export function JanelaDoProduto({
   const { porNaSacola } = useLoja()
   const [quantidade, setQuantidade] = useState(1)
   const foto = useRef<HTMLDivElement>(null)
+  /** A janela leva um instante para fechar: o segundo toque não põe de novo. */
+  const posto = useRef(false)
   const { id, nome, descricao, tamanho, cuidados, precoCentavos, fotoId, emFalta } = produto
   return (
     <Janela aberta titulo={nome} semCabecalho className="produto" aoFechar={aoFechar}>
@@ -54,6 +56,8 @@ export function JanelaDoProduto({
               <BotaoDaLoja
                 disabled={emFalta}
                 onClick={() => {
+                  if (posto.current) return
+                  posto.current = true
                   porNaSacola(produto, quantidade, foto.current)
                   aoFechar()
                 }}
