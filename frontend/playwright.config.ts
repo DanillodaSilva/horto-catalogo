@@ -15,6 +15,7 @@ export default defineConfig({
     timezoneId: 'America/Sao_Paulo',
     // O trace guarda tudo que foi digitado, senhas inclusive.
     trace: 'off',
+    actionTimeout: 15_000,
   },
   projects: [
     {

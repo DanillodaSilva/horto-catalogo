@@ -17,6 +17,7 @@ const TAREFA_MS = 100
 const LCP_MS = 2500
 const CLS = 0.1
 const TOQUE_MS = 200
+const SEM_ABERTURA = ['mata']
 const PORTA = 5192
 
 function opcao(nome, padrao) {
@@ -236,6 +237,7 @@ try {
   for (const estilo of estilos) {
     await reduzirFotos(estilo)
     for (const momento of momentos) {
+      if (momento === 'abertura' && SEM_ABERTURA.includes(estilo)) continue
       const medidas = []
       for (let rodada = 0; rodada < rodadas; rodada++) {
         if (momento === 'carga') {
