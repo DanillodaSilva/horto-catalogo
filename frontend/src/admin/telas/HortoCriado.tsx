@@ -35,12 +35,12 @@ function Conteudo({ horto, senha }: { horto: HortoDetalhe; senha: string | undef
   }
 
   return (
-    <div className="mx-auto grid max-w-estreita gap-[18px]">
+    <div className="grid max-w-estreita gap-[18px]">
       <h1 className="wrap-anywhere">{horto.nome} está criado</h1>
       <p>
         Entregue estes dados ao dono do horto. Com eles, ele entra no painel e cadastra os produtos.
       </p>
-      <div className="grid justify-items-start gap-3.5 rounded-loja bg-faixa p-[18px]">
+      <div className="grid justify-items-start gap-3.5 rounded-[22px] bg-faixa p-[18px] text-texto-faixa">
         <Item rotulo="Link da loja" valor={semHttps(horto.endereco)} />
         <Botao
           variante="contorno"
@@ -73,10 +73,10 @@ function Conteudo({ horto, senha }: { horto: HortoDetalhe; senha: string | undef
           </Link>
         )}
         <Link to={`/hortos/${horto.id}/visual`} className={estiloDoBotao('contorno')}>
-          Ajustar o visual
+          Mudar visual
         </Link>
         <Link to="/" className={estiloDoBotao('texto')}>
-          Meus hortos
+          Hortos
         </Link>
       </div>
       <SairSemSalvar

@@ -1,0 +1,503 @@
+/* Administração (docs/design.md, 6). A base é gestao/gestao.css. */
+
+@layer components {
+  .g-soma {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 44px;
+    align-items: baseline;
+    margin-bottom: 28px;
+    padding: 26px 32px;
+    border-radius: 28px;
+    background: var(--sol);
+    font-weight: 700;
+  }
+
+  .g-soma > div {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  .g-soma dd {
+    font: 400 clamp(38px, 4.6vw, 62px)/1 var(--letra-titulo), Georgia, serif;
+  }
+
+  .g-hortos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr));
+    gap: 26px;
+  }
+
+  .g-horto {
+    border-radius: 28px;
+    overflow: hidden;
+    background: var(--papel);
+  }
+
+  .g-horto > div:first-child {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .g-horto .v-vitrine {
+    transition: transform 1s var(--sai);
+  }
+
+  .g-pausada .v-vitrine {
+    filter: grayscale(1) brightness(0.6);
+  }
+
+  @media (hover: hover) {
+    .g-horto:hover .v-vitrine {
+      transform: scale(1.05);
+    }
+  }
+
+  /* Vitrine: medidas em cqi, para ser a mesma no cartão e na miniatura de 99 px. */
+  .v-vitrine {
+    position: relative;
+    container-type: inline-size;
+    overflow: hidden;
+    background: var(--abertura);
+    color: var(--texto-abertura);
+  }
+
+  .v-capa {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .v-flor {
+    position: absolute;
+    aspect-ratio: 1;
+  }
+
+  .v-tudo {
+    position: absolute;
+    inset: 0;
+  }
+
+  .v-marca {
+    position: absolute;
+    top: 5cqi;
+    left: 7cqi;
+    max-width: 60cqi;
+    overflow: hidden;
+    font: var(--peso-marca) 3.6cqi/1.2 var(--letra-titulo), Georgia, serif;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* No cartão, o selo "No ar" ocupa esse canto, e o nome vem logo abaixo. */
+  .g-horto .v-marca {
+    display: none;
+  }
+
+  .v-texto {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 3cqi;
+    padding: 12cqi 7cqi 5cqi;
+  }
+
+  .v-frase {
+    max-width: 48cqi;
+    overflow-wrap: anywhere;
+    font: var(--peso-marca) 8.4cqi/1.02 var(--letra-titulo), Georgia, serif;
+    text-wrap: balance;
+  }
+
+  .v-longa {
+    font-size: 6.2cqi;
+  }
+
+  .v-apoio {
+    max-width: 44cqi;
+    font-size: 3cqi;
+    line-height: 1.25;
+  }
+
+  .v-botao {
+    padding: 1.7cqi 4cqi;
+    border-radius: 99px;
+    background: var(--botao);
+    color: var(--texto-botao);
+    font-size: 2.9cqi;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .v-lado {
+    position: absolute;
+    inset: 0 0 0 46%;
+  }
+
+  .v-lado .v-capa {
+    mask-image: linear-gradient(90deg, transparent, #000 34%);
+  }
+
+  .v-escura::after {
+    position: absolute;
+    inset: 0;
+    background: var(--abertura);
+    content: "";
+    opacity: 0.45;
+  }
+
+  .v-folha {
+    position: absolute;
+    top: -4%;
+    width: 27%;
+    height: 108%;
+  }
+
+  .v-esquerda {
+    left: 0;
+  }
+
+  .v-direita {
+    right: 0;
+    transform: scaleX(-1);
+  }
+
+  .v-mata .v-texto {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .v-mata .v-frase {
+    max-width: 58cqi;
+  }
+
+  .v-mata .v-botao {
+    background: #e9f56b;
+    color: #132a1b;
+  }
+
+  .v-disco {
+    position: absolute;
+    top: 50%;
+    right: 3cqi;
+    width: 47cqi;
+    aspect-ratio: 1;
+    color: var(--botao);
+    transform: translateY(-46%);
+  }
+
+  .v-disco > div {
+    position: absolute;
+    inset: 9%;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--papel);
+  }
+
+  .v-anel {
+    position: absolute;
+    inset: 0;
+  }
+
+  .v-cores .v-frase {
+    max-width: 42cqi;
+  }
+
+  .v-pontos {
+    display: flex;
+    gap: 1.6cqi;
+  }
+
+  .v-pontos i {
+    width: 4.6cqi;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #c8102e;
+  }
+
+  .v-pontos i:nth-child(2) {
+    background: #2f3fb4;
+  }
+
+  .v-pontos i:nth-child(3) {
+    background: #f4efe2;
+  }
+
+  .v-pontos i:nth-child(4) {
+    background: #f7a1b8;
+  }
+
+  .v-traco .v-tudo::after {
+    position: absolute;
+    inset: 0 0 45%;
+    background: linear-gradient(var(--abertura) 30%, transparent);
+    content: "";
+  }
+
+  .v-hastes {
+    width: 100%;
+    height: 100%;
+  }
+
+  .v-traco .v-texto {
+    align-content: space-between;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .v-traco .v-frase {
+    max-width: 84cqi;
+    font-size: 7.4cqi;
+  }
+
+  .v-traco .v-longa {
+    font-size: 5.8cqi;
+  }
+
+  .v-traco .v-botao {
+    justify-self: end;
+    box-shadow: 0 0 0 1.4cqi var(--papel);
+  }
+
+  .v-mural {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template: 1fr 1fr / 2fr 1fr 1fr;
+    gap: 0.5cqi;
+  }
+
+  .v-mural > div {
+    position: relative;
+    overflow: hidden;
+    background: var(--papel);
+  }
+
+  .v-mural > div:nth-child(4) {
+    grid-column: 1;
+  }
+
+  .v-mural > div:nth-child(5) {
+    grid-column: 2 / -1;
+  }
+
+  .v-mural .v-flor {
+    top: 50%;
+    left: 50%;
+    height: 116%;
+    transform: translate(-50%, -50%);
+  }
+
+  .v-apagada .v-flor {
+    opacity: 0.16;
+  }
+
+  .v-noite .v-texto {
+    align-content: end;
+    gap: 2cqi;
+  }
+
+  .v-noite .v-frase {
+    color: #ffe3ee;
+    text-shadow:
+      0 0 1.2cqi var(--botao),
+      0 0 3cqi var(--botao);
+  }
+
+  .v-noite .v-botao {
+    background: #d6ff5a;
+    color: #14210a;
+  }
+
+  .v-roda .v-frase {
+    max-width: 44cqi;
+  }
+
+  .v-giro {
+    position: absolute;
+    top: 50%;
+    right: 2cqi;
+    width: 50cqi;
+    aspect-ratio: 1;
+    transform: translateY(-46%);
+  }
+
+  .v-giro > div {
+    position: absolute;
+    inset: 27%;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+
+  .v-giro > b {
+    position: absolute;
+    inset: 38%;
+    border-radius: 50%;
+    background: #ffd400;
+  }
+
+  /* Escolha do estilo e das cores. */
+  .g-estilos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .g-estilos label {
+    position: relative;
+    border: 4px solid transparent;
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--fundo);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+    cursor: pointer;
+  }
+
+  .g-estilos label:has(:checked),
+  .g-letras label:has(:checked) {
+    border-color: var(--preco);
+  }
+
+  .g-estilos label:has(:focus-visible),
+  .g-letras label:has(:focus-visible) {
+    outline: 3px solid var(--preco);
+    outline-offset: 2px;
+  }
+
+  .g-estilos input,
+  .g-letras input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+
+  .g-estilos label > span {
+    display: block;
+    padding: 9px 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .g-letras {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 145px), 1fr));
+    gap: 8px;
+  }
+
+  .g-letras label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 52px;
+    padding: 4px 10px;
+    border: 2px solid var(--linha);
+    border-radius: 14px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 21px;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .g-combinacoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 4px;
+  }
+
+  .g-combinacoes button {
+    width: 58px;
+    height: 58px;
+    border: 5px solid var(--papel);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--contorno);
+    transition: transform 0.3s var(--sai);
+  }
+
+  .g-combinacoes [aria-pressed="true"] {
+    box-shadow: 0 0 0 4px var(--preco);
+    transform: scale(1.08);
+  }
+
+  .g-combinacoes button:focus-visible {
+    outline-offset: 6px;
+  }
+
+  @media (max-width: 600px) {
+    .g-estilos label {
+      font-size: 14px;
+    }
+
+    .g-estilos label > span {
+      padding: 7px 6px;
+    }
+  }
+}
+
+/* Editor de visual: prévia ao lado e, até 1099, presa no alto. */
+@layer components {
+  .g-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 460px;
+    gap: 28px;
+    align-items: start;
+    margin-top: 22px;
+  }
+
+  .g-previa {
+    position: sticky;
+    top: 24px;
+  }
+
+  .g-tela {
+    max-height: calc(100dvh - 150px);
+    border: 8px solid #111;
+    border-radius: 18px;
+    overflow: hidden auto;
+    background: var(--papel);
+    scrollbar-width: none;
+  }
+
+  .g-tela-celular {
+    max-width: 390px;
+    margin-inline: auto;
+    border-radius: 40px;
+  }
+
+  @media (max-width: 1099.98px) {
+    /* Fora do grid: nele, a prévia só grudaria dentro da própria linha. */
+    .g-editor {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .g-previa {
+      top: 0;
+      z-index: 3;
+      order: -1;
+      padding: 10px 0;
+      background: var(--fundo);
+    }
+
+    .g-tela {
+      max-height: calc(38dvh - 66px);
+      border-width: 5px;
+    }
+
+    .g-tela-celular {
+      border-radius: 24px;
+    }
+
+    .g-editor :is(input, select, textarea, button, summary) {
+      scroll-margin-top: calc(38dvh + 24px);
+    }
+  }
+}

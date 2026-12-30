@@ -2,81 +2,83 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { useWatch } from 'react-hook-form'
 import { enviarFotoDoHorto, salvarVisual } from '../../api/admin'
-import type { Cores, HortoDetalhe, Letra } from '../../api/tipos'
+import type { Cores, HortoDetalhe, Modelo } from '../../api/tipos'
 import { avisar } from '../../componentes/avisar'
 import { Botao } from '../../componentes/Botao'
-import { Area, Campo, Selecao } from '../../componentes/Campo'
+import { Area, Campo } from '../../componentes/Campo'
 import { BotaoDeFoto } from '../../componentes/EscolhaDeFoto'
 import { caixa } from '../../componentes/estilos'
+import { Confirmacao } from '../../componentes/Confirmacao'
 import { SairSemSalvar } from '../../componentes/SairSemSalvar'
 import { Voltar } from '../../componentes/Voltar'
-import { NOMES_DAS_CORES } from '../../tema/estilos'
+import { ESTILOS, NOMES_DAS_CORES } from '../../tema/estilos'
 import { avaliarLeitura } from '../../tema/contraste'
-import { LETRAS } from '../../tema/letras'
 import { juntar } from '../../util/texto'
 import { ComHorto } from '../ComHorto'
 import { consultaDoHorto, mudarHorto, useIdDaRota } from '../consultas'
 import { DominioProprio } from '../DominioProprio'
-import { EscolhaDeCores, EscolhaDeModelo } from '../Escolhas'
+import { EscolhaDeCores, EscolhaDeEstilo, EscolhaDeLetra } from '../Escolhas'
 import { FalhaAoSalvar } from '../../gestao/FalhaAoSalvar'
-import { esquemaDoVisual, valoresDoVisual } from '../horto'
+import { corpoDasCores, esquemaDoVisual, valoresDoVisual } from '../horto'
 import { Previa } from '../Previa'
 import { useFormulario } from '../../gestao/useFormulario'
 import { useTituloDoAdmin } from '../useTituloDoAdmin'
 
-const OPCOES_DE_LETRA = Object.entries(LETRAS).map(([valor, { nome }]) => ({
-  valor: valor as Letra,
-  rotulo: nome,
-}))
+/** O que fica difícil de ler por causa de cada cor. As outras não levam texto. */
+const TEXTO_DE_CADA_COR: Partial<Record<keyof Cores, string>> = {
+  faixa: 'o texto das faixas',
+  botao: 'o texto dos botões',
+  preco: 'os links nos cartões',
+  texto: 'os textos da página',
+  abertura: 'o texto da abertura',
+}
 
 function Leitura({ cores }: { cores: Cores }) {
   const ruins = avaliarLeitura(cores)
-  const nomes = NOMES_DAS_CORES.filter(({ cor }) => ruins[cor]).map(({ nome }) => nome)
+  const lista = NOMES_DAS_CORES.filter(({ cor }) => ruins[cor])
+  const textos = lista.map(({ cor }) => TEXTO_DE_CADA_COR[cor] ?? '').filter(Boolean)
+  const plural = textos.length > 1 || textos[0]?.startsWith('os ')
   return (
-    <div aria-live="polite" className="mt-2.5">
-      {nomes.length === 0 ? (
+    <div aria-live="polite">
+      {lista.length === 0 ? (
         <p className="text-apoio text-suave">Leitura boa em textos, botões e títulos.</p>
       ) : (
-        <p className="text-mini text-erro">
-          <b>Não dá para salvar assim:</b> {juntar(nomes)}{' '}
-          {nomes.length === 1 ? 'fica difícil' : 'ficam difíceis'} de ler. Mude{' '}
-          {nomes.length === 1 ? 'essa cor' : 'essas cores'}.
+        <p className="text-apoio text-erro">
+          <b>Não dá para salvar assim:</b> {juntar(textos)}{' '}
+          {plural ? 'ficam difíceis' : 'fica difícil'} de ler. Mude{' '}
+          {juntar(lista.map(({ nome }) => `"${nome}"`))}.
         </p>
       )}
     </div>
   )
 }
 
-function AjusteDasCores({
-  cores,
-  erro,
-  aoMudar,
-}: {
-  cores: Cores
-  erro: string | undefined
-  aoMudar: (cores: Cores) => void
-}) {
+function CoresSoltas({ cores, aoMudar }: { cores: Cores; aoMudar: (cores: Cores) => void }) {
   return (
-    <fieldset>
-      <legend className="mb-[7px] font-bold">Ajuste fino das cores</legend>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2">
+    <details>
+      <summary className="flex min-h-11 items-center gap-2 font-bold text-preco underline underline-offset-4">
+        Cores soltas
+      </summary>
+      <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,170px),1fr))] gap-2.5">
         {NOMES_DAS_CORES.map(({ cor, nome }) => (
-          <label key={cor} className="flex cursor-pointer items-center gap-2.5 text-apoio leading-tight">
+          <label key={cor} className="flex cursor-pointer items-center gap-2.5 leading-tight">
             <input
               type="color"
               value={cores[cor]}
               onChange={(evento) => aoMudar({ ...cores, [cor]: evento.target.value })}
-              className="h-11 w-[50px] flex-none rounded-miniatura border border-linha bg-papel p-0.5"
+              className="h-11 w-[50px] flex-none rounded-miniatura border border-contorno bg-papel p-0.5"
             />
             {nome}
           </label>
         ))}
       </div>
-      {erro && <p className="mt-[7px] text-mini text-erro">{erro}</p>}
-      <Leitura cores={cores} />
-    </fieldset>
+    </details>
   )
 }
+
+/** Nestes, a primeira tela mostra os produtos; a capa só entra quando eles não têm foto. */
+const SEM_CAPA_NO_ALTO: readonly Modelo[] = ['CORES', 'RODA']
+const COM_FORMAS_PROPRIAS: readonly Modelo[] = ['CORES', 'TRACO', 'RODA']
 
 function Editor({ horto }: { horto: HortoDetalhe }) {
   const cliente = useQueryClient()
@@ -99,7 +101,15 @@ function Editor({ horto }: { horto: HortoDetalhe }) {
     },
     enviar: async (visual, versao) => {
       const salvo = await salvarVisual(horto.id, {
-        ...visual,
+        modelo: visual.modelo,
+        cores: corpoDasCores(visual.cores),
+        letra: visual.letra,
+        cantos: visual.cantos,
+        capaId: visual.capaId,
+        logoId: visual.logoId,
+        frase: visual.frase,
+        apoio: visual.apoio,
+        sobre: visual.sobre,
         versao: versao ?? horto.visual.versao,
       })
       recomecar(valoresDoVisual(salvo), salvo.versao)
@@ -110,9 +120,30 @@ function Editor({ horto }: { horto: HortoDetalhe }) {
   const { ref, campo, erroDe, falha, mudou, ocupado, aoEnviar, recomecar } = formulario
   const { control, setValue, clearErrors } = formulario
   const visual = useWatch({ control }) as ReturnType<typeof valoresDoVisual>
-  const { modelo, cores, cantos, capaId, logoId } = visual
+  const { modelo, cores, letra, cantos, capaId, logoId } = visual
+  // Trocou o estilo: falta dizer se as cores e a letra vão junto.
+  const [perguntando, setPerguntando] = useState(false)
   const ruim = Object.keys(avaliarLeitura(cores)).length > 0
+  const erroDasCores = erroDe('cores')
   const erroDaFoto = erroDe('capaId') ?? erroDe('logoId')
+
+  function mudarCores(novas: Cores) {
+    setValue('cores', novas, { shouldDirty: true })
+    clearErrors('cores')
+  }
+
+  function mudarEstilo(novo: Modelo) {
+    setValue('modelo', novo, { shouldDirty: true })
+    setPerguntando(true)
+  }
+
+  function usarAsDoEstilo() {
+    const doEstilo = ESTILOS[modelo]
+    mudarCores(doEstilo.cores)
+    setValue('letra', doEstilo.letra, { shouldDirty: true })
+    setValue('cantos', doEstilo.cantos, { shouldDirty: true })
+    setPerguntando(false)
+  }
 
   function mudarFoto(nome: 'capaId' | 'logoId', foto: string | null) {
     setValue(nome, foto, { shouldDirty: true })
@@ -125,41 +156,30 @@ function Editor({ horto }: { horto: HortoDetalhe }) {
   }
 
   return (
-    // Abaixo de 900, flex: em um grid, a prévia só grudaria dentro da própria linha.
-    <div className="mt-[18px] flex flex-col gap-4 editor:grid editor:grid-cols-[minmax(0,1fr)_390px] editor:items-start editor:gap-7">
+    <div className="g-editor">
       <div className="grid gap-[18px]">
         <form
           ref={ref}
           noValidate
-          className={`${caixa} max-editor:[&_:is(input,select,textarea,button)]:scroll-mt-[calc(90px+min(300px,38vh))]`}
+          className={`${caixa} gap-7!`}
           onSubmit={(evento) => void aoEnviar(evento)}
         >
-          <h2 className="sr-only">Visual</h2>
-          <EscolhaDeModelo
-            valor={modelo}
-            aoMudar={(novo) => setValue('modelo', novo, { shouldDirty: true })}
+          <EscolhaDeEstilo valor={modelo} aoMudar={mudarEstilo} />
+          <fieldset className="grid gap-2.5">
+            <legend className="mb-2 font-bold">Cores</legend>
+            <EscolhaDeCores valor={cores} aoMudar={mudarCores} />
+            <CoresSoltas cores={cores} aoMudar={mudarCores} />
+            {erroDasCores && <p className="text-mini font-semibold text-erro">{erroDasCores}</p>}
+            <Leitura cores={cores} />
+          </fieldset>
+          <EscolhaDeLetra
+            valor={letra}
+            aoMudar={(nova) => setValue('letra', nova, { shouldDirty: true })}
           />
-          <EscolhaDeCores
-            titulo="Combinação de cores"
-            valor={cores}
-            aoMudar={(novas) => {
-              setValue('cores', novas, { shouldDirty: true })
-              clearErrors('cores')
-            }}
-          />
-          <AjusteDasCores
-            cores={cores}
-            erro={erroDe('cores')}
-            aoMudar={(novas) => {
-              setValue('cores', novas, { shouldDirty: true })
-              clearErrors('cores')
-            }}
-          />
-          <Selecao rotulo="Letra dos títulos" opcoes={OPCOES_DE_LETRA} {...campo('letra')} />
           <div>
             <div className="flex items-baseline justify-between gap-3">
               <label htmlFor={`${id}-cantos`} className="font-bold">
-                Cantos arredondados
+                Cantos
               </label>
               <output htmlFor={`${id}-cantos`} className="text-apoio text-suave">
                 {cantos} px
@@ -172,34 +192,61 @@ function Editor({ horto }: { horto: HortoDetalhe }) {
               max={26}
               value={cantos}
               aria-valuetext={`${cantos} px`}
+              aria-describedby={COM_FORMAS_PROPRIAS.includes(modelo) ? `${id}-formas` : undefined}
               onChange={(evento) =>
                 setValue('cantos', Number(evento.target.value), { shouldDirty: true })
               }
               className="h-11 w-full accent-preco"
             />
+            {COM_FORMAS_PROPRIAS.includes(modelo) && (
+              <p id={`${id}-formas`} className="text-apoio text-suave">
+                Este estilo tem formas próprias que não mudam.
+              </p>
+            )}
           </div>
-          <Campo rotulo="Frase de abertura" maxLength={60} autoComplete="off" {...campo('frase')} />
-          <Campo rotulo="Texto de apoio" maxLength={120} autoComplete="off" {...campo('apoio')} />
-          <Area rotulo="Sobre nós" rows={3} maxLength={300} {...campo('sobre')} />
-          <div className="flex flex-wrap gap-3">
-            <BotaoDeFoto
-              nome="capa"
-              fotoId={capaId}
-              enviar={(foto) => enviarFotoDoHorto(horto.id, foto, 'CAPA')}
-              aoMudar={(foto) => mudarFoto('capaId', foto)}
-              aoTirar={() => mudarFoto('capaId', null)}
-              aoOcupar={setEnviandoCapa}
+          <fieldset className="grid gap-[18px]">
+            <legend className="sr-only">Textos</legend>
+            <Campo
+              rotulo="Frase da abertura"
+              maxLength={60}
+              autoComplete="off"
+              apoio={
+                modelo === 'NOITE'
+                  ? 'Neste estilo, o letreiro mostra o nome da loja, e a frase aparece mais abaixo.'
+                  : undefined
+              }
+              {...campo('frase')}
             />
-            <BotaoDeFoto
-              nome="logo"
-              fotoId={logoId}
-              enviar={(foto) => enviarFotoDoHorto(horto.id, foto, 'LOGO')}
-              aoMudar={(foto) => mudarFoto('logoId', foto)}
-              aoTirar={() => mudarFoto('logoId', null)}
-              aoOcupar={setEnviandoLogo}
-            />
-          </div>
-          {erroDaFoto && <p className="text-mini text-erro">{erroDaFoto}</p>}
+            <Campo rotulo="Apoio" maxLength={120} autoComplete="off" {...campo('apoio')} />
+            <Area rotulo="Sobre a loja" rows={3} maxLength={300} {...campo('sobre')} />
+          </fieldset>
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 font-bold">Imagens</legend>
+            <div className="flex flex-wrap gap-3">
+              <BotaoDeFoto
+                nome="capa"
+                fotoId={capaId}
+                enviar={(foto) => enviarFotoDoHorto(horto.id, foto, 'CAPA')}
+                aoMudar={(foto) => mudarFoto('capaId', foto)}
+                aoTirar={() => mudarFoto('capaId', null)}
+                aoOcupar={setEnviandoCapa}
+              />
+              <BotaoDeFoto
+                nome="logo"
+                fotoId={logoId}
+                enviar={(foto) => enviarFotoDoHorto(horto.id, foto, 'LOGO')}
+                aoMudar={(foto) => mudarFoto('logoId', foto)}
+                aoTirar={() => mudarFoto('logoId', null)}
+                aoOcupar={setEnviandoLogo}
+              />
+            </div>
+            {SEM_CAPA_NO_ALTO.includes(modelo) && (
+              <p className="text-apoio text-suave">
+                Capa: aparece quando faltam produtos com foto.
+              </p>
+            )}
+            {erroDaFoto && <p className="text-mini font-semibold text-erro">{erroDaFoto}</p>}
+          </fieldset>
           <FalhaAoSalvar falha={falha} mudou={mudou} atualizar={atualizar} />
           <div className="flex flex-wrap gap-3">
             <Botao
@@ -228,6 +275,15 @@ function Editor({ horto }: { horto: HortoDetalhe }) {
         horto={horto}
         visual={{ ...visual, apoio: visual.apoio.trim() || null, sobre: visual.sobre.trim() || null }}
       />
+      <Confirmacao
+        aberta={perguntando}
+        titulo="Usar as cores e a letra deste estilo?"
+        texto="As suas cores, a letra e os cantos de agora saem do formulário. Nada muda na loja antes de salvar."
+        acao="Usar as do estilo"
+        voltar="Manter as minhas"
+        aoConfirmar={usarAsDoEstilo}
+        aoVoltar={() => setPerguntando(false)}
+      />
       <SairSemSalvar mudou={mudou || enviandoFoto} />
     </div>
   )
@@ -240,8 +296,8 @@ export function VisualDoHorto() {
     <ComHorto id={id}>
       {(horto) => (
         <>
-          <Voltar para="/">Meus hortos</Voltar>
-          <h1 className="wrap-anywhere">Visual do {horto.nome}</h1>
+          <Voltar para="/">Hortos</Voltar>
+          <h1 className="wrap-anywhere">Visual de {horto.nome}</h1>
           <Editor key={horto.id} horto={horto} />
         </>
       )}
