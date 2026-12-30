@@ -36,6 +36,7 @@ const TIPOS = {
   '.css': 'text/css; charset=utf-8',
   '.woff2': 'font/woff2',
   '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
 }
 
 const { hortos } = JSON.parse(readFileSync(new URL('hortos.json', DEMO), 'utf8'))
