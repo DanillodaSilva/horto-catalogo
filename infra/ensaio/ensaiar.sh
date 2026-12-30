@@ -283,7 +283,8 @@ foto="$(chamar "$painel" POST /api/painel/midia -F "arquivo=@$raiz/backend/src/m
 confere "foto enviada pelo proxy, com sistema só leitura" test "${#foto}" -eq 22
 criar_produto() { # <nome> <foto>
   chamar "$painel" POST /api/painel/produtos "${json[@]}" "$(jq -n --arg n "$1" --arg f "$2" '{nome: $n, categoria: "VASOS",
-    precoCentavos: 3990, descricao: null, tamanho: null, cuidados: null, fotoId: $f, versao: null}')"
+    precoCentavos: 3990, descricao: null, tamanho: null, cuidados: null, fotoId: $f,
+    ocasioes: [], luz: [], cor: null, versao: null}')"
 }
 criar_produto "Rosas do ensaio" "$foto" > "$pasta/saida"
 confere "produto criado" tem .id
