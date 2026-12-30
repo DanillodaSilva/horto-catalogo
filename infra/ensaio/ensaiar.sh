@@ -379,7 +379,7 @@ copia="$(find "$externo" -mindepth 1 -maxdepth 1 -name '*-diario' -printf '%f\n'
 confere "a cópia não tem conteúdo aberto" test -z "$(find "$externo/$copia" -name '*.gz')"
 confere "o banco está criptografado" igual "$(head -c 18 "$externo/$copia/banco.sql.gz.age")" age-encryption.org
 confere "as contagens são as do banco" grep -qx 'produto|1' "$externo/$copia/contagens.txt"
-confere "a cópia tem as fotos" test "$(age -d -i "$pasta/chave.txt" "$externo/$copia/fotos.tar.gz.age" | tar -tz | grep -c "$foto-")" -eq 2
+confere "a cópia tem as fotos" test "$(age -d -i "$pasta/chave.txt" "$externo/$copia/fotos.tar.gz.age" | tar -tz | grep -c "$foto-")" -eq 3
 confere "na VPS ficam no máximo 3 cópias" test "$(find "$horto/backups" -mindepth 1 -maxdepth 1 | wc -l)" -le 3
 touch -d '3 days ago' "$horto/estado/backup-ok"
 docker stop "$nome-guarda" > /dev/null

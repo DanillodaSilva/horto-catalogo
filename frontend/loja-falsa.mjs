@@ -195,7 +195,7 @@ export function abrirServidor(porta, { fotos = new Map(), aoPedir = () => {} } =
         return corpo ? json(200, corpo) : naoAchou()
       }
 
-      const foto = /^\/midia\/([\w-]+\.jpg)\/(pequena|grande|logo)$/.exec(pathname)
+      const foto = /^\/midia\/([\w-]+\.jpg)\/(pequena|media|grande|logo)$/.exec(pathname)
       if (foto) {
         const [, nome, tamanho] = foto
         const cache = { 'Cache-Control': 'public, max-age=31536000, immutable' }

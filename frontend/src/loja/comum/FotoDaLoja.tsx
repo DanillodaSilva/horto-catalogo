@@ -15,7 +15,7 @@ export function FotoDaLoja({
   id: string | null
   /** Vazio quando o nome já está escrito ao lado. */
   alt?: string
-  /** Largura ocupada na tela, para o navegador escolher entre 480 e 1200. */
+  /** Largura ocupada na tela, para o navegador escolher entre 480, 800 e 1200. */
   sizes: string
   /** Só na primeira tela: baixa já. O resto espera chegar perto. */
   prioridade?: boolean
@@ -48,7 +48,8 @@ export function FotoDaLoja({
 }
 
 /** Foto da primeira tela. Sem ela, fica a cor de abertura com a flor apagada. */
-export function Capa({ id, sizes = '100vw', className }: { id: string | null; sizes?: string; className?: string }) {
+// 66vw no celular: numa tela muito densa, 100vw faria baixar a de 1200 sem ganho visível.
+export function Capa({ id, sizes = '(max-width: 600px) 66vw, 100vw', className }: { id: string | null; sizes?: string; className?: string }) {
   return (
     <span className={classes('capa', className)} data-capa="">
       <FotoDaLoja id={id} sizes={sizes} prioridade tamanhoDaFlor={160} />

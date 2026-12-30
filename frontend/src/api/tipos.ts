@@ -11,7 +11,7 @@ export type Letra =
 export type Periodo = '7D' | '30D' | 'TUDO'
 /** Parte do dia que a pessoa escolheu. */
 export type PeriodoDoDia = 'MANHA' | 'TARDE'
-export type TamanhoFoto = 'pequena' | 'grande' | 'logo'
+export type TamanhoFoto = 'pequena' | 'media' | 'grande' | 'logo'
 export type Ocasiao = 'AMOR' | 'MAE' | 'ANIVERSARIO' | 'DESCULPA' | 'CASA'
 export type Luz = 'SOMBRA' | 'CLARO' | 'MANHA' | 'PLENO'
 export type CorDaFlor = 'AMARELO' | 'VERMELHO' | 'AZUL' | 'BRANCO' | 'ROSA'

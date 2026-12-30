@@ -462,9 +462,11 @@ Resumo: `{ "noAr": 6, "pausados": 0, "pedidosRecebidos": 240, "pedidosNoMes": 31
 | `tamanho` | Tipos | Maior lado |
 |---|---|---|
 | `pequena` | PRODUTO, CAPA | 480, JPEG |
+| `media` | PRODUTO, CAPA | 800, JPEG |
 | `grande` | PRODUTO, CAPA | 1.200, JPEG |
 | `logo` | LOGO | 240, JPEG ou PNG |
 
+- `media` nasceu com as lojas vivas. Foto enviada antes não tem esse arquivo: responder com a `grande`, sem erro.
 - Nunca ampliar. Combinação inválida, id de outra loja ou arquivo ausente: 404.
 - Loja: `public, max-age=31536000, immutable`. Painel e admin: `private` no lugar de `public`; sem sessão, 401. Loja pausada: 503 com `no-store`.
 - Arquivo: `{MIDIA_PASTA}/{lojaId}/{id}-{tamanho}.{jpg|png}`. Gravar em temporário e mover antes de confirmar a transação; se ela falhar, apagar.

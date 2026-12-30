@@ -101,7 +101,7 @@ const navegador = await chromium.launch({
   args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE *.localhost'],
 })
 
-/** As fotos de 480 e 1200 px que o servidor de verdade faria (TratamentoDeFoto). */
+/** As fotos de 480, 800 e 1200 px que o servidor de verdade faria (TratamentoDeFoto). */
 async function reduzirFotos(estilo) {
   const pagina = await navegador.newPage()
   await pagina.goto(`http://${estilo}.localhost:${PORTA}/midia/${fotosDaLoja(estilo)[0]}/grande`)
@@ -117,7 +117,7 @@ async function reduzirFotos(estilo) {
         tela.getContext('2d').drawImage(foto, 0, 0, tela.width, tela.height)
         return tela.toDataURL('image/jpeg', 0.82).split(',')[1]
       }
-      return { pequena: reduzir(480), grande: reduzir(1200) }
+      return { pequena: reduzir(480), media: reduzir(800), grande: reduzir(1200) }
     }, `/midia/${nome}/grande`)
     for (const [tamanho, texto] of Object.entries(reduzidas)) {
       servidor.fotos.set(`${nome}/${tamanho}`, Buffer.from(texto, 'base64'))
