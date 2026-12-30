@@ -1071,7 +1071,7 @@ Referência: ...
 Dia: 12/01/2027, manhã
 Cartão: "..."
 ```
-Sem "+ entrega" na retirada. Caracteres de controle saem. Acima de 6.000 caracteres codificados, os últimos itens viram "e mais N itens"; total e endereço nunca mudam. Só se ainda passar, o cartão é cortado, com aviso em "Conferir".
+Sem "+ entrega" na retirada. Caracteres de controle saem; só o cartão mantém a quebra de linha, porque vale o que está no painel, não o texto. Acima de 6.000 caracteres codificados, os últimos itens viram "e mais N itens"; total e endereço nunca mudam. Só se ainda passar, o cartão é cortado, com aviso em "Conferir".
 
 #### C6. `favoritas` e `clube`
 ```ts
@@ -1144,7 +1144,7 @@ export function PreviaDaLoja(p: { loja: LojaDaPagina; largura: 390 | 1280; altur
 | 21 | Aviso do Sonner fica atrás de `<dialog>` aberto | A loja usa aviso próprio |
 | 22 | O jsdom do projeto não tem `showModal` | Complemento em `vitest.setup.ts` |
 
-**Privacidade**: nenhuma tabela ou log recebe IP, nome, telefone, endereço ou cartão de quem compra. Eles existem só na memória da aba e na mensagem que a própria pessoa envia. O endereço `wa.me` com o texto é montado no toque e não passa pelo servidor.
+**Privacidade**: nenhuma tabela ou log recebe IP, nome, telefone, endereço ou cartão de quem compra. Eles existem só na memória da aba e na mensagem que a própria pessoa envia. O endereço `wa.me` com o texto é montado no navegador, sem passar pelo servidor da loja; ao abrir, o texto vai para o WhatsApp e pode ficar no histórico do navegador, e a página de privacidade diz isso.
 
 ## 8. O que foi conferido
 

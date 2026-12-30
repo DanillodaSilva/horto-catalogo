@@ -36,8 +36,9 @@ export function PaginaPrivacidade() {
       </p>
       <h2>O que vai pelo WhatsApp</h2>
       <p>
-        A mensagem leva os seus dados e só sai quando você a envia, do seu WhatsApp. A partir daí, a
-        conversa é entre você e a loja.
+        Ao tocar em "Abrir o WhatsApp", o texto com os seus dados passa para o WhatsApp e pode ficar
+        no histórico deste navegador. A loja só recebe quando você envia a mensagem. A partir daí, a
+        conversa é entre você e ela.
       </p>
       <h2>Fale com a loja</h2>
       <p>

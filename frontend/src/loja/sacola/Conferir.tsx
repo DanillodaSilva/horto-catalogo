@@ -41,7 +41,10 @@ export function Conferir({
         <MessageCircle size={20} strokeWidth={1.8} aria-hidden="true" />
         {ocupado ? 'Enviando' : erro ? 'Tentar de novo' : 'Enviar no WhatsApp'}
       </BotaoDaLoja>
-      <p className="nota">O número do pedido entra ao enviar.</p>
+      <p className="nota">
+        O número do pedido entra ao enviar. Seus dados vão só nesta mensagem; a loja guarda no
+        sistema apenas o pedido.
+      </p>
       <BotaoDaLoja
         variante="contorno"
         aria-disabled={ocupado || undefined}

@@ -388,6 +388,14 @@ describe('sacola', () => {
     expect(within(sacola).getByText(/^Sua sacola está vazia/)).toBeInTheDocument()
   })
 
+  it('sacola vencida é apagada do aparelho ao abrir', async () => {
+    const lista = guardar()
+    lista.salvaEm = Date.now() - 8 * 24 * 60 * 60 * 1000
+    localStorage.setItem('lista:v1', JSON.stringify(lista))
+    await abrir('/')
+    expect(localStorage.getItem('lista:v1')).toBeNull()
+  })
+
   it('assinatura que a loja deixou de oferecer sai com aviso', async () => {
     const lista = guardar()
     lista.clube = { tamanho: 'M', ritmo: 'SEMANAL', vistoCentavos: 42840 }
@@ -403,7 +411,10 @@ describe('janelas e endereços', () => {
   it('abre o produto, põe na sacola na hora e volta para onde estava', async () => {
     const pessoa = userEvent.setup()
     await abrir('/')
-    const nome = await botao('Peônias com eucalipto')
+    await screen.findByRole('heading', { level: 1 })
+    // A primeira tela pode destacar o mesmo produto: aqui vale o da grade.
+    const grade = within(document.getElementById('flores')!)
+    const nome = grade.getByRole('button', { name: 'Peônias com eucalipto' })
     await pessoa.click(nome)
     expect(location.pathname).toBe('/p/12')
     const janela = await screen.findByRole('dialog', { name: 'Peônias com eucalipto' })

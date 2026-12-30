@@ -28,6 +28,8 @@ const CHAVE = 'lista:v1'
 apagar('aba', 'pedido:v1')
 
 const guardada = criarDeposito(lerLista(ler('local', CHAVE)))
+// Vencida ou estragada não fica esquecida no aparelho.
+if (!guardada.agora().itens.length && !guardada.agora().clube) apagar('local', CHAVE)
 aoMudarEmOutraAba(comAlvo(CHAVE), () => guardada.trocar(lerLista(ler('local', CHAVE))))
 
 function trocar(nova: ListaGuardada) {
