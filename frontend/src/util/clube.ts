@@ -30,3 +30,10 @@ export function valorDoClube(
   const { entregaCentavos } = calcularClube(escolhido.precoCentavos, desconto)
   return { entregaCentavos, entregas, mensalCentavos: entregaCentavos * entregas }
 }
+
+/** "Assinatura média, toda semana". */
+export function nomeDaAssinatura({ nome, ritmo }: { nome: string; ritmo: RitmoDoClube }) {
+  const quando = RITMOS.find(({ valor }) => valor === ritmo)?.rotulo ?? ''
+  const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice(1)
+  return `Assinatura ${minuscula(nome)}, ${minuscula(quando)}`
+}
