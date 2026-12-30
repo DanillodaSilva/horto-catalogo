@@ -2,6 +2,7 @@ import '@fontsource/caveat/latin-500.css'
 import './petala.css'
 import type { DefinicaoDoEstilo } from '../../comum/contrato'
 import { Abertura } from './Abertura'
+import { EnfeiteDoRodape } from './EnfeiteDoRodape'
 import { Pagina } from './Pagina'
 
 export default {
@@ -12,6 +13,7 @@ export default {
     forma: 'petala',
     fundo: true,
   },
+  enfeiteDoRodape: EnfeiteDoRodape,
   navegacao: [
     { rotulo: 'Ocasiões', alvo: 'ocasiao' },
     { rotulo: 'Flores', alvo: 'flores' },

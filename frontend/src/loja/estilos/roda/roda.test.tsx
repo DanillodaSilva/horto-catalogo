@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ContextoDaLoja } from '../../comum/useLoja'
 import { CLUBE, lojaDeTeste, produtoDeTeste } from '../../dadosDeTeste'
 import { paraPagina } from '../../filtro'
-import { pararAnimacoes } from '../../vivo/modoLeve'
+import { escolherMovimento } from '../../vivo/modoLeve'
 import estilo from './index'
 import { giroAte, petalaNoAlto, sortear } from './sorteio'
 
@@ -42,7 +42,7 @@ function abrir(quantos: number, foto: string | null = 'foto.jpg', previa = false
 }
 
 afterEach(() => {
-  pararAnimacoes(false)
+  escolherMovimento('ligado')
   vi.clearAllMocks()
 })
 
@@ -74,7 +74,7 @@ describe('roda', () => {
   })
 
   it.each([4, 6, 8, 12])('com %i produtos, o cartão mostra a pétala que está no alto', async (quantos) => {
-    pararAnimacoes(true)
+    escolherMovimento('parado')
     const { container } = abrir(quantos)
     const fotos = [...container.querySelectorAll('.roda-disco image')]
     expect(fotos).toHaveLength(2)

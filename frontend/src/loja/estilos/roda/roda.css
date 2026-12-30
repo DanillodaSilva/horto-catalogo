@@ -419,3 +419,97 @@
     translate: 0 -330px;
   }
 }
+
+/* ---------- rodapé: meia flor na borda ---------- */
+
+[data-estilo='roda'] {
+  .rodape {
+    --rb: var(--roda-amarelo);
+    --rl: var(--roda-no-amarelo);
+  }
+
+  .rodape-enfeite div {
+    --lado: 340px;
+
+    position: absolute;
+    top: calc(62% - var(--lado) / 2);
+    left: calc(var(--lado) / -2);
+    width: var(--lado);
+    height: var(--lado);
+  }
+
+  .rodape-enfeite svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .rodape-enfeite path {
+    stroke: var(--rf);
+    stroke-width: 10;
+  }
+
+  .rodape[data-enfeite] .rodape-enfeite div {
+    animation: roda-rodape 40s linear infinite paused;
+  }
+
+  .rodape[data-a-vista] .rodape-enfeite div {
+    animation-play-state: running;
+  }
+
+  @media (min-width: 601px) {
+    .rodape {
+      --cima: 20px;
+      --baixo: 10px;
+
+      justify-items: end;
+      text-align: right;
+    }
+
+    .rodape-nome,
+    .rodape-dados {
+      max-width: min(720px, 100% - 150px);
+    }
+
+    .rodape-dados {
+      margin-top: 2px;
+    }
+
+    .rodape-contato {
+      flex-direction: row-reverse;
+      margin-top: 12px;
+    }
+
+    .rodape-fim {
+      margin-top: 2px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .rodape-enfeite div {
+      --lado: 280px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .rodape-dados {
+      max-width: 290px;
+    }
+
+    .rodape-enfeite div {
+      --lado: 180px;
+
+      inset: auto -90px -12px auto;
+    }
+  }
+}
+
+[data-movimento='leve'] [data-estilo='roda'] .rodape .rodape-enfeite div {
+  animation: none;
+}
+
+@keyframes roda-rodape {
+  to {
+    transform: rotate(360deg);
+  }
+}

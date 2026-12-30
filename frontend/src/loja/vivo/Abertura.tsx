@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { gravar, ler } from '../comum/armazenamento'
+import { gravar, ler } from '../../util/armazenamento'
 import type { DefinicaoDoEstilo } from '../comum/contrato'
 import { useMovimento } from './modoLeve'
 
@@ -21,14 +21,18 @@ export function Abertura({
   pronta?: boolean
 }) {
   const movimento = useMovimento()
-  const [acabou, setAcabou] = useState(() => ler('aba', CHAVE) !== null)
+  const [acabou, setAcabou] = useState(() => ler('aba', CHAVE) !== null || movimento === 'parado')
   const mostrar = !acabou && movimento !== 'parado' && definicao !== null
   const leve = movimento === 'leve'
   const duracaoMs = leve ? LEVE_MS : Math.min(definicao?.duracaoMs ?? 0, MAXIMO_MS)
 
+  // Quem abriu a loja parada já a viu: ligar as animações depois não traz a abertura.
+  useEffect(() => {
+    gravar('aba', CHAVE, '1')
+  }, [])
+
   useEffect(() => {
     if (!mostrar) return
-    gravar('aba', CHAVE, '1')
     const encerrar = () => setAcabou(true)
     window.addEventListener('pointerdown', encerrar, { capture: true, passive: true })
     window.addEventListener('keydown', encerrar, { capture: true })

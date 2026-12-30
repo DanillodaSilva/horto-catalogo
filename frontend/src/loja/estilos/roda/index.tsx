@@ -1,6 +1,7 @@
 import type { DefinicaoDoEstilo } from '../../comum/contrato'
 import './roda.css'
 import { Abertura } from './Abertura'
+import { EnfeiteDoRodape } from './EnfeiteDoRodape'
 import { Pagina } from './Pagina'
 import { vooQueQuica } from './Voo'
 
@@ -13,6 +14,7 @@ export default {
     forma: 'petala',
     fundo: false,
   },
+  enfeiteDoRodape: EnfeiteDoRodape,
   navegacao: [
     { rotulo: 'Girar', alvo: 'girar' },
     { rotulo: 'Flores', alvo: 'flores' },

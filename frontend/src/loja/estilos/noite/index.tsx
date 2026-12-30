@@ -1,6 +1,7 @@
 import type { DefinicaoDoEstilo } from '../../comum/contrato'
 import './noite.css'
 import { Abertura } from './Abertura'
+import { EnfeiteDoRodape } from './EnfeiteDoRodape'
 import { Pagina } from './Pagina'
 import { vooDosVagalumes } from './Voo'
 
@@ -13,6 +14,7 @@ export default {
     forma: 'brilho',
     fundo: false,
   },
+  enfeiteDoRodape: EnfeiteDoRodape,
   navegacao: [
     { rotulo: 'Lanterna', alvo: 'lanterna' },
     { rotulo: 'Flores', alvo: 'flores' },

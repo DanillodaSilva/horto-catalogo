@@ -13,6 +13,9 @@ import { limparTema } from '../tema/neutro'
 import { aplicarTema } from '../tema/tema'
 import { carregarEstilo, useEstilo } from './comum/useEstilo'
 import { Site } from './Site'
+import { marcarMovimento } from './vivo/modoLeve'
+
+marcarMovimento()
 
 function codigoDe(erro: unknown) {
   return erro instanceof ErroApi ? erro.codigo : null

@@ -96,9 +96,14 @@ function useCortinas(lista: RefObject<HTMLUListElement | null>, quantos: number)
   useLayoutEffect(() => {
     const elemento = lista.current
     const janela = elemento?.ownerDocument.defaultView
-    if (!elemento || !janela?.IntersectionObserver || parado) return
+    if (!elemento || !janela?.IntersectionObserver) return
     const novos = [...elemento.querySelectorAll<HTMLElement>('.cartao:not([data-visto])')]
     if (!novos.length) return
+    if (parado) {
+      // Já estão na tela: ligar as animações depois não os faz entrar de novo.
+      for (const cartao of novos) cartao.dataset.visto = 'pronto'
+      return
+    }
     const observador = new janela.IntersectionObserver(
       (entradas) => {
         for (const { isIntersecting, target } of entradas) {

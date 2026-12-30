@@ -1,4 +1,4 @@
-import { apagar, gravar, ler } from '../../loja/comum/armazenamento'
+import { apagar, gravar, ler } from '../../util/armazenamento'
 
 const DESLIGADO = 'desligado'
 

@@ -7,6 +7,7 @@ type Quadro = (agora: number) => void
 let quadros: Map<number, Quadro>
 let agora: number
 let reduzido: boolean
+let aoMudarOAparelho: (() => void)[]
 
 beforeEach(() => {
   sessionStorage.clear()
@@ -21,9 +22,12 @@ beforeEach(() => {
     return ultimo
   })
   vi.stubGlobal('cancelAnimationFrame', (id: number) => quadros.delete(id))
+  aoMudarOAparelho = []
   vi.stubGlobal('matchMedia', (consulta: string) => ({
-    matches: consulta.includes('reduced-motion') && reduzido,
-    addEventListener: vi.fn(),
+    get matches() {
+      return consulta.includes('reduced-motion') && reduzido
+    },
+    addEventListener: (_: string, ouvinte: () => void) => aoMudarOAparelho.push(ouvinte),
   }))
   vi.resetModules()
 })
@@ -88,13 +92,13 @@ describe('ritmo', () => {
 
   it('"Parar animações" para o laço e religa', async () => {
     const { registrar } = await import('./ritmo')
-    const { pararAnimacoes, movimentoAgora } = await import('./modoLeve')
+    const { escolherMovimento, movimentoAgora } = await import('./modoLeve')
     registrar(() => true).acordar()
-    pararAnimacoes(true)
+    escolherMovimento('parado')
     expect(movimentoAgora()).toBe('parado')
     expect(quadros.size).toBe(0)
     expect(sessionStorage.getItem('movimento:v1')).toBe('parado')
-    pararAnimacoes(false)
+    escolherMovimento('ligado')
     expect(movimentoAgora()).toBe('cheio')
     expect(quadros.size).toBe(1)
   })
@@ -130,6 +134,107 @@ describe('modo leve', () => {
     vi.resetModules()
     reduzido = true
     expect((await import('./modoLeve')).movimentoAgora()).toBe('parado')
+  })
+})
+
+describe('ligar e parar animações', () => {
+  const raiz = document.documentElement
+  afterEach(() => {
+    delete raiz.dataset.movimento
+  })
+  async function carregar(mudancas: { aparelho?: boolean; botao?: string; fraco?: boolean }) {
+    vi.resetModules()
+    sessionStorage.clear()
+    reduzido = mudancas.aparelho ?? false
+    if (mudancas.botao) sessionStorage.setItem('movimento:v1', mudancas.botao)
+    if (mudancas.fraco) sessionStorage.setItem('leve:v1', '1')
+    const modulo = await import('./modoLeve')
+    modulo.marcarMovimento()
+    return modulo
+  }
+
+  it.each([
+    [false, undefined, false, 'cheio'],
+    [false, undefined, true, 'leve'],
+    [false, 'parado', false, 'parado'],
+    [false, 'parado', true, 'parado'],
+    [false, 'ligado', false, 'cheio'],
+    [false, 'ligado', true, 'leve'],
+    [true, undefined, false, 'parado'],
+    [true, undefined, true, 'parado'],
+    [true, 'parado', false, 'parado'],
+    [true, 'parado', true, 'parado'],
+    [true, 'ligado', false, 'cheio'],
+    [true, 'ligado', true, 'leve'],
+    [true, 'qualquer coisa', false, 'parado'],
+  ])('aparelho com calma: %s, botão: %s, leve: %s -> %s', async (aparelho, botao, fraco, esperado) => {
+    const { movimentoAgora } = await carregar({ aparelho, botao, fraco })
+    expect(movimentoAgora()).toBe(esperado)
+    expect(raiz.dataset.movimento).toBe(esperado)
+  })
+
+  it('segue o aparelho com a aba aberta, até a pessoa tocar no botão', async () => {
+    const { escolherMovimento, movimentoAgora } = await carregar({})
+    const mudar = (novo: boolean) => {
+      reduzido = novo
+      aoMudarOAparelho.forEach((ouvinte) => ouvinte())
+    }
+    mudar(true)
+    expect(movimentoAgora()).toBe('parado')
+    expect(raiz.dataset.movimento).toBe('parado')
+    expect(sessionStorage.getItem('movimento:v1')).toBeNull()
+    mudar(false)
+    expect(movimentoAgora()).toBe('cheio')
+    mudar(true)
+    escolherMovimento('ligado')
+    expect(raiz.dataset.movimento).toBe('cheio')
+    expect(sessionStorage.getItem('movimento:v1')).toBe('ligado')
+    mudar(false)
+    mudar(true)
+    expect(movimentoAgora()).toBe('cheio')
+  })
+
+  it('fora do site, não marca a página: o painel e a administração seguem o aparelho', async () => {
+    vi.resetModules()
+    const { escolherMovimento } = await import('./modoLeve')
+    escolherMovimento('parado')
+    expect(raiz.dataset.movimento).toBeUndefined()
+  })
+
+  it('ligar não repete o que já entrou, só o enfeite do rodapé', async () => {
+    const { escolherMovimento } = await carregar({ aparelho: true })
+    document.body.innerHTML = '<p class="cartao"></p><footer class="rodape"><i></i></footer><b></b>'
+    class Efeito {
+      constructor(
+        public target: Element | null,
+        private fim: number,
+      ) {}
+      getComputedTiming = () => ({ endTime: this.fim })
+    }
+    vi.stubGlobal('KeyframeEffect', Efeito)
+    const nova = (seletor: string, fim: number) => ({
+      effect: new Efeito(document.querySelector(seletor), fim),
+      finish: vi.fn(),
+      cancel: vi.fn(),
+    })
+    const [cartao, enfeite, eterna] = [nova('.cartao', 900), nova('i', 700), nova('b', Infinity)]
+    Object.assign(document, { getAnimations: () => [cartao, enfeite, eterna] })
+    escolherMovimento('ligado')
+    expect(cartao.finish).toHaveBeenCalledOnce()
+    expect(enfeite.finish).not.toHaveBeenCalled()
+    expect(eterna.finish).not.toHaveBeenCalled()
+    escolherMovimento('parado')
+    expect(eterna.cancel).toHaveBeenCalledOnce()
+    Reflect.deleteProperty(document, 'getAnimations')
+  })
+
+  it('a loja aberta parada não mostra a abertura ao ligar', async () => {
+    const { escolherMovimento } = await carregar({ aparelho: true })
+    const { Abertura } = await import('./Abertura')
+    render(<Abertura nome="Flor" definicao={{ Desenho: () => <b>desenho</b>, duracaoMs: 1000 }} />)
+    act(() => escolherMovimento('ligado'))
+    expect(document.querySelector('.abertura')).toBeNull()
+    expect(sessionStorage.getItem('abertura:v1')).toBe('1')
   })
 })
 
@@ -191,7 +296,7 @@ describe('voo até a sacola', () => {
     leve.vooAteSacola(pecas())
     expect(document.querySelector('.camada-do-voo')).toBeNull()
     expect(animacoes).toHaveLength(1)
-    ;(await import('./modoLeve')).pararAnimacoes(true)
+    ;(await import('./modoLeve')).escolherMovimento('parado')
     leve.vooAteSacola(pecas())
     expect(animacoes).toHaveLength(1)
   })
@@ -286,7 +391,7 @@ describe('abertura', () => {
     expect(container.querySelector('.abertura')).toBeNull()
     unmount()
     sessionStorage.clear()
-    ;(await import('./modoLeve')).pararAnimacoes(true)
+    ;(await import('./modoLeve')).escolherMovimento('parado')
     const parada = render(<Abertura nome="Loja" definicao={definicao} />)
     expect(parada.container).toBeEmptyDOMElement()
   })

@@ -6,7 +6,7 @@ import type {
   ProdutoPublico,
 } from '../../api/tipos'
 import { valorDoClube } from '../clube/calculo'
-import { apagar, comAlvo, gravar, ler } from '../comum/armazenamento'
+import { apagar, comAlvo, gravar, ler } from '../../util/armazenamento'
 import { aoMudarEmOutraAba, criarDeposito } from '../comum/deposito'
 import { useLoja } from '../comum/useLoja'
 import {

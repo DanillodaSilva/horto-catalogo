@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ContextoDaLoja } from '../../comum/useLoja'
 import { CLUBE, lojaDeTeste, produtoDeTeste } from '../../dadosDeTeste'
 import { paraPagina } from '../../filtro'
-import { pararAnimacoes } from '../../vivo/modoLeve'
+import { escolherMovimento } from '../../vivo/modoLeve'
 import estilo from './index'
 import { inclinacao, ondeEsta } from './balanco'
 
@@ -42,7 +42,7 @@ function abrir(quantos: number, foto: string | null = 'foto.jpg', previa = false
 }
 
 afterEach(() => {
-  pararAnimacoes(false)
+  escolherMovimento('ligado')
   vi.clearAllMocks()
 })
 

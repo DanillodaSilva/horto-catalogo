@@ -179,16 +179,9 @@ export function Site({
     acertarFavoritas(publica.produtos)
   }, [publica])
   useLayoutEffect(() => {
-    document.documentElement.dataset.movimento = movimento
     if (movimento === 'parado') pararVoo()
   }, [movimento])
-  useEffect(
-    () => () => {
-      pararVoo()
-      delete document.documentElement.dataset.movimento
-    },
-    [],
-  )
+  useEffect(() => pararVoo, [])
 
   const sumiu = rota.tela === 'produto' && !produto
   useEffect(() => {

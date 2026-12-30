@@ -1,5 +1,6 @@
 import './mata.css'
 import type { DefinicaoDoEstilo } from '../../comum/contrato'
+import { EnfeiteDoRodape } from './EnfeiteDoRodape'
 import { Pagina } from './Pagina'
 
 export default {
@@ -11,6 +12,7 @@ export default {
     forma: 'folha',
     fundo: false,
   },
+  enfeiteDoRodape: EnfeiteDoRodape,
   navegacao: [
     { rotulo: 'Achar pela luz', alvo: 'luz' },
     { rotulo: 'Plantas', alvo: 'flores' },

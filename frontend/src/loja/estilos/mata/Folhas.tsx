@@ -17,7 +17,7 @@ const FOLHAS = [
   { lado: 'direita', deitada: direita, emPe: direitaEmPe },
 ]
 
-const EM_PE = '(max-aspect-ratio: 4/5)'
+export const EM_PE = '(max-aspect-ratio: 4/5)'
 // Pedidas junto com o estilo: são a maior imagem da primeira tela, e a página ainda vai ser montada.
 for (const { deitada, emPe } of FOLHAS) {
   preload(emPe, { as: 'image', media: EM_PE })

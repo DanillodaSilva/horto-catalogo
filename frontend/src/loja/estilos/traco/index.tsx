@@ -1,6 +1,7 @@
 import type { DefinicaoDoEstilo } from '../../comum/contrato'
 import './traco.css'
 import { Abertura } from './Abertura'
+import { EnfeiteDoRodape } from './EnfeiteDoRodape'
 import { Pagina } from './Pagina'
 import { vooDoFio } from './Voo'
 
@@ -13,6 +14,7 @@ export default {
     forma: 'petala',
     fundo: false,
   },
+  enfeiteDoRodape: EnfeiteDoRodape,
   navegacao: [
     { rotulo: 'Na fila', alvo: 'fila' },
     { rotulo: 'Todas', alvo: 'flores' },

@@ -415,3 +415,78 @@
     transform: scale(0);
   }
 }
+
+/* ---------- rodapé: faixa das cinco cores, que não segue a cor escolhida ---------- */
+
+[data-estilo='cores'] {
+  .rodape {
+    --cima: 40px;
+    --baixo: 24px;
+    --nome: 26px;
+    --nome-longo: 22px;
+    --rb: var(--rt);
+    --rl: var(--rf);
+  }
+
+  .rodape-enfeite {
+    bottom: auto;
+    height: 12px;
+    background: linear-gradient(
+      90deg,
+      #ffc62e 20%,
+      #c4122f 0 40%,
+      #2f3fb4 0 60%,
+      #f0ead9 0 80%,
+      #f7a1b8 0
+    );
+    transform-origin: 0 50%;
+  }
+
+  .rodape[data-enfeite] .rodape-enfeite {
+    animation: cores-rodape 900ms var(--sai) backwards paused;
+  }
+
+  .rodape[data-enfeite='pronto'] .rodape-enfeite {
+    animation-play-state: running;
+  }
+
+  @media (min-width: 601px) {
+    .rodape {
+      grid-template: 'nome contato fim' auto 'dados contato fim' 1fr / 1.2fr 1fr auto;
+      column-gap: clamp(28px, 3vw, 40px);
+    }
+
+    .rodape-nome {
+      grid-area: nome;
+    }
+
+    .rodape-dados {
+      grid-area: dados;
+    }
+
+    .rodape-contato {
+      grid-area: contato;
+      align-self: start;
+      margin: 0;
+    }
+
+    .rodape-fim {
+      grid-area: fim;
+      flex-direction: column;
+      margin-top: -11px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .rodape {
+      --cima: 34px;
+      --baixo: 12px;
+    }
+  }
+}
+
+@keyframes cores-rodape {
+  from {
+    transform: scaleX(0);
+  }
+}

@@ -103,15 +103,29 @@
     outline: none;
   }
 
+  /* Painel e administração seguem o aparelho. */
   @media (prefers-reduced-motion: reduce) {
-    *,
-    ::before,
-    ::after,
-    ::backdrop {
+    :root:not([data-movimento]),
+    :root:not([data-movimento]) *,
+    :root:not([data-movimento]) ::before,
+    :root:not([data-movimento]) ::after,
+    :root:not([data-movimento]) ::backdrop {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       scroll-behavior: auto !important;
       transition-duration: 0.01ms !important;
     }
+  }
+
+  /* A loja segue o atributo, que o botão do rodapé também muda (loja/vivo/modoLeve.ts). */
+  [data-movimento='parado'],
+  [data-movimento='parado'] *,
+  [data-movimento='parado'] ::before,
+  [data-movimento='parado'] ::after,
+  [data-movimento='parado'] ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }

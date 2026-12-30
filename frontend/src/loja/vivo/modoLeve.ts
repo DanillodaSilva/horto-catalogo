@@ -1,5 +1,5 @@
 import { useContext } from 'react'
-import { apagar, gravar, ler } from '../comum/armazenamento'
+import { gravar, ler } from '../../util/armazenamento'
 import { criarDeposito } from '../comum/deposito'
 import { ContextoDaLoja } from '../comum/useLoja'
 
@@ -28,22 +28,54 @@ function aparelhoFraco() {
   )
 }
 
+function lerEscolha(): 'ligado' | 'parado' | null {
+  const gravada = ler('aba', 'movimento:v1')
+  return gravada === 'ligado' || gravada === 'parado' ? gravada : null
+}
+
 const REDUZIDO = '(prefers-reduced-motion: reduce)'
 let leve = ler('aba', 'leve:v1') === '1' || aparelhoFraco()
-let botao = ler('aba', 'movimento:v1') === 'parado'
+let escolha = lerEscolha()
+let naLoja = false
 
 function calcular(): Movimento {
-  return botao || combina(REDUZIDO) ? 'parado' : leve ? 'leve' : 'cheio'
+  // A escolha no botão vence o aparelho, mas "ligado" não cancela o modo leve.
+  const parado = escolha ? escolha === 'parado' : combina(REDUZIDO)
+  return parado ? 'parado' : leve ? 'leve' : 'cheio'
 }
 
 const movimento = criarDeposito<Movimento>(calcular())
 
+/** O CSS da loja só olha este atributo, nunca a preferência do aparelho. */
+function escrever() {
+  document.documentElement.dataset.movimento = movimento.agora()
+}
+
+/** Só o site chama, antes de montar. Na administração, a página de fora segue o aparelho. */
+export function marcarMovimento(): void {
+  naLoja = true
+  escrever()
+}
+
+/** O enfeite do rodapé se mostra ao ligar; o que já estava na tela não entra de novo. */
+function pularEntradas() {
+  for (const animacao of document.getAnimations?.() ?? []) {
+    const alvo = animacao.effect instanceof KeyframeEffect ? animacao.effect.target : null
+    const acaba = animacao.effect?.getComputedTiming().endTime !== Infinity
+    if (acaba && !alvo?.closest('.rodape')) animacao.finish()
+  }
+}
+
 function atualizar() {
   const novo = calcular()
-  if (novo === movimento.agora()) return
+  const antes = movimento.agora()
+  if (novo === antes) return
   movimento.trocar(novo)
+  if (!naLoja) return
+  escrever()
   // O que já corria não pode terminar sozinho depois de a pessoa pedir para parar.
   if (novo === 'parado') document.getAnimations?.().forEach((animacao) => animacao.cancel())
+  else if (antes === 'parado') pularEntradas()
 }
 
 if (typeof matchMedia === 'function') matchMedia(REDUZIDO).addEventListener?.('change', atualizar)
@@ -58,15 +90,10 @@ export function useMovimento(): Movimento {
   return previa ? 'parado' : agora
 }
 
-/** O botão do rodapé. Quem já pede menos movimento no aparelho não precisa dele. */
-export function aparelhoPedeCalma() {
-  return combina(REDUZIDO)
-}
-
-export function pararAnimacoes(parar: boolean): void {
-  botao = parar
-  if (parar) gravar('aba', 'movimento:v1', 'parado')
-  else apagar('aba', 'movimento:v1')
+/** O botão do rodapé. Vale até fechar a aba. */
+export function escolherMovimento(nova: 'ligado' | 'parado'): void {
+  escolha = nova
+  gravar('aba', 'movimento:v1', nova)
   atualizar()
 }
 

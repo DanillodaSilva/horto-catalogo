@@ -514,3 +514,95 @@
     transform: scale(1.3);
   }
 }
+
+/* ---------- rodapé: borda de pétalas ---------- */
+
+[data-estilo='petala'] {
+  .rodape {
+    --nome: 30px;
+  }
+
+  /* Para fora, sobre o fim da seção anterior: ali nunca há texto. */
+  .rodape-enfeite {
+    --petala: 160px;
+
+    inset: auto 0 100%;
+    height: 44px;
+  }
+
+  .rodape-enfeite i {
+    position: absolute;
+    inset: 0;
+    background: var(--rf);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 44' preserveAspectRatio='none'%3E%3Cpath d='M0 44C6 14 44 0 80 0C116 0 154 14 160 44Z'/%3E%3C/svg%3E")
+      50% 100% / var(--petala) 100% repeat-x;
+  }
+
+  .rodape-enfeite i:first-child {
+    top: 8px;
+    background: color-mix(in srgb, var(--abertura) 58%, var(--botao));
+    mask-position: calc(50% + var(--petala) / 2) 100%;
+  }
+
+  .rodape[data-enfeite] i {
+    animation: petala-rodape 700ms var(--sai) backwards paused;
+  }
+
+  .rodape[data-enfeite] i:first-child {
+    animation-delay: 90ms;
+  }
+
+  .rodape[data-enfeite='pronto'] i {
+    animation-play-state: running;
+  }
+
+  @media (min-width: 601px) {
+    .rodape {
+      --cima: 24px;
+
+      grid-template: 'nome contato' auto 'dados contato' auto 'fim contato' auto / 1fr auto;
+      column-gap: 32px;
+    }
+
+    .rodape-nome {
+      grid-area: nome;
+    }
+
+    .rodape-dados {
+      grid-area: dados;
+    }
+
+    .rodape-contato {
+      grid-area: contato;
+      align-self: center;
+      margin: 0;
+    }
+
+    .rodape-fim {
+      grid-area: fim;
+      margin-top: 8px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .rodape-enfeite {
+      --petala: 132px;
+
+      height: 36px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .rodape-enfeite {
+      --petala: 98px;
+
+      height: 27px;
+    }
+  }
+}
+
+@keyframes petala-rodape {
+  from {
+    transform: translateY(12px);
+  }
+}

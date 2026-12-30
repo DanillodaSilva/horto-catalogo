@@ -980,7 +980,7 @@ Rodape()                                                         // "Parar anima
 Janela(p: { aberta: boolean; titulo: string; lado?: 'centro' | 'direita'; aoFechar(): void; children: ReactNode })
 avisarNaLoja(texto: string): void                                // popover acima do <dialog>, role=status
 EstiloNeutro: DefinicaoDoEstilo
-// armazenamento.ts: falha vira memória, nunca erro
+// util/armazenamento.ts (também usado pelo painel): falha vira memória, nunca erro
 ler(area: 'local' | 'aba', chave: string): string | null
 gravar(area: 'local' | 'aba', chave: string, valor: string): boolean
 apagar(area: 'local' | 'aba', chave: string): void

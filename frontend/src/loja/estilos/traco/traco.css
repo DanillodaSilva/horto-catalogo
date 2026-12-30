@@ -437,3 +437,127 @@
     clip-path: circle(130% at 50% 38%);
   }
 }
+
+/* ---------- rodapé: a flor cujo caule vira a divisória ---------- */
+
+[data-estilo='traco'] {
+  .rodape-enfeite {
+    inset: auto var(--g) 50px;
+    height: 132px;
+    overflow: visible;
+  }
+
+  .rodape-enfeite svg {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 120px;
+    height: 132px;
+    fill: none;
+    stroke: var(--traco-coral);
+    stroke-width: 2;
+  }
+
+  .rodape-enfeite i {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 120px;
+    height: 2px;
+    background: var(--traco-coral);
+    transform-origin: 0 50%;
+  }
+
+  .rodape[data-enfeite] :is(path, circle) {
+    stroke-dasharray: 1;
+    animation: traco-rodape 420ms var(--atraso, 0ms) ease-out backwards paused;
+  }
+
+  .rodape[data-enfeite] .caule {
+    animation-duration: 400ms;
+    animation-delay: 350ms;
+  }
+
+  .rodape[data-enfeite] .folhinha {
+    animation-duration: 250ms;
+    animation-delay: 600ms;
+  }
+
+  .rodape[data-enfeite] i {
+    animation: traco-rodape-linha 450ms 750ms var(--sai) backwards paused;
+  }
+
+  .rodape[data-enfeite='pronto'] :is(path, circle, i) {
+    animation-play-state: running;
+  }
+
+  @media (min-width: 601px) {
+    .rodape {
+      --cima: 18px;
+      --baixo: 6px;
+
+      justify-items: center;
+      text-align: center;
+    }
+
+    .rodape-nome,
+    .rodape-dados {
+      max-width: min(640px, 100% - 288px);
+    }
+
+    .rodape-dados {
+      margin-top: 2px;
+    }
+
+    .rodape-contato {
+      margin-top: 12px;
+    }
+
+    .rodape-fim {
+      margin-top: 16px;
+    }
+  }
+
+  /* A flor passa para a direita, longe do texto. */
+  @media (max-width: 600px) {
+    .rodape {
+      --baixo: 8px;
+    }
+
+    .rodape-fim {
+      margin-top: 12px;
+    }
+
+    .rodape-enfeite {
+      bottom: 52px;
+      height: 92px;
+    }
+
+    .rodape-enfeite svg {
+      right: 0;
+      left: auto;
+      width: 84px;
+      height: 92px;
+      stroke-width: 2.9;
+      transform: scaleX(-1);
+    }
+
+    .rodape-enfeite i {
+      right: 84px;
+      left: 0;
+      transform-origin: 100% 50%;
+    }
+  }
+}
+
+@keyframes traco-rodape {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes traco-rodape-linha {
+  from {
+    transform: scaleX(0);
+  }
+}

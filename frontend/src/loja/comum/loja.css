@@ -1198,7 +1198,7 @@
     font-weight: 700;
   }
 
-  /* ---------- sobre e rodapé ---------- */
+  /* ---------- sobre ---------- */
 
   .loja .sobre {
     display: grid;
@@ -1223,36 +1223,100 @@
     font-size: 19px;
   }
 
-  .loja .rodape {
-    --foco: currentColor;
+  /* ---------- rodapé ----------
+     Aqui, o conteúdo empilhado: vale no celular e na página neutra. Acima de 600 px, cada estilo
+     compõe o seu (docs/design.md, 11.1). O que ele troca: --cima, --baixo, --nome, --rb, --rl. */
 
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px 60px;
-    padding: 56px var(--g) 90px;
-    background: var(--rodape-fundo, var(--abertura));
-    color: var(--rodape-texto, var(--texto-abertura));
+  .loja .rodape {
+    --rf: var(--rodape-fundo, var(--abertura));
+    --rt: var(--rodape-texto, var(--texto-abertura));
+    --rb: var(--botao);
+    --rl: var(--texto-botao);
+    --foco: var(--rt);
+
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    justify-items: start;
+    padding: var(--cima, 22px) var(--g) var(--baixo, 12px);
+    background: var(--rf);
+    color: var(--rt);
     font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .loja .rodape-enfeite {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
   }
 
   .loja .rodape-nome {
-    flex: 1 1 100%;
-    font-size: clamp(44px, 8vw, 104px);
-    line-height: 1;
+    font-size: var(--nome, 28px);
+    line-height: 1.1;
+    text-wrap: balance;
   }
 
   .loja .rodape-nome[data-longo] {
-    font-size: clamp(34px, 5vw, 68px);
+    font-size: var(--nome-longo, 24px);
   }
 
-  .loja .rodape :is(a, button, .rodape-link) {
+  .loja .rodape-dados {
+    margin-top: 4px;
+  }
+
+  .loja .rodape-contato {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin-top: 14px;
+  }
+
+  .loja .rodape-numero {
+    font-size: 15px;
+  }
+
+  .loja .rodape .botao {
+    min-height: 46px;
+    padding-inline: 18px;
+    background: var(--rb);
+    color: var(--rl);
+    font-size: 16px;
+  }
+
+  @media (hover: hover) {
+    .loja .rodape a.botao:hover:not(:active) {
+      transform: translateY(-2px);
+    }
+  }
+
+  .loja .rodape-fim {
+    display: flex;
+    gap: 0 20px;
+    margin-top: 4px;
+  }
+
+  .loja .rodape-fim > * {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
     text-decoration: underline;
     text-underline-offset: 4px;
+  }
+
+  /* A linha não anda quando o texto troca. */
+  .loja .rodape-animacoes {
+    min-width: 105px;
+  }
+
+  @media (max-width: 600px) {
+    .loja .rodape-contato {
+      flex-direction: column;
+      align-items: flex-start;
+    }
   }
 
   /* ---------- aviso, pétalas e voo ---------- */

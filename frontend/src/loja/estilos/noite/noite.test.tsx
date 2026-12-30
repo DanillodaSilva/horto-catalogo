@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ContextoDaLoja } from '../../comum/useLoja'
 import { CLUBE, lojaDeTeste, produtoDeTeste } from '../../dadosDeTeste'
 import { paraPagina } from '../../filtro'
-import { pararAnimacoes } from '../../vivo/modoLeve'
+import { escolherMovimento } from '../../vivo/modoLeve'
 import estilo from './index'
 import { criarLanterna, passeio } from './lanterna'
 
@@ -42,7 +42,7 @@ function abrir(quantos: number, foto: string | null = 'foto.jpg', previa = false
 }
 
 afterEach(() => {
-  pararAnimacoes(false)
+  escolherMovimento('ligado')
   vi.clearAllMocks()
 })
 
@@ -84,7 +84,7 @@ describe('noite', () => {
   })
 
   it('sem movimento, a luz vai direto ao toque e nunca sai da tela', () => {
-    pararAnimacoes(true)
+    escolherMovimento('parado')
     const luz = document.createElement('div')
     const lanterna = criarLanterna(document.createElement('div'), luz, 'parado')
     expect(luz.style.transform).toBe('translate3d(31%, 18%, 0px)')

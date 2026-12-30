@@ -26,5 +26,7 @@ export interface DefinicaoDoEstilo {
   petalas: { cores: readonly string[]; forma: FormaDaPetala; fundo: boolean }
   /** `alvo` é o id da seção. Item sem seção na página some sozinho. */
   navegacao: readonly { rotulo: string; alvo: string }[]
+  /** Só o desenho do rodapé. O conteúdo é de comum/Rodape; a composição, do CSS do estilo. */
+  enfeiteDoRodape?: ComponentType
   textos: { cenaTitulo: string; cenaApoio: string; clubeTitulo: string; clubeApoio: string }
 }
