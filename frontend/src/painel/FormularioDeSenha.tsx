@@ -11,7 +11,7 @@ import { useFormulario } from '../gestao/useFormulario'
 
 const VAZIO = { senhaAtual: '', senhaNova: '', repetida: '' }
 
-/** Mesmos campos no primeiro acesso e em Minha conta. A senha atual é sempre pedida. */
+/** Mesmos campos no primeiro acesso e em Conta. A senha atual é sempre pedida. */
 export function FormularioDeSenha({
   email,
   provisoria = false,

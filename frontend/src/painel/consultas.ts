@@ -2,30 +2,40 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import { type MouseEvent, useRef } from 'react'
 import { chaves } from '../api/chaves'
 import { ErroApi } from '../api/cliente'
-import { buscarAtendimento, listarProdutos } from '../api/painel'
-import type { ProdutoPainel } from '../api/tipos'
+import {
+  buscarAgenda,
+  buscarAtendimento,
+  buscarClube,
+  buscarLink,
+  listarProdutos,
+} from '../api/painel'
+import type { ProdutoPainel, ProdutosPainel } from '../api/tipos'
 import { avisar } from '../componentes/avisar'
-
-type Produtos = Awaited<ReturnType<typeof listarProdutos>>
 
 export const consultaDeProdutos = { queryKey: chaves.produtos, queryFn: listarProdutos }
 export const consultaDoAtendimento = { queryKey: chaves.atendimento, queryFn: buscarAtendimento }
+export const consultaDaAgenda = { queryKey: chaves.agenda, queryFn: buscarAgenda }
+export const consultaDoClube = { queryKey: chaves.clube, queryFn: buscarClube }
+export const consultaDoLink = { queryKey: chaves.link, queryFn: buscarLink }
 
 export function useProdutos() {
   return useQuery(consultaDeProdutos)
 }
 
-/** Muda a lista já carregada. O exemplo de "Meu link" mostra fotos dos produtos: fica velho. */
+/** Muda a lista já carregada. "Meu link" e "Pedidos" mostram fotos dos produtos: ficam velhos. */
 export function mudarProdutos(
   cliente: QueryClient,
   mudanca: (produtos: ProdutoPainel[]) => ProdutoPainel[],
 ) {
-  cliente.setQueryData<Produtos>(
+  cliente.setQueryData<ProdutosPainel>(
     chaves.produtos,
     (antes) => antes && { ...antes, produtos: mudanca(antes.produtos) },
   )
   void cliente.invalidateQueries({ queryKey: chaves.link })
 }
+
+/** Preço e "em falta" do mesmo produto saem um de cada vez: os dois mudam a versão. */
+export const filaDoProduto = (id: number) => `produto-${id}`
 
 export function trocarProduto(cliente: QueryClient, produto: ProdutoPainel) {
   mudarProdutos(cliente, (lista) => lista.map((um) => (um.id === produto.id ? produto : um)))
@@ -42,6 +52,7 @@ export function toqueRepetido(evento: MouseEvent) {
  */
 export function useMudancaNaHora<V, R>({
   chave,
+  fila = chave.join('-'),
   lista,
   atual,
   aplicar,
@@ -49,6 +60,8 @@ export function useMudancaNaHora<V, R>({
   aoConfirmar,
 }: {
   chave: readonly (string | number)[]
+  /** Gravações com a mesma fila saem uma de cada vez. */
+  fila?: string
   /** Consulta que guarda o item. */
   lista: readonly string[]
   atual: V
@@ -62,7 +75,7 @@ export function useMudancaNaHora<V, R>({
 
   const { mutate } = useMutation({
     mutationKey: chave,
-    scope: { id: chave.join('-') },
+    scope: { id: fila },
     mutationFn: enviar,
     onSuccess: (resposta, valor) => {
       confirmado.current = valor

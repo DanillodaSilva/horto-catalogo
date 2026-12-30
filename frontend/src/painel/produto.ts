@@ -33,7 +33,23 @@ export const esquemaDoProduto = z
     luz: z.custom<Luz[]>(),
     cor: z.custom<CorDaFlor | null>(),
   })
-  .transform(({ preco, ...resto }): ProdutoEntrada => ({ ...resto, precoCentavos: preco }))
+  .transform(({ preco, ...resto }) => corpoDoProduto({ ...resto, precoCentavos: preco }))
+
+/** Campo a campo: o servidor recusa qualquer um a mais. */
+export function corpoDoProduto(produto: ProdutoEntrada): ProdutoEntrada {
+  return {
+    nome: produto.nome,
+    categoria: produto.categoria,
+    precoCentavos: produto.precoCentavos,
+    descricao: produto.descricao,
+    tamanho: produto.tamanho,
+    cuidados: produto.cuidados,
+    fotoId: produto.fotoId,
+    ocasioes: produto.ocasioes,
+    luz: produto.luz,
+    cor: produto.cor,
+  }
+}
 
 /** O que os campos mostram. Sem produto, o formulário em branco. */
 export function valoresDoProduto(produto?: ProdutoPainel) {

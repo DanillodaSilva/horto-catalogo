@@ -10,19 +10,20 @@ import {
   enviarFotoDeProduto,
   excluirProduto,
 } from '../../api/painel'
-import type { ProdutoPainel } from '../../api/tipos'
+import type { CampoExtra as NomeDoCampoExtra, ProdutoPainel } from '../../api/tipos'
 import { avisar } from '../../componentes/avisar'
 import { Botao } from '../../componentes/Botao'
 import { Area, Campo, Selecao } from '../../componentes/Campo'
 import { Esqueleto } from '../../componentes/Carregando'
 import { Confirmacao } from '../../componentes/Confirmacao'
 import { EscolhaDeFoto } from '../../componentes/EscolhaDeFoto'
-import { duas, estiloDoBotao } from '../../componentes/estilos'
+import { estiloDoBotao } from '../../componentes/estilos'
 import { SairSemSalvar } from '../../componentes/SairSemSalvar'
 import { SEM_PERGUNTAR } from '../../componentes/semPerguntar'
 import { Vazio } from '../../componentes/Vazio'
 import { Voltar } from '../../componentes/Voltar'
 import { CATEGORIAS } from '../../util/categorias'
+import { CampoExtra } from '../CampoExtra'
 import { consultaDeProdutos, mudarProdutos, trocarProduto, useProdutos } from '../consultas'
 import { Dados } from '../../gestao/Dados'
 import { FalhaAoSalvar } from '../../gestao/FalhaAoSalvar'
@@ -31,7 +32,21 @@ import { useFormulario } from '../../gestao/useFormulario'
 import { useTeclado } from '../useTeclado'
 import { useTituloDoPainel } from '../useTituloDoPainel'
 
-function Formulario({ produto, children }: { produto?: ProdutoPainel; children?: ReactNode }) {
+const COLUNAS =
+  'mt-5 grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] items-start gap-[clamp(24px,4cqi,48px)] max-[821px]:grid-cols-1'
+
+const NOMES_DO_EXTRA = { OCASIOES: 'ocasioes', LUZ: 'luz', COR: 'cor' } as const
+
+function Formulario({
+  produto,
+  campoExtra,
+  children,
+}: {
+  produto?: ProdutoPainel
+  /** O que esta loja pergunta a mais. Os outros dois voltam ao servidor como vieram. */
+  campoExtra: NomeDoCampoExtra | null
+  children?: ReactNode
+}) {
   const cliente = useQueryClient()
   const navegar = useNavigate()
   const [enviandoFoto, setEnviandoFoto] = useState(false)
@@ -59,6 +74,8 @@ function Formulario({ produto, children }: { produto?: ProdutoPainel; children?:
       descricao: 'descricao',
       tamanho: 'tamanho',
       cuidados: 'cuidados',
+      // Os outros não têm onde mostrar: a recusa vira aviso acima do botão.
+      ...(campoExtra && { [NOMES_DO_EXTRA[campoExtra]]: NOMES_DO_EXTRA[campoExtra] }),
     },
     enviar: async (dados, versao) => {
       if (produto && versao !== undefined) {
@@ -75,11 +92,15 @@ function Formulario({ produto, children }: { produto?: ProdutoPainel; children?:
         mudarProdutos(cliente, (lista) => [salvo, ...lista])
       }
       avisar('Produto salvo')
-      void navegar('/', { state: SEM_PERGUNTAR })
+      void navegar('/produtos', { state: SEM_PERGUNTAR })
     },
   })
-  const { ref, campo, falha, mudou, ocupado, aoEnviar, setValue, control, recomecar } = formulario
-  const fotoId = useWatch({ control, name: 'fotoId' })
+  const { ref, campo, erroDe, falha, mudou, ocupado, aoEnviar, recomecar } = formulario
+  const { setValue, clearErrors, control } = formulario
+  const [fotoId, ocasioes, luz, cor] = useWatch({
+    control,
+    name: ['fotoId', 'ocasioes', 'luz', 'cor'],
+  })
 
   async function atualizar() {
     const { produtos } = await cliente.fetchQuery({ ...consultaDeProdutos, staleTime: 0 })
@@ -88,18 +109,19 @@ function Formulario({ produto, children }: { produto?: ProdutoPainel; children?:
   }
 
   return (
-    <form ref={ref} noValidate className={duas} onSubmit={(evento) => void aoEnviar(evento)}>
+    <form ref={ref} noValidate className={COLUNAS} onSubmit={(evento) => void aoEnviar(evento)}>
       <EscolhaDeFoto
         fotoId={fotoId}
         enviar={enviarFotoDeProduto}
         aoMudar={(id) => setValue('fotoId', id, { shouldDirty: true })}
         aoOcupar={setEnviandoFoto}
+        className="aspect-4/5 max-[821px]:aspect-auto max-[821px]:h-[300px]"
       />
       {/* Caixa partida em campos e barra: um item de grid não gruda embaixo (sticky). */}
-      <div className="rounded-caixa border border-linha bg-papel [--dentro:clamp(18px,3cqi,28px)] *:px-(--dentro)">
+      <div className="rounded-[24px] bg-papel [--dentro:clamp(18px,3cqi,28px)] *:px-(--dentro)">
         <div
           onFocus={sairDeTrasDaBarra}
-          className="grid gap-[18px] pt-(--dentro) pb-[18px] max-md:[&_:is(input,select,textarea)]:scroll-mb-28"
+          className="grid gap-[18px] pt-(--dentro) pb-[18px] max-[821px]:[&_:is(input,select,textarea)]:scroll-mb-44"
         >
           <Campo rotulo="Nome" maxLength={60} autoComplete="off" {...campo('nome')} />
           <Campo
@@ -110,6 +132,17 @@ function Formulario({ produto, children }: { produto?: ProdutoPainel; children?:
             {...campo('preco')}
           />
           <Selecao rotulo="Categoria" opcoes={CATEGORIAS} {...campo('categoria')} />
+          {campoExtra && (
+            <CampoExtra
+              qual={campoExtra}
+              valores={{ ocasioes, luz, cor }}
+              erro={erroDe(NOMES_DO_EXTRA[campoExtra])}
+              aoMudar={(nome, valor) => {
+                setValue(nome, valor as never, { shouldDirty: true })
+                clearErrors(nome)
+              }}
+            />
+          )}
           <Area rotulo="Descrição" rows={3} maxLength={300} {...campo('descricao')} />
           <Campo
             rotulo="Tamanho"
@@ -129,7 +162,7 @@ function Formulario({ produto, children }: { produto?: ProdutoPainel; children?:
         {/* No celular, presa embaixo: dá para salvar logo depois do preço, com o teclado aberto. */}
         <div
           ref={barra}
-          className="grid gap-3 rounded-b-caixa bg-papel pb-(--dentro) max-md:sticky max-md:bottom-(--teclado,0px) max-md:border-t max-md:border-linha max-md:pt-2.5 max-md:pb-[calc(10px+env(safe-area-inset-bottom,0px))]"
+          className="grid gap-3 rounded-b-[24px] bg-papel pb-(--dentro) max-[821px]:sticky max-[821px]:bottom-[max(var(--teclado,0px),var(--menu-embaixo))] max-[821px]:border-t max-[821px]:border-linha max-[821px]:py-2.5"
         >
           <FalhaAoSalvar
             falha={falha}
@@ -151,11 +184,14 @@ function Formulario({ produto, children }: { produto?: ProdutoPainel; children?:
 
 export function NovoProduto() {
   useTituloDoPainel('Novo produto')
+  const consulta = useProdutos()
   return (
     <>
-      <Voltar para="/">Meus produtos</Voltar>
+      <Voltar para="/produtos">Produtos</Voltar>
       <h1>Novo produto</h1>
-      <Formulario />
+      <Dados consulta={consulta} esqueleto={<EsqueletoDoFormulario />}>
+        {({ campoExtra }) => <Formulario campoExtra={campoExtra} />}
+      </Dados>
     </>
   )
 }
@@ -203,7 +239,7 @@ function useExclusao(id: number) {
         if (!(erro instanceof ErroApi && erro.status === 404)) throw erro
       }),
     onSuccess: () => {
-      void navegar('/', { state: SEM_PERGUNTAR })
+      void navegar('/produtos', { state: SEM_PERGUNTAR })
       mudarProdutos(cliente, (lista) => lista.filter((um) => um.id !== id))
       avisar('Produto excluído')
     },
@@ -213,8 +249,8 @@ type Exclusao = ReturnType<typeof useExclusao>
 
 function EsqueletoDoFormulario() {
   return (
-    <div className={duas}>
-      <Esqueleto className="h-[220px]" />
+    <div className={COLUNAS}>
+      <Esqueleto className="h-[300px] rounded-[22px]" />
       <div className="grid gap-[18px]">
         <Esqueleto className="h-[50px]" />
         <Esqueleto className="h-[50px]" />
@@ -235,22 +271,22 @@ export function EditarProduto() {
   if (!existe) {
     return (
       <Vazio principal titulo="Este produto não existe mais">
-        <Link to="/" className={estiloDoBotao()}>
-          Meus produtos
+        <Link to="/produtos" className={estiloDoBotao()}>
+          Produtos
         </Link>
       </Vazio>
     )
   }
   return (
     <>
-      <Voltar para="/">Meus produtos</Voltar>
+      <Voltar para="/produtos">Produtos</Voltar>
       <h1>Editar produto</h1>
       <Dados consulta={consulta} esqueleto={<EsqueletoDoFormulario />}>
-        {({ produtos }) => {
+        {({ produtos, campoExtra }) => {
           const produto = produtos.find((um) => um.id === id)
           return (
             produto && (
-              <Formulario key={id} produto={produto}>
+              <Formulario key={id} produto={produto} campoExtra={campoExtra}>
                 <Excluir nome={produto.nome} exclusao={exclusao} />
               </Formulario>
             )

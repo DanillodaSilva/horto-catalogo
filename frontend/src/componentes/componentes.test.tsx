@@ -119,7 +119,7 @@ describe('Foto', () => {
     rerender(<Foto id="b" alt="Rosa" tamanho="grande" />)
     expect(screen.getByAltText('Rosa')).toHaveAttribute(
       'srcset',
-      '/midia/b/pequena 480w, /midia/b/grande 1200w',
+      '/midia/b/pequena 480w, /midia/b/media 800w, /midia/b/grande 1200w',
     )
   })
 })

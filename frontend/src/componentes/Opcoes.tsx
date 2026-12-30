@@ -10,6 +10,8 @@ interface Opcao<T extends string> {
 
 interface Comum<T extends string> {
   titulo: string
+  /** Ajuda embaixo das opções. */
+  apoio?: string
   opcoes: readonly Opcao<T>[]
   erro?: string | null
 }
@@ -22,6 +24,7 @@ interface Marcacao<T extends string> {
 
 function Grupo<T extends string>({
   titulo,
+  apoio,
   opcoes,
   erro,
   tipo,
@@ -30,7 +33,7 @@ function Grupo<T extends string>({
 }: Comum<T> & Marcacao<T>) {
   const id = useId()
   return (
-    <fieldset aria-describedby={erro ? `${id}-erro` : undefined}>
+    <fieldset aria-describedby={classes(erro && `${id}-erro`, apoio && `${id}-apoio`) || undefined}>
       <legend className="mb-[7px] font-bold">{titulo}</legend>
       <div className="flex flex-wrap gap-2">
         {opcoes.map((opcao) => (
@@ -47,7 +50,7 @@ function Grupo<T extends string>({
             />
             <span
               className={classes(
-                'grid min-h-[46px] place-items-center rounded-loja border border-linha px-4 py-[5px] text-center leading-tight',
+                'grid min-h-[46px] place-items-center rounded-loja border-[1.5px] border-contorno bg-papel px-4 py-[5px] text-center leading-tight',
                 'peer-checked:border-botao peer-checked:bg-botao peer-checked:font-bold peer-checked:text-texto-botao',
                 'peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-preco',
               )}
@@ -58,8 +61,13 @@ function Grupo<T extends string>({
         ))}
       </div>
       {erro && (
-        <p id={`${id}-erro`} className="mt-[7px] text-mini text-erro">
+        <p id={`${id}-erro`} className="mt-[7px] text-mini font-semibold text-erro">
           {erro}
+        </p>
+      )}
+      {apoio && (
+        <p id={`${id}-apoio`} className="mt-[7px] text-apoio text-suave">
+          {apoio}
         </p>
       )}
     </fieldset>

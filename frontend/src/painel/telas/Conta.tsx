@@ -9,12 +9,13 @@ import { Botao } from '../../componentes/Botao'
 import { Campo } from '../../componentes/Campo'
 import { Esqueleto } from '../../componentes/Carregando'
 import { Chave } from '../../componentes/Chave'
-import { caixa, duas } from '../../componentes/estilos'
+import { caixa } from '../../componentes/estilos'
 import { OpcoesDeMarcar } from '../../componentes/Opcoes'
 import { SairSemSalvar } from '../../componentes/SairSemSalvar'
 import { dataComSemana, DIAS } from '../../util/datas'
 import { esquemaDoAtendimento, valoresDoAtendimento } from '../atendimento'
 import { consultaDoAtendimento } from '../consultas'
+import { BotaoSair } from '../../gestao/BotaoSair'
 import { Dados } from '../../gestao/Dados'
 import { FalhaAoSalvar } from '../../gestao/FalhaAoSalvar'
 import { FormularioDeSenha } from '../FormularioDeSenha'
@@ -47,9 +48,11 @@ function FormularioDeAtendimento({ atendimento }: { atendimento: Atendimento }) 
       fazRetirada: 'recebe',
       fazEntrega: 'recebe',
     },
-    enviar: async ({ recebe, ...dados }, versao) => {
+    enviar: async ({ diasSemana, antecedenciaDias, horaLimite, recebe }, versao) => {
       const salvo = await salvarAtendimento({
-        ...dados,
+        diasSemana,
+        antecedenciaDias,
+        horaLimite,
         fazRetirada: recebe.retirada,
         fazEntrega: recebe.entrega,
         versao: versao ?? atendimento.versao,
@@ -119,7 +122,7 @@ function FormularioDeAtendimento({ atendimento }: { atendimento: Atendimento }) 
           </p>
         )}
       </fieldset>
-      <p role="status" className="rounded-loja bg-faixa p-[18px]">
+      <p role="status" className="rounded-[22px] bg-faixa p-[18px] text-texto-faixa">
         {mudou ? (
           'Salve para ver a primeira data.'
         ) : (
@@ -143,13 +146,13 @@ function FormularioDeAtendimento({ atendimento }: { atendimento: Atendimento }) 
 }
 
 export function Conta() {
-  useTituloDoPainel('Minha conta')
+  useTituloDoPainel('Conta')
   const { data: eu } = useEu()
   const consulta = useQuery(consultaDoAtendimento)
   return (
     <>
-      <h1>Minha conta</h1>
-      <div className={duas}>
+      <h1>Conta</h1>
+      <div className="mt-6 grid grid-cols-2 items-start gap-6 max-[1001px]:grid-cols-1">
         <section className={caixa} aria-labelledby="atendimento">
           <h2 id="atendimento" className="text-h3">
             Atendimento
@@ -175,9 +178,9 @@ export function Conta() {
           <FormularioDeSenha email={eu?.email ?? ''} />
         </section>
       </div>
-      <p className="mt-6 text-apoio text-suave">
-        Para mudar o nome, o WhatsApp ou o visual da loja, fale com o suporte.
-      </p>
+      <p className="mt-6">Quer mudar algo na sua loja? Fale com quem cuida do seu site.</p>
+      {/* Em telas largas, está no fim do menu. */}
+      <BotaoSair className="mt-6 min-[821px]:hidden" />
     </>
   )
 }

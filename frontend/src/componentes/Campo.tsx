@@ -37,12 +37,12 @@ function Moldura({
         'aria-describedby': descricao || undefined,
       })}
       {erro && (
-        <p id={idDoErro} className="text-mini text-erro">
+        <p id={idDoErro} className="text-mini font-semibold text-erro">
           {erro}
         </p>
       )}
       {apoio != null && (
-        <p id={idDoApoio} className="text-apoio text-suave">
+        <p id={idDoApoio} className="text-apoio text-suave wrap-anywhere">
           {apoio}
         </p>
       )}

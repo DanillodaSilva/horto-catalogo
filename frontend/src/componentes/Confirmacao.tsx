@@ -14,7 +14,9 @@ interface Props {
   /** Se a ação falhou, o diálogo continua aberto e mostra o motivo. */
   erro?: string | null
   aoConfirmar: () => void
-  /** Botão "Voltar", Esc ou toque fora. */
+  /** Texto do segundo botão, quando ele também é uma escolha. */
+  voltar?: string
+  /** Segundo botão, Esc ou toque fora. */
   aoVoltar: () => void
 }
 
@@ -29,9 +31,10 @@ export function Confirmacao({
   textoOcupado,
   erro,
   aoConfirmar,
+  voltar = 'Voltar',
   aoVoltar,
 }: Props) {
-  const voltar = useRef<HTMLButtonElement>(null)
+  const segundo = useRef<HTMLButtonElement>(null)
   const focoAnterior = useRef<Element | null>(null)
 
   return (
@@ -42,14 +45,14 @@ export function Confirmacao({
       }}
     >
       <Dialogo.Portal>
-        <Dialogo.Overlay className="fixed inset-0 z-40 bg-[#46372980]" />
+        <Dialogo.Overlay className="fixed inset-0 z-40 bg-[#16301f99]" />
         <Dialogo.Content
           role="alertdialog"
-          className="fixed top-1/2 left-1/2 z-50 grid max-h-[90dvh] w-[min(400px,92vw)] -translate-1/2 gap-4 overflow-y-auto overscroll-contain rounded-caixa bg-papel p-[26px] text-texto"
+          className="fixed top-1/2 left-1/2 z-50 grid max-h-[90dvh] w-[min(440px,92vw)] -translate-1/2 gap-4 overflow-y-auto overscroll-contain rounded-[26px] bg-papel p-[26px] text-texto"
           onOpenAutoFocus={(evento) => {
             evento.preventDefault()
             focoAnterior.current = document.activeElement
-            voltar.current?.focus()
+            segundo.current?.focus()
           }}
           // Sem Dialog.Trigger, o Radix não sabe para onde devolver o foco.
           onCloseAutoFocus={(evento) => {
@@ -72,8 +75,8 @@ export function Confirmacao({
             >
               {acao}
             </Botao>
-            <Botao ref={voltar} variante="contorno" disabled={ocupado} onClick={aoVoltar}>
-              Voltar
+            <Botao ref={segundo} variante="contorno" disabled={ocupado} onClick={aoVoltar}>
+              {voltar}
             </Botao>
           </div>
         </Dialogo.Content>

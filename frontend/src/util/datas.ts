@@ -53,6 +53,28 @@ export function dataComSemana(data: string) {
   return `${dadosDoDia(data).nome}, ${formatarData(data)}`
 }
 
+const semDeslocar = (opcoes: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', ...opcoes })
+const mes = semDeslocar({ month: 'long' })
+const extenso = semDeslocar({ weekday: 'long', day: 'numeric', month: 'long' })
+
+/** "dezembro", para "2026-12". */
+export function nomeDoMes(anoEMes: string) {
+  return mes.format(new Date(`${anoEMes}-01T00:00:00Z`))
+}
+
+/** "quinta-feira, 31 de dezembro" */
+export function dataPorExtenso(data: string) {
+  return extenso.format(new Date(`${data}T00:00:00Z`))
+}
+
+const diaEmSaoPaulo = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' })
+
+/** O dia de um instante no horário de São Paulo, em yyyy-MM-dd. Sem instante, hoje. */
+export function diaDoInstante(iso?: string) {
+  return diaEmSaoPaulo.format(iso ? new Date(iso) : new Date())
+}
+
 const instante = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
   day: '2-digit',

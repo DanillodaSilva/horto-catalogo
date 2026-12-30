@@ -1,8 +1,11 @@
 import { chamar } from './cliente'
 import { formularioDaFoto } from './foto'
 import type {
+  AgendaPainel,
   Atendimento,
   AtendimentoEntrada,
+  ClubeEntrada,
+  ClubePainel,
   LinkPainel,
   PedidoPainel,
   PedidosPainel,
@@ -10,11 +13,12 @@ import type {
   ProdutoAlteracao,
   ProdutoEntrada,
   ProdutoPainel,
+  ProdutosPainel,
   StatusPedido,
 } from './tipos'
 
 export function listarProdutos() {
-  return chamar<{ produtos: ProdutoPainel[]; limite: number }>('GET', '/api/painel/produtos')
+  return chamar<ProdutosPainel>('GET', '/api/painel/produtos')
 }
 
 export function criarProduto(produto: ProdutoEntrada) {
@@ -43,11 +47,25 @@ export function listarPedidos(filtro: {
   periodo: Periodo
   status?: StatusPedido
   antesDe?: number
+  /** Só os que têm assinatura de flores. */
+  assinatura?: boolean
 }) {
   const consulta = new URLSearchParams({ periodo: filtro.periodo })
   if (filtro.status) consulta.set('status', filtro.status)
   if (filtro.antesDe !== undefined) consulta.set('antesDe', String(filtro.antesDe))
+  if (filtro.assinatura) consulta.set('assinatura', 'true')
   return chamar<PedidosPainel>('GET', `/api/painel/pedidos?${consulta}`)
+}
+
+/** Pela data da entrega, de `dia` a `ate`, em ordem de data. Até 200. */
+export function listarPedidosDoDia(dia: string, ate: string) {
+  const consulta = new URLSearchParams({ dia, ate })
+  return chamar<PedidosPainel>('GET', `/api/painel/pedidos?${consulta}`)
+}
+
+/** O mês, os que esperam resposta e os próximos 7 dias. */
+export function buscarAgenda() {
+  return chamar<AgendaPainel>('GET', '/api/painel/pedidos/agenda')
 }
 
 export function mudarStatusDoPedido(numero: number, status: StatusPedido) {
@@ -60,6 +78,14 @@ export function buscarAtendimento() {
 
 export function salvarAtendimento(atendimento: AtendimentoEntrada) {
   return chamar<Atendimento>('PUT', '/api/painel/atendimento', atendimento)
+}
+
+export function buscarClube() {
+  return chamar<ClubePainel>('GET', '/api/painel/clube')
+}
+
+export function salvarClube(clube: ClubeEntrada) {
+  return chamar<ClubePainel>('PUT', '/api/painel/clube', clube)
 }
 
 export function buscarLink() {

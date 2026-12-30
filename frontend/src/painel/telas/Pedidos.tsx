@@ -1,184 +1,177 @@
-import { type InfiniteData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { type CSSProperties, useState } from 'react'
+import { Link } from 'react-router'
 import { chaves } from '../../api/chaves'
-import { listarPedidos, mudarStatusDoPedido } from '../../api/painel'
-import type { PedidoPainel, PedidosPainel, Periodo, StatusPedido } from '../../api/tipos'
-import { avisar } from '../../componentes/avisar'
-import { Aviso } from '../../componentes/Aviso'
-import { Botao } from '../../componentes/Botao'
+import { listarPedidosDoDia } from '../../api/painel'
+import type { AgendaPainel, PedidosPainel } from '../../api/tipos'
 import { Esqueleto } from '../../componentes/Carregando'
-import { Chips } from '../../componentes/Chips'
-import { caixa, classes, duas } from '../../componentes/estilos'
-import { Numeros } from '../../componentes/Numeros'
-import { Selo } from '../../componentes/Selo'
-import { Soma } from '../../componentes/Soma'
-import { Vazio } from '../../componentes/Vazio'
-import { formatarData, formatarInstante } from '../../util/datas'
-import { formatarPreco } from '../../util/preco'
-import { toqueRepetido, useMudancaNaHora } from '../consultas'
+import { classes, estiloDoBotao } from '../../componentes/estilos'
+import { Foto } from '../../componentes/Foto'
+import { Preco } from '../../componentes/Preco'
 import { Dados } from '../../gestao/Dados'
-import { comStatus } from '../pedidos'
+import { dataPorExtenso, nomeDoMes, semanaCurta } from '../../util/datas'
+import { formatarPreco } from '../../util/preco'
+import { contar } from '../../util/texto'
+import { CartaoDoPedido } from '../CartaoDoPedido'
+import { consultaDaAgenda, consultaDoLink } from '../consultas'
+import { PedidosCarregando } from '../PedidosEmPaginas'
+import { SemPedidos } from '../SemPedidos'
+import { useContagem } from '../useContagem'
 import { useTituloDoPainel } from '../useTituloDoPainel'
 
-const PERIODOS: readonly { valor: Periodo; rotulo: string }[] = [
-  { valor: '7D', rotulo: '7 dias' },
-  { valor: '30D', rotulo: '30 dias' },
-  { valor: 'TUDO', rotulo: 'Tudo' },
-]
-
-const STATUS = {
-  ENVIADO: { selo: 'Enviado', tom: 'enviado', outros: ['VENDIDO', 'NAO_VENDEU'] },
-  VENDIDO: { selo: 'Vendido', tom: 'normal', outros: ['NAO_VENDEU'] },
-  NAO_VENDEU: { selo: 'Não vendeu', tom: 'ruim', outros: ['VENDIDO'] },
-} as const
-
-function Cartao({ pedido }: { pedido: PedidoPainel }) {
-  const { numero, status, itens, modalidade, dataDesejada, criadoEm, totalCentavos } = pedido
-  const cliente = useQueryClient()
-  const mudar = useMudancaNaHora<StatusPedido, PedidoPainel>({
-    chave: ['status', numero],
-    lista: chaves.pedidosTodos,
-    atual: status,
-    aplicar: (novo) =>
-      cliente.setQueriesData<InfiniteData<PedidosPainel>>(
-        { queryKey: chaves.pedidosTodos },
-        (dados) => comStatus(dados, numero, novo),
-      ),
-    enviar: (novo) => mudarStatusDoPedido(numero, novo),
-    aoConfirmar: () => void cliente.invalidateQueries({ queryKey: chaves.pedidosTodos }),
-  })
-  const { selo, tom, outros } = STATUS[status]
+function Total({ mes, vendidoCentavos, esperando }: AgendaPainel) {
+  const visto = useContagem(vendidoCentavos)
+  // Só a foto: se não vier, fica o desenho.
+  const { data: link } = useQuery(consultaDoLink)
   return (
-    <article className={classes(caixa, 'gap-3!')} aria-labelledby={`pedido-${numero}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={`pedido-${numero}`} className="text-h3">
-          Pedido {numero}
-        </h2>
-        <Selo tom={tom}>{selo}</Selo>
+    <section className="g-total" aria-label={`Vendido em ${nomeDoMes(mes)}`}>
+      <div>
+        <p>Vendido em {nomeDoMes(mes)}</p>
+        <p
+          className="g-total-valor"
+          style={{ '--letras': formatarPreco(vendidoCentavos).length } as CSSProperties}
+        >
+          <span aria-hidden="true">
+            <Preco centavos={visto} />
+          </span>
+          <span className="sr-only">{formatarPreco(vendidoCentavos)}</span>
+        </p>
+        <p role="status">
+          {esperando
+            ? `${contar(esperando, 'pedido espera', 'pedidos esperam')} a sua resposta`
+            : 'Nenhum pedido esperando'}
+        </p>
       </div>
-      <ul className="wrap-anywhere">
-        {itens.map(({ nome, quantidade }, indice) => (
-          <li key={indice}>
-            {quantidade}x {nome}
-          </li>
-        ))}
-      </ul>
-      <p className="text-apoio text-suave">
-        {modalidade === 'ENTREGA' ? 'Entrega' : 'Retirada'}, para {formatarData(dataDesejada)}
-        <br />
-        Recebido em {formatarInstante(criadoEm)}
-      </p>
-      <Soma centavos={totalCentavos} />
-      <div className="flex flex-wrap gap-3">
-        {/* Pela posição: o botão tocado continua na tela com o novo sentido, e o foco com ele. */}
-        {outros.map((outro, indice) => (
-          <Botao
-            key={indice}
-            variante={status === 'ENVIADO' && indice === 0 ? 'cheio' : 'contorno'}
-            aria-describedby={`pedido-${numero}`}
-            onClick={(evento) => {
-              if (toqueRepetido(evento)) return
-              void mudar(outro)
-              avisar(`Pedido ${numero}: ${STATUS[outro].selo.toLowerCase()}`)
-            }}
-          >
-            {outro === 'VENDIDO' ? 'Marcar vendido' : 'Não vendeu'}
-          </Botao>
-        ))}
-      </div>
-    </article>
+      <Foto
+        id={link?.fotos[0] ?? null}
+        alt=""
+        tamanho="grande"
+        sizes="(max-width: 700px) 100vw, 45vw"
+        prioridade
+      />
+    </section>
   )
 }
 
-function EsqueletoDosPedidos() {
+function Dias({
+  dias,
+  escolhido,
+  aoEscolher,
+}: {
+  dias: AgendaPainel['dias']
+  escolhido: string | null
+  aoEscolher: (dia: string | null) => void
+}) {
+  return (
+    <div className="g-dias" role="group" aria-label="Próximos 7 dias">
+      {dias.map(({ data, pedidos }, indice) => {
+        const quantos = pedidos ? contar(pedidos, 'pedido', 'pedidos') : 'Livre'
+        const nome = indice ? dataPorExtenso(data) : `Hoje, ${dataPorExtenso(data)}`
+        return (
+          <button
+            key={data}
+            type="button"
+            className={classes(pedidos > 0 && 'g-com-pedido')}
+            aria-pressed={data === escolhido}
+            aria-label={`${nome}: ${quantos}`}
+            onClick={() => aoEscolher(data === escolhido ? null : data)}
+          >
+            <span>{indice ? semanaCurta(data) : 'Hoje'}</span>
+            <b>{Number(data.slice(8))}</b>
+            <small>{quantos}</small>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function Entregas({ dados, dia }: { dados: PedidosPainel; dia: string | null }) {
+  const pedidos = dados.pedidos.filter(({ dataDesejada }) => !dia || dataDesejada === dia)
+  if (!dados.existePedido) return <SemPedidos />
+  if (!pedidos.length) {
+    return (
+      <p className="py-6">
+        {dia
+          ? 'Dia livre. Bom para fotografar flores novas.'
+          : 'Nenhuma entrega nos próximos 7 dias.'}
+      </p>
+    )
+  }
+  return (
+    <div className="g-pedidos">
+      {pedidos.map((pedido) => (
+        <CartaoDoPedido key={pedido.numero} pedido={pedido} />
+      ))}
+      {dados.temMais && (
+        <p className="text-apoio text-suave">
+          Aqui aparecem os 200 primeiros. {dia ? 'Os outros estão em' : 'Toque em um dia ou abra'}{' '}
+          "Ver todos".
+        </p>
+      )}
+    </div>
+  )
+}
+
+function Inicio({ agenda }: { agenda: AgendaPainel }) {
+  const { dias } = agenda
+  const [tocado, setTocado] = useState<string | null>(null)
+  // Virou o dia com a tela aberta: o que saiu da agenda deixa de filtrar.
+  const dia = dias.some(({ data }) => data === tocado) ? tocado : null
+  const hoje = dias[0]?.data ?? ''
+  const fim = dias.at(-1)?.data ?? hoje
+  const semana = useQuery({
+    queryKey: chaves.pedidosDoDia(hoje, fim),
+    queryFn: () => listarPedidosDoDia(hoje, fim),
+  })
+  // A semana já traz o dia. Só busca de novo se ela veio cortada.
+  const cortada = dia !== null && semana.data?.temMais === true
+  const doDia = useQuery({
+    queryKey: chaves.pedidosDoDia(dia ?? hoje),
+    queryFn: () => listarPedidosDoDia(dia ?? hoje, dia ?? hoje),
+    enabled: cortada,
+  })
+
+  let titulo = 'Próximas entregas'
+  if (dia) titulo = dia === hoje ? 'Entregas de hoje' : dataPorExtenso(dia).replace(/^./, (letra) => letra.toUpperCase())
+
   return (
     <>
-      <Esqueleto className="my-[18px] h-[90px]" />
-      <div className={duas}>
-        <Esqueleto className="h-[260px]" />
-        <Esqueleto className="h-[260px]" />
+      <Total {...agenda} />
+      <div className="g-cabeca">
+        <h2 aria-live="polite">{titulo}</h2>
+        <Link to="/pedidos" className={estiloDoBotao('contorno')}>
+          Ver todos
+        </Link>
       </div>
+      <Dias dias={dias} escolhido={dia} aoEscolher={setTocado} />
+      <Dados consulta={cortada ? doDia : semana} esqueleto={<PedidosCarregando />}>
+        {(dados) => <Entregas dados={dados} dia={dia} />}
+      </Dados>
+      <p className="mt-6 text-apoio text-suave">
+        Os dados de quem comprou estão na conversa do WhatsApp.
+      </p>
     </>
   )
 }
 
 export function Pedidos() {
   useTituloDoPainel('Pedidos')
-  const [periodo, setPeriodo] = useState<Periodo>('30D')
-  const consulta = useInfiniteQuery({
-    queryKey: chaves.pedidos(periodo),
-    queryFn: ({ pageParam }) => listarPedidos({ periodo, antesDe: pageParam }),
-    initialPageParam: undefined as number | undefined,
-    getNextPageParam: ({ temMais, pedidos }) => (temMais ? pedidos.at(-1)?.numero : undefined),
-  })
-  const { data, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = consulta
-  const falhouMais = consulta.isFetchNextPageError
+  const consulta = useQuery(consultaDaAgenda)
   return (
     <>
-      <h1>Pedidos</h1>
-      <div className="mt-[18px]">
-        <Chips rotulo="Período" opcoes={PERIODOS} valor={periodo} aoMudar={setPeriodo} />
-      </div>
+      <h1 className="sr-only">Pedidos</h1>
       <Dados
-        consulta={{ data, isError: isError && !falhouMais, refetch }}
-        esqueleto={<EsqueletoDosPedidos />}
+        consulta={consulta}
+        esqueleto={
+          <div className="grid gap-[26px]">
+            <Esqueleto className="h-[330px] rounded-[30px]" />
+            <Esqueleto className="h-[104px] rounded-[20px]" />
+            <PedidosCarregando />
+          </div>
+        }
       >
-        {({ pages }) => {
-          const ultima = pages.at(-1)
-          const pedidos = pages.flatMap((pagina) => pagina.pedidos)
-          return (
-            <>
-              {ultima && (
-                <Numeros
-                  itens={[
-                    { valor: ultima.resumo.recebidos, rotulo: 'recebidos' },
-                    { valor: ultima.resumo.vendidos, rotulo: 'vendidos' },
-                    {
-                      valor: formatarPreco(ultima.resumo.valorVendidoCentavos),
-                      rotulo: 'em vendas',
-                    },
-                  ]}
-                />
-              )}
-              <p className="text-apoio text-suave">
-                "Enviado" quer dizer que o cliente tocou em Pedir pelo WhatsApp. Você marca se a
-                venda aconteceu.
-              </p>
-              {pedidos.length ? (
-                <div className={duas}>
-                  {pedidos.map((pedido) => (
-                    <Cartao key={pedido.numero} pedido={pedido} />
-                  ))}
-                </div>
-              ) : (
-                <Vazio
-                  texto={
-                    ultima?.existePedido
-                      ? 'Nenhum pedido neste período.'
-                      : 'Nenhum pedido ainda. Coloque seu link no Instagram para receber o primeiro.'
-                  }
-                />
-              )}
-              {hasNextPage && (
-                <div className="mt-6 grid justify-items-center gap-3">
-                  {falhouMais && (
-                    <Aviso tom="erro">
-                      Não deu para carregar. Confira sua internet e tente de novo.
-                    </Aviso>
-                  )}
-                  <Botao
-                    variante="contorno"
-                    ocupado={isFetchingNextPage}
-                    textoOcupado="Carregando"
-                    onClick={() => void fetchNextPage()}
-                  >
-                    Ver mais pedidos
-                  </Botao>
-                </div>
-              )}
-            </>
-          )
-        }}
+        {(agenda) => <Inicio agenda={agenda} />}
       </Dados>
     </>
   )

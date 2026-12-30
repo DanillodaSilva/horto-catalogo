@@ -28,10 +28,12 @@ function Formulario({
   sessaoTerminou,
   aoSuspender,
   apoio,
+  aviso,
 }: {
   sessaoTerminou: boolean
   aoSuspender: () => void
   apoio?: string
+  aviso: string
 }) {
   const cliente = useQueryClient()
   const { ref, campo, falha, ocupado, aoEnviar, setValue, setFocus } = useFormulario({
@@ -78,13 +80,25 @@ function Formulario({
       <Botao type="submit" ocupado={ocupado} textoOcupado="Entrando">
         Entrar
       </Botao>
-      {apoio && <p className="text-apoio text-suave">{apoio}</p>}
+      <div className="grid gap-2 text-apoio text-suave">
+        {apoio && <p>{apoio}</p>}
+        <p>{aviso}</p>
+      </div>
     </form>
   )
 }
 
 /** Tela de entrar do painel e do admin. Suspensão só existe no painel. */
-export function TelaDeEntrar({ titulo, apoio }: { titulo: string; apoio?: string }) {
+export function TelaDeEntrar({
+  titulo,
+  apoio,
+  aviso,
+}: {
+  titulo: string
+  apoio?: string
+  /** Diz de quem é este endereço. Sempre visível e sem link. */
+  aviso: string
+}) {
   const cliente = useQueryClient()
   // A consulta também traz o cookie de CSRF antes do primeiro envio.
   const { data: eu, isPending } = useEu()
@@ -118,7 +132,7 @@ export function TelaDeEntrar({ titulo, apoio }: { titulo: string; apoio?: string
               <div className="grid gap-[18px]">
                 <Esqueleto className="h-[50px]" />
                 <Esqueleto className="h-[50px]" />
-                <Esqueleto className="h-12" />
+                <Esqueleto className="h-[46px]" />
               </div>
             </Carregando>
           ) : (
@@ -126,6 +140,7 @@ export function TelaDeEntrar({ titulo, apoio }: { titulo: string; apoio?: string
               sessaoTerminou={saida === 'SESSAO'}
               aoSuspender={() => setSuspensa(true)}
               apoio={apoio}
+              aviso={aviso}
             />
           )}
         </div>
