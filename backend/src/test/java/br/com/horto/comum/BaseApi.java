@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import br.com.horto.BaseIntegracao;
 import br.com.horto.endereco.ConsultaDns;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,7 +20,8 @@ import tools.jackson.databind.json.JsonMapper;
 public abstract class BaseApi extends BaseIntegracao {
 
     protected static final Map<String, String> JARDIM = Map.of("fundo", "#faf5e6", "papel", "#fffdf6",
-            "faixa", "#e1ebd3", "botao", "#c3d8ae", "preco", "#4d693b", "texto", "#463729", "contorno", "#b58e62");
+            "faixa", "#e1ebd3", "botao", "#c3d8ae", "preco", "#4d693b", "texto", "#463729", "contorno", "#b58e62",
+            "abertura", "#2c3a22");
 
     @Autowired
     protected MockMvc mvc;
@@ -80,7 +82,7 @@ public abstract class BaseApi extends BaseIntegracao {
         novo.put("whatsapp", "(00) 90000-0001");
         novo.put("email", slug + "@exemplo.com");
         novo.put("slug", slug);
-        novo.put("modelo", "CAPA");
+        novo.put("modelo", "PETALA");
         novo.put("cores", JARDIM);
         return novo;
     }
@@ -99,7 +101,7 @@ public abstract class BaseApi extends BaseIntegracao {
 
     protected static Map<String, Object> visual(int versao) {
         Map<String, Object> visual = new LinkedHashMap<>();
-        visual.put("modelo", "VITRINE");
+        visual.put("modelo", "CORES");
         visual.put("cores", JARDIM);
         visual.put("letra", "ITALIANA");
         visual.put("cantos", 20);
@@ -110,6 +112,38 @@ public abstract class BaseApi extends BaseIntegracao {
         visual.put("sobre", null);
         visual.put("versao", versao);
         return visual;
+    }
+
+    /** Produto simples, só com o que é obrigatório. */
+    protected static Map<String, Object> novoProduto(String nome, long preco) {
+        Map<String, Object> produto = new LinkedHashMap<>();
+        produto.put("nome", nome);
+        produto.put("categoria", "BUQUES");
+        produto.put("precoCentavos", preco);
+        produto.put("ocasioes", List.of());
+        produto.put("luz", List.of());
+        return produto;
+    }
+
+    /** Assinatura ligada: P de R$ 79,00 e M de R$ 119,00, com 10% por semana e 5% por quinzena. */
+    protected static Map<String, Object> clube(int versao) {
+        Map<String, Object> clube = new LinkedHashMap<>();
+        clube.put("ativo", true);
+        clube.put("descontoSemanal", 10);
+        clube.put("descontoQuinzenal", 5);
+        clube.put("tamanhos", List.of(tamanho("M", "Média", "Enche um vaso", 11900),
+                tamanho("P", "Pequena", null, 7900)));
+        clube.put("versao", versao);
+        return clube;
+    }
+
+    protected static Map<String, Object> tamanho(String tamanho, String nome, String apoio, long preco) {
+        Map<String, Object> novo = new LinkedHashMap<>();
+        novo.put("tamanho", tamanho);
+        novo.put("nome", nome);
+        novo.put("apoio", apoio);
+        novo.put("precoCentavos", preco);
+        return novo;
     }
 
     protected JsonNode ler(ResultActions resposta) throws Exception {

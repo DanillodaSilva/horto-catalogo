@@ -40,9 +40,12 @@ class LojasTest extends BaseApi {
         assertThat(coluna(id, "cast(hora_limite as char)")).isEqualTo("14:00:00");
         assertThat(coluna(id, "cast(dias_semana as char)")).isEqualTo("SEG,TER,QUA,QUI,SEX,SAB");
         VisualDados visual = lojas.visual(id);
-        assertThat(visual.letra()).isEqualTo(Letra.GILDA);
-        assertThat(visual.cantos()).isEqualTo(14);
+        assertThat(visual.letra()).isEqualTo(Letra.ITALIANA);
+        assertThat(visual.cantos()).isEqualTo(18);
         assertThat(visual.cores().contorno()).isEqualTo("#b58e62");
+        assertThat(visual.cores().abertura()).isEqualTo("#2c3a22");
+        assertThat(visual.frase()).isEqualTo("Dê flores que ninguém esquece");
+        assertThat(lojas.campoExtra(id)).isEqualTo(CampoExtra.OCASIOES);
         assertThat(dominios.definir(id, "d" + id + ".exemplo.com").status()).isEqualTo(StatusDominio.PENDENTE);
         assertThat(dominios.atual(id)).isEqualTo(
                 new DominioDados("d" + id + ".exemplo.com", StatusDominio.PENDENTE, null));

@@ -268,8 +268,8 @@ entrar "$admin" admin@example.com "$(da_senha ADMIN_SENHA_INICIAL)" > "$pasta/sa
 confere "o administrador entra, por HTTPS" tem '.email or .papel or .nome'
 criar_horto() { # <endereço> <nome>
   chamar "$admin" POST /api/admin/hortos "${json[@]}" "$(jq -n --arg s "$1" --arg n "$2" '{nome: $n, cidade: "Centro",
-    whatsapp: "5500900000001", email: ($s + "@example.com"), slug: $s, modelo: "CAPA", cores: {fundo: "#faf5e6",
-    papel: "#fffdf6", faixa: "#e1ebd3", botao: "#c3d8ae", preco: "#4d693b", texto: "#463729", contorno: "#b58e62"}}')"
+    whatsapp: "5500900000001", email: ($s + "@example.com"), slug: $s, modelo: "PETALA", cores: {fundo: "#faf5e6",
+    papel: "#fffdf6", faixa: "#e1ebd3", botao: "#c3d8ae", preco: "#4d693b", texto: "#463729", contorno: "#b58e62", abertura: "#463729"}}')"
 }
 criar_horto primeiro "Horto Primeiro" > "$pasta/primeiro.json"
 criar_horto segundo "Horto Segundo" > "$pasta/segundo.json"

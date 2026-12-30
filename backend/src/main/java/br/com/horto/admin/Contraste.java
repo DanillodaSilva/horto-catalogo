@@ -4,31 +4,46 @@ import br.com.horto.comum.erro.CodigoErro;
 import br.com.horto.comum.erro.ErroApi;
 import br.com.horto.endereco.Cores;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Contraste entre duas cores pela fórmula da WCAG, sem arredondar. */
 final class Contraste {
 
-    private static final double MINIMO = 3;
+    private static final double MINIMO = 4.5;
+    private static final String ILEGIVEL = "Esta cor deixa o texto difícil de ler.";
 
     private Contraste() {}
 
-    /** Recusa combinações em que texto, botão ou preço quase não aparecem. */
+    /** Recusa combinações difíceis de ler. O texto sobre faixa, botão e abertura é calculado. */
     static void exigir(Cores cores) {
         Map<String, String> erros = new LinkedHashMap<>();
-        if (entre(cores.texto(), cores.fundo()) < MINIMO) {
-            erros.put("cores.texto", mensagem("textos", "Textos"));
-        }
-        // O texto do botão usa a cor mais legível entre estas duas.
-        if (Math.max(entre(cores.texto(), cores.botao()), entre(cores.papel(), cores.botao())) < MINIMO) {
-            erros.put("cores.botao", mensagem("botões", "Botões"));
-        }
-        if (entre(cores.preco(), cores.papel()) < MINIMO) {
-            erros.put("cores.preco", mensagem("preços", "Preços"));
-        }
+        exigir(erros, "cores.texto", cores.texto(), cores.fundo());
+        exigir(erros, "cores.texto", cores.texto(), cores.papel());
+        exigir(erros, "cores.faixa", textoSobre(cores.faixa(), cores), cores.faixa());
+        exigir(erros, "cores.botao", textoSobre(cores.botao(), cores), cores.botao());
+        exigir(erros, "cores.abertura", textoSobre(cores.abertura(), cores), cores.abertura());
+        exigir(erros, "cores.preco", cores.preco(), cores.papel());
         if (!erros.isEmpty()) {
             throw new ErroApi(CodigoErro.VALIDACAO, erros);
         }
+    }
+
+    private static void exigir(Map<String, String> erros, String campo, String texto, String base) {
+        if (entre(texto, base) < MINIMO) {
+            erros.put(campo, ILEGIVEL);
+        }
+    }
+
+    /** Entre texto, papel e abertura, a mais legível; no empate vale essa ordem. O site faz a mesma conta. */
+    static String textoSobre(String cor, Cores cores) {
+        String melhor = cores.texto();
+        for (String outra : List.of(cores.papel(), cores.abertura())) {
+            if (entre(outra, cor) > entre(melhor, cor)) {
+                melhor = outra;
+            }
+        }
+        return melhor;
     }
 
     static double entre(String uma, String outra) {
@@ -45,9 +60,5 @@ final class Contraste {
     private static double linear(int canal) {
         double valor = canal / 255.0;
         return valor <= 0.04045 ? valor / 12.92 : Math.pow((valor + 0.055) / 1.055, 2.4);
-    }
-
-    private static String mensagem(String par, String cor) {
-        return "Não dá para salvar assim: " + par + " quase não aparecem. Escureça " + cor + ".";
     }
 }

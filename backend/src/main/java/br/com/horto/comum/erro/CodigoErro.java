@@ -15,6 +15,7 @@ public enum CodigoErro {
     LIMITE_ESPACO(409, "O espaço para fotos desta loja acabou. Fale com o suporte."),
     ITEM_EM_FALTA(409, "Um produto da lista não está disponível."),
     PRECO_MUDOU(409, "O preço mudou. Confira o novo total."),
+    ASSINATURA_MUDOU(409, "A assinatura mudou. Confira o novo valor."),
     DATA_INVALIDA(409, "Esta data não está mais disponível. Escolha outra."),
     MODALIDADE_INDISPONIVEL(409, "A loja mudou as opções de entrega. Confira a sua escolha."),
     CORPO_GRANDE(413, "Os dados enviados são grandes demais."),

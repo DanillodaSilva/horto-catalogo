@@ -23,6 +23,7 @@ class LojaVisual {
     private String corPreco;
     private String corTexto;
     private String corContorno;
+    private String corAbertura;
 
     @Enumerated(EnumType.STRING)
     private Letra letra;
@@ -37,11 +38,11 @@ class LojaVisual {
 
     protected LojaVisual() {}
 
-    /** Horto novo: letra, cantos e textos de partida; o resto é escolhido na criação. */
+    /** Horto novo: letra, cantos e textos vêm do estilo; o resto é escolhido na criação. */
     LojaVisual(long lojaId, Modelo modelo, Cores cores) {
         this.lojaId = lojaId;
-        copiar(new Visual(modelo, cores, Letra.GILDA, 14, null, null, "Flores para alegrar o dia",
-                "Monte sua lista e combine a retirada ou a entrega pelo WhatsApp.", null));
+        copiar(new Visual(modelo, cores, modelo.letraPadrao(), modelo.cantosPadrao(), null, null,
+                modelo.frasePadrao(), modelo.apoioPadrao(), null));
     }
 
     void alterar(Visual visual) {
@@ -58,6 +59,7 @@ class LojaVisual {
         corPreco = visual.cores().preco();
         corTexto = visual.cores().texto();
         corContorno = visual.cores().contorno();
+        corAbertura = visual.cores().abertura();
         letra = visual.letra();
         cantos = visual.cantos();
         capaId = visual.capaId();
@@ -65,6 +67,10 @@ class LojaVisual {
         frase = visual.frase();
         apoio = visual.apoio();
         sobre = visual.sobre();
+    }
+
+    Modelo modelo() {
+        return modelo;
     }
 
     Long lojaId() {
@@ -76,7 +82,8 @@ class LojaVisual {
     }
 
     VisualDados dados() {
-        Cores cores = new Cores(corFundo, corPapel, corFaixa, corBotao, corPreco, corTexto, corContorno);
+        Cores cores = new Cores(corFundo, corPapel, corFaixa, corBotao, corPreco, corTexto, corContorno,
+                corAbertura);
         return new VisualDados(modelo, cores, letra, cantos, capaId, logoId, frase, apoio, sobre, versao);
     }
 }
