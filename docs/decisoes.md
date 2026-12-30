@@ -48,5 +48,4 @@ O que foi decidido, por quê e o que isso causa.
 | O cartão da mensagem mantém as quebras de linha | A pessoa escreve o recado do jeito que quer que chegue | Outros caracteres de controle são tratados antes do envio |
 | A página de privacidade diz que o texto passa ao WhatsApp e pode ficar no histórico do navegador | O texto vai dentro do link aberto | O site não grava os dados, mas não promete que nada fica no aparelho |
 | Adiar o desenho da grade foi medido e descartado | Não houve ganho | A grade continua desenhada junto |
-| A grade não é adiada para depois da primeira tela | Medida duas vezes, não melhorou a carga | O catálogo é montado de uma vez, até 12 produtos |
 | Avisos do `gate.mjs` (skill de design) que contrariam a simulação aprovada não foram seguidos | A simulação é a fonte do visual | O resultado dessa verificação não é tratado como aprovação |
