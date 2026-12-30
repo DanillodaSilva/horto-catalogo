@@ -12,6 +12,9 @@ Fonte: Etapas 2 a 7, 9.1 a 9.3 e 11 do prompt, `docs/design.md` e as configuraç
 - `PUT` troca o recurso inteiro e devolve o estado novo, com a `versao` nova.
 - O nome "Horto" só existe em `app.nome` e `marca.ts`. Cookie, `meta` e chave de armazenamento usam nomes neutros (`SESSAO`, `app:contexto`, `lista:v1`).
 - **Repositório público**: segredo nunca tem valor padrão em YAML, script, teste, workflow ou documento. Variável de segredo vazia faz a partida falhar dizendo só o **nome** dela. E-mails de exemplo em `.test` ou `exemplo.com`.
+- Chaves do navegador, sempre com `comAlvo`: `localStorage` guarda `lista:v1` e `favoritas:v1`; `sessionStorage`, só `abertura:v1`, `movimento:v1` e `leve:v1`. **Dado de quem compra não entra em nenhuma.** `pedido:v1`, da versão anterior, é apagada ao abrir a loja.
+- Conjunto vazio (`ocasioes`, `luz`) é `[]`. Escolha única vazia (`cor`, `periodo` antigo) é `null`.
+- Campo desconhecido no JSON, em qualquer nível e rota, é 400 `REQUISICAO_INVALIDA`, sem citar nome nem valor. Configuração: `spring.jackson.deserialization.fail-on-unknown-properties: true`.
 
 ## 1. Resolução de endereço
 
@@ -108,7 +111,7 @@ Tipos na seção 6.
 { "codigo": "VALIDACAO", "mensagem": "Confira os campos marcados.",
   "campos": { "nome": "Escreva o nome do produto." } }
 ```
-`campos` é sempre objeto, `{}` quando vazio. Caminho com ponto e índice: `cores.texto`, `itens[0].quantidade`. O campo extra `dados` **(add)** existe só nos quatro conflitos de pedido.
+`campos` é sempre objeto, `{}` quando vazio. Caminho com ponto e índice: `cores.texto`, `itens[0].quantidade`. O campo extra `dados` **(add)** existe só nos cinco conflitos de pedido.
 
 | `codigo` | HTTP | `mensagem` |
 |---|---|---|
@@ -126,6 +129,7 @@ Tipos na seção 6.
 | `LIMITE_ESPACO` | 409 | O espaço para fotos desta loja acabou. Fale com o suporte. |
 | `ITEM_EM_FALTA` | 409 | Um produto da lista não está disponível. |
 | `PRECO_MUDOU` | 409 | O preço mudou. Confira o novo total. |
+| `ASSINATURA_MUDOU` | 409 | A assinatura mudou. Confira o novo valor. |
 | `DATA_INVALIDA` | 409 | Esta data não está mais disponível. Escolha outra. |
 | `MODALIDADE_INDISPONIVEL` **(add)** | 409 | A loja mudou as opções de entrega. Confira a sua escolha. |
 | `CORPO_GRANDE` | 413 | Os dados enviados são grandes demais. |
@@ -185,19 +189,38 @@ Tipos na seção 6.
 ```json
 { "nome": "Flor de Exemplo", "cidade": "Centro", "whatsapp": "5500900000001",
   "endereco": "https://flordeexemplo.exemplo.com",
-  "visual": { "modelo": "CAPA", "cores": { "fundo": "#faf5e6", "papel": "#fffdf6",
-      "faixa": "#e1ebd3", "botao": "#c3d8ae", "preco": "#4d693b", "texto": "#463729",
-      "contorno": "#b58e62" }, "letra": "GILDA", "cantos": 14,
+  "visual": { "modelo": "CORES", "cores": { "fundo": "#fffaf0", "papel": "#ffffff",
+      "faixa": "#ffecb8", "botao": "#3a2100", "preco": "#3a2100", "texto": "#2a1b0c",
+      "contorno": "#ffe3a0", "abertura": "#ffc62e" }, "letra": "GILDA", "cantos": 18,
       "capaId": "q8Zr0mT5yKc1bVn3xWd7Ag", "logoId": null,
-      "frase": "Flores para alegrar o dia", "apoio": null, "sobre": null },
+      "frase": "Que cor tem o seu dia?", "apoio": null, "sobre": null },
   "fazRetirada": true, "fazEntrega": true,
   "datas": { "primeiras": ["2027-01-12","2027-01-13","2027-01-14","2027-01-15","2027-01-16"],
       "primeira": "2027-01-12", "ultima": "2027-03-12",
       "diasSemana": ["SEG","TER","QUA","QUI","SEX","SAB"] },
-  "produtos": [ { "id": 31, "nome": "Vaso de barro", "categoria": "VASOS",
+  "produtos": [ { "id": 31, "nome": "Girassóis", "categoria": "BUQUES",
       "precoCentavos": 3990, "descricao": null, "tamanho": null, "cuidados": null,
-      "fotoId": null, "emFalta": false } ] }
+      "fotoId": null, "emFalta": false,
+      "ocasioes": ["AMOR","CASA"], "luz": [], "cor": "AMARELO" } ],
+  "clube": { "tamanhos": [ { "tamanho": "M", "nome": "Média", "apoio": "Enche um vaso", "precoCentavos": 11900 } ],
+      "descontoSemanal": 10, "descontoQuinzenal": 5 } }
 ```
+`clube` é `null` quando está desligado ou sem tamanho. `tamanhos`, `ocasioes` e `luz` saem na ordem do ENUM ou SET.
+
+**Assinatura**, em inteiros:
+```
+desconto = SEMANAL: descontoSemanal | QUINZENAL: descontoQuinzenal | MENSAL: 0
+entrega  = (precoCentavos * (100 - desconto) + 50) / 100        // divisão inteira
+entregas = SEMANAL 4 | QUINZENAL 2 | MENSAL 1
+mensal   = entrega * entregas
+```
+| Preço | Ritmo | Desconto | Entrega | Mensal |
+|---|---|---|---|---|
+| 11900 | SEMANAL | 10 | 10710 | 42840 |
+| 11900 | QUINZENAL | 5 | 11305 | 22610 |
+| 11900 | MENSAL | qualquer | 11900 | 11900 |
+| 100 | SEMANAL | 30 | 70 | 280 |
+| 200000 | SEMANAL | 0 | 200000 | 800000 |
 
 **Datas**
 ```
@@ -212,46 +235,72 @@ primeiras = até 5 dias de trabalho a partir de "primeira", sem passar de "ultim
 **`POST /api/publico/pedidos`**
 ```json
 { "chave": "8f0e0c52-6a0f-4c7e-9a35-0d5f3a4b1c22",
-  "itens": [ { "produtoId": 12, "quantidade": 2 }, { "produtoId": 31, "quantidade": 1 } ],
-  "dataDesejada": "2027-01-12", "modalidade": "ENTREGA", "totalVistoCentavos": 47790 }
+  "itens": [ { "produtoId": 12, "quantidade": 2 } ],
+  "dataDesejada": "2027-01-12", "periodo": "MANHA", "modalidade": "ENTREGA",
+  "clube": { "tamanho": "M", "ritmo": "SEMANAL", "vistoCentavos": 42840 },
+  "totalVistoCentavos": 86640 }
 ```
-Resposta `PedidoCriado`, 201 na primeira vez e 200 na repetição da `chave`:
+Resposta `PedidoCriado`, 201 na primeira vez e 200 na repetição da `chave`, sem conferir preço, data ou assinatura de novo:
 ```json
 { "numero": 12, "itens": [
-    { "nome": "Peônias com eucalipto", "precoCentavos": 21900, "quantidade": 2, "subtotalCentavos": 43800 },
-    { "nome": "Vaso de barro", "precoCentavos": 3990, "quantidade": 1, "subtotalCentavos": 3990 } ],
-  "totalCentavos": 47790, "dataDesejada": "2027-01-12", "modalidade": "ENTREGA" }
+    { "nome": "Peônias com eucalipto", "precoCentavos": 21900, "quantidade": 2, "subtotalCentavos": 43800 } ],
+  "totalCentavos": 86640, "dataDesejada": "2027-01-12", "periodo": "MANHA", "modalidade": "ENTREGA",
+  "clube": { "tamanho": "M", "ritmo": "SEMANAL", "nome": "Média", "centavos": 42840 } }
 ```
-- 400 `VALIDACAO`: 0 ou mais de 20 itens, produto repetido, quantidade fora de 1 a 20, `chave` que não é UUID.
-- Conflitos, por prioridade: `ITEM_EM_FALTA`, `MODALIDADE_INDISPONIVEL`, `PRECO_MUDOU`, `DATA_INVALIDA`. Vem **um** código, mas `dados` traz **tudo** atualizado, para a tela mostrar todas as mudanças de uma vez:
+- `clube` é `null` sem assinatura. `vistoCentavos` **(add)** é o valor mensal que a pessoa viu. `totalVistoCentavos` = itens + `vistoCentavos`. A taxa de entrega fica fora.
+- Uma assinatura por pedido, quantidade 1. `dataDesejada` é a data da primeira entrega.
+
+| 400 `VALIDACAO` | Campo | Mensagem |
+|---|---|---|
+| `itens` vazio e sem `clube` | `itens` | Escolha um produto ou uma assinatura. |
+| `itens` nulo, mais de 20, produto repetido | `itens` | as de hoje |
+| quantidade fora de 1 a 20 | `itens[0].quantidade` | a de hoje |
+| `periodo` nulo | `periodo` | Escolha manhã ou tarde. |
+| `clube` sem `tamanho` ou `ritmo` | `clube.tamanho`, `clube.ritmo` | Escolha o tamanho. / Escolha de quanto em quanto tempo. |
+| `vistoCentavos` nulo ou fora de 0 a 800000 | `clube.vistoCentavos` | Atualize a página. |
+| `chave` que não é UUID | `chave` | a de hoje |
+
+Nome, telefone, endereço, cartão ou qualquer outro campo extra: 400 `REQUISICAO_INVALIDA`. Valor fora de um ENUM também.
+
+**Conflitos (409), por prioridade:** `ITEM_EM_FALTA`, `MODALIDADE_INDISPONIVEL`, `PRECO_MUDOU`, `ASSINATURA_MUDOU`, `DATA_INVALIDA`. Vem **um** código, mas `dados` traz **tudo** atualizado.
+- `PRECO_MUDOU`: soma dos itens `OK` ≠ `totalVistoCentavos - vistoCentavos` (sem clube, `vistoCentavos` = 0).
+- `ASSINATURA_MUDOU`: desligada, sem o tamanho pedido, ou valor calculado ≠ `vistoCentavos`. Mudança só de nome ou apoio não é conflito: vale o nome atual.
 ```json
-{ "codigo": "PRECO_MUDOU", "mensagem": "O preço mudou. Confira o novo total.", "campos": {},
+{ "codigo": "ASSINATURA_MUDOU", "mensagem": "A assinatura mudou. Confira o novo valor.", "campos": {},
   "dados": {
-    "itens": [ { "produtoId": 12, "situacao": "OK", "precoCentavos": 9500 },
-               { "produtoId": 31, "situacao": "EM_FALTA", "precoCentavos": null } ],
-    "totalCentavos": 19000, "fazRetirada": true, "fazEntrega": true,
-    "datas": { "primeiras": ["2027-01-13"], "primeira": "2027-01-13",
-               "ultima": "2027-03-12", "diasSemana": ["QUA"] } } }
+    "itens": [ { "produtoId": 12, "situacao": "OK", "precoCentavos": 21900 } ],
+    "totalCentavos": 88800, "fazRetirada": true, "fazEntrega": true,
+    "datas": { "primeiras": ["2027-01-13"], "primeira": "2027-01-13", "ultima": "2027-03-12", "diasSemana": ["QUA"] },
+    "clube": { "tamanhos": [ { "tamanho": "M", "nome": "Média", "apoio": null, "precoCentavos": 12500 } ],
+               "descontoSemanal": 10, "descontoQuinzenal": 5 },
+    "clubeEscolhido": { "situacao": "OK", "centavos": 45000 } } }
 ```
-  `totalCentavos` soma só os itens `OK`. Excluído, de outra loja e inexistente dão o mesmo `INDISPONIVEL`, sem distinguir. O navegador usa o nome e o preço antigo que já tem.
-- Texto do cartão não existe no contrato. O front nunca o coloca nesse corpo.
-- A `chave` nasce com a lista e muda quando itens, data ou modalidade mudam e depois de cada 409. Em falha de rede, repete a mesma.
+- `dados.clube`: oferta atual da loja, igual a `GET /loja`; `null` se não há.
+- `dados.clubeEscolhido`: `null` se o pedido não tinha assinatura; senão `OK` com o valor novo, ou `INDISPONIVEL` com `centavos: null`.
+- `totalCentavos` soma os itens `OK` e a assinatura, se `OK`.
+- Item excluído, de outra loja ou inexistente dá o mesmo `INDISPONIVEL`, sem distinguir.
+- A `chave` nasce com a sacola e muda quando itens, assinatura, data, período ou modalidade mudam e depois de cada 409. Em falha de rede, repete a mesma.
+- Nome, telefone, endereço e cartão não existem no contrato. O front nunca os coloca neste corpo.
 
 ### 2.4 Painel (a loja sai da sessão)
 
 | Rota | Entrada | Saída |
 |---|---|---|
-| `GET /produtos` | — | 200 `{produtos: ProdutoPainel[], limite: 300}` |
+| `GET /produtos` | — | 200 `{produtos, limite: 300, campoExtra}` |
 | `POST /produtos` | `ProdutoEntrada` | 201 `ProdutoPainel` |
 | `PUT /produtos/{id}` | `ProdutoEntrada` + `versao` | 200 `ProdutoPainel` |
+| `GET /pedidos/agenda` | — | 200 `AgendaPainel` |
+| `GET /pedidos?periodo=&status=&antesDe=&assinatura=` | — | 200 `PedidosPainel` |
+| `GET /pedidos?dia=&ate=&status=` | — | 200 `PedidosPainel` |
+| `GET /clube` | — | 200 `ClubePainel` |
+| `PUT /clube` | `ClubeEntrada` | 200 `ClubePainel` |
+| `GET /link` | — | 200 `LinkPainel` |
 | `PUT /produtos/{id}/venda` | `{aVenda}` | 200 `ProdutoPainel` |
 | `DELETE /produtos/{id}` | — | 204; repetido, 404 |
 | `POST /midia` | multipart `arquivo` | 201 `{id}` |
-| `GET /pedidos?periodo=&status=&antesDe=` | — | 200 `PedidosPainel` |
 | `PUT /pedidos/{numero}/status` | `{status}` | 200 `PedidoPainel` |
 | `GET /atendimento` | — | 200 `Atendimento` |
 | `PUT /atendimento` | `AtendimentoEntrada` | 200 `Atendimento` |
-| `GET /link` | — | 200 `LinkPainel` |
 
 - Não há `GET /produtos/{id}`: a edição lê da lista em cache.
 - `/venda` não confere `versao` (o último toque vale), mas aumenta. Excluir põe `midia_id = NULL`, e a foto sai na limpeza diária.
@@ -260,7 +309,74 @@ Resposta `PedidoCriado`, 201 na primeira vez e 200 na repetição da `chave`:
 - 30 por página, `numero` decrescente. Próxima página com `antesDe={menor numero recebido}`, que não repete item quando chega pedido novo. `existePedido` separa "nenhum pedido ainda" de "nenhum no período".
 - Status aceita os três valores; repetir o atual responde 200.
 - `Atendimento.primeiraData` é a do valor **salvo**.
-- `/link` traz endereço oficial, nome, cidade, frase, visual e até 3 fotos dos produtos mais novos com foto, incluindo os em falta.
+
+**O painel nunca recebe nome de modelo, letra nem cores**, em nenhuma resposta. Não existe rota de visual. Sessão de horto em `/api/admin/**` recebe 404.
+
+**Produtos**
+```json
+{ "nome": "Girassóis", "categoria": "BUQUES", "precoCentavos": 3990, "descricao": null,
+  "tamanho": null, "cuidados": null, "fotoId": null,
+  "ocasioes": ["AMOR"], "luz": [], "cor": null, "versao": 3 }
+```
+- `ocasioes` e `luz` são obrigatórios, sem repetição; `[]` é válido. Ausente ou nulo: 400 no campo, "Atualize a página." Assim uma aba antiga não apaga marcações.
+- `campoExtra`: PETALA `OCASIOES`, MATA `LUZ`, CORES `COR`, os outros `null`. A tela mostra só esse campo e **devolve os outros dois como recebeu**. Trocar de estilo não apaga nada.
+- O preço no cartão usa o mesmo `PUT`, com o produto inteiro e a `versao`.
+
+**Agenda**
+```json
+{ "mes": "2026-12", "vendidoCentavos": 128400, "esperando": 3,
+  "dias": [ { "data": "2026-12-30", "pedidos": 2 }, { "data": "2026-12-31", "pedidos": 0 },
+            { "data": "2027-01-01", "pedidos": 0 }, { "data": "2027-01-02", "pedidos": 1 },
+            { "data": "2027-01-03", "pedidos": 0 }, { "data": "2027-01-04", "pedidos": 0 },
+            { "data": "2027-01-05", "pedidos": 0 } ] }
+```
+- Sempre 7 dias, de hoje (SP) a hoje + 6, por `data_desejada`, sem `NAO_VENDEU`.
+- `vendidoCentavos`: `VENDIDO` com `status_em` em [dia 1 às 00:00 SP, dia 1 do mês seguinte às 00:00 SP). "Desfazer" (volta a `ENVIADO`) tira do total.
+- `esperando`: todos os `ENVIADO`, de qualquer data.
+
+**Pedidos**
+```json
+{ "resumo": { "recebidos": 1, "vendidos": 0, "valorVendidoCentavos": 0 },
+  "pedidos": [ { "numero": 12, "itens": [ { "nome": "Girassóis", "precoCentavos": 3990, "quantidade": 1,
+        "subtotalCentavos": 3990, "fotoId": "q8Zr0mT5yKc1bVn3xWd7Ag" } ],
+      "totalCentavos": 46830, "dataDesejada": "2027-01-12", "periodo": "MANHA", "modalidade": "ENTREGA",
+      "clube": { "tamanho": "M", "ritmo": "SEMANAL", "nome": "Média", "centavos": 42840 },
+      "status": "ENVIADO", "criadoEm": "2027-01-10T13:05:00Z", "statusEm": "2027-01-10T13:05:00Z" } ],
+  "temMais": false, "existePedido": true }
+```
+- `dia=AAAA-MM-DD` filtra por `data_desejada`. `ate` **(add)** estende a faixa até essa data, inclusive, para "Próximas entregas" (hoje a hoje + 6). Com `dia`: `periodo`, `antesDe` e `assinatura` são ignorados; ordem por data e `numero` crescentes; até 200 pedidos, e `temMais` avisa se cortou; `resumo` cobre a faixa; `NAO_VENDEU` aparece, para poder desfazer.
+- `ate` sem `dia`, antes de `dia` ou mais de 31 dias depois, e data malformada: 400 `VALIDACAO` em `ate` ou `dia`.
+- `assinatura=true` **(add)** traz só pedidos com assinatura, na paginação comum. O `resumo` também se limita a eles.
+- `fotoId` é o do produto hoje; `null` se ele saiu do catálogo ou não tem foto.
+- `periodo` é `null` nos pedidos anteriores à V6: a tela mostra só a data.
+
+**Assinaturas**
+```json
+{ "ativo": true, "descontoSemanal": 10, "descontoQuinzenal": 5,
+  "tamanhos": [ { "tamanho": "P", "nome": "Pequena", "apoio": null, "precoCentavos": 7900 },
+                { "tamanho": "M", "nome": "Média", "apoio": "Enche um vaso", "precoCentavos": 11900 } ],
+  "versao": 1 }
+```
+- `PUT` recebe o mesmo formato e troca tudo. Loja que nunca salvou: `GET` devolve `ativo: false`, descontos 0, `tamanhos: []`, `versao: 0`.
+- O primeiro `PUT`, com `versao: 0`, **cria a linha já com `versao` 1**. Criada com 0, um segundo envio simultâneo não seria recusado. Versão velha: 409 `VERSAO_DESATUALIZADA`.
+- A transação trava a linha da loja antes (`travarParaPedido`), a mesma trava do pedido.
+- Pedidos já feitos não mudam: nome e valor ficam gravados neles.
+
+| Regra | Campo | Mensagem |
+|---|---|---|
+| desconto 0 a 30 | `descontoSemanal`, `descontoQuinzenal` | Use um desconto de 0 a 30%. |
+| ligada exige 1 tamanho | `tamanhos` | Preencha pelo menos um tamanho para ligar. |
+| até 3, sem repetir | `tamanhos` | Cada tamanho aparece uma vez. |
+| nome 1 a 30 | `tamanhos[0].nome` | Escreva o nome do tamanho. |
+| apoio até 40 | `tamanhos[0].apoio` | Use até 40 letras. |
+| preço 100 a 200000 | `tamanhos[0].precoCentavos` | Use um preço de R$ 1,00 a R$ 2.000,00. |
+
+**Meu link**
+```json
+{ "endereco": "https://flordeexemplo.exemplo.com", "nome": "Flor de Exemplo", "cidade": "Centro",
+  "fotos": ["q8Zr0mT5yKc1bVn3xWd7Ag"] }
+```
+Até 6 fotos dos produtos mais novos com foto, incluindo os em falta. Sem `visual`, `frase` nem logo: a tela usa a primeira foto como imagem do perfil.
 
 ### 2.5 Admin
 
@@ -280,12 +396,65 @@ Resposta `PedidoCriado`, 201 na primeira vez e 200 na repetição da `chave`:
 
 - **Visual e domínio salvam separadamente.** Domínio não muda `visual.versao`, e a resposta traz só domínio e endereço, para a tela não apagar o rascunho do visual.
 - `loja.versao` (dados e atendimento) e `loja_visual.versao` são independentes. Mudar status não altera nenhuma.
-- `HortoNovo` recebe as 7 `cores`; o nome da combinação fica só no front. Os demais valores iniciais: `docs/design.md` 6.3.
 - Criar horto é uma transação única: loja, visual e usuário.
 - WhatsApp: o servidor tira o que não é dígito, põe `55` se vierem 10 ou 11 dígitos e confere `^55\d{10,11}$`. `cidade` pode ser nula.
 - `produtosPrevia`: até 12 mais novos. Vazio: o front usa os 6 de exemplo.
 - Senha provisória: `SecureRandom`, só nesses dois retornos. No front fica em memória, **nunca** no `state` da rota, que o navegador grava no histórico.
-- Contraste (WCAG, limiar 0,04045, sem arredondar): cor do texto do botão = `texto` ou `papel`, a de maior contraste (empate: `texto`). Abaixo de 3, 400 em `cores.texto`, `cores.botao` ou `cores.preco`.
+- `HortoNovo` recebe `modelo` e as 8 `cores`. Letra, cantos, frase e apoio iniciais vêm da tabela do modelo.
+- `HortoResumo` ganha `pedidosNoMes` (`criado_em` no mês em SP) e `vendasNoMes` (`VENDIDO` com `status_em` no mês). `HortosAdmin.resumo` ganha a soma dos dois. `pedidos` e `pedidosRecebidos` continuam.
+
+`POST /hortos`:
+```json
+{ "nome": "Flor de Exemplo", "cidade": "Centro", "whatsapp": "00900000001", "email": "horto@exemplo.com",
+  "slug": "flordeexemplo", "modelo": "PETALA",
+  "cores": { "fundo": "#fff4f2", "papel": "#ffffff", "faixa": "#ffd9d6", "botao": "#d81e5b",
+    "preco": "#b31248", "texto": "#33111f", "contorno": "#efcfcd", "abertura": "#2b0c1a" } }
+```
+`PUT /hortos/{id}/visual` (a resposta é igual, com a `versao` nova):
+```json
+{ "modelo": "PETALA", "cores": { "fundo": "#fff4f2", "papel": "#ffffff", "faixa": "#ffd9d6", "botao": "#d81e5b",
+    "preco": "#b31248", "texto": "#33111f", "contorno": "#efcfcd", "abertura": "#2b0c1a" },
+  "letra": "ITALIANA", "cantos": 18, "capaId": null, "logoId": null,
+  "frase": "Dê flores que ninguém esquece", "apoio": null, "sobre": null, "versao": 4 }
+```
+Item de `GET /hortos`, só os números: `{ "produtos": 12, "pedidos": 40, "pedidosNoMes": 7, "vendasNoMes": 4 }`.
+Resumo: `{ "noAr": 6, "pausados": 0, "pedidosRecebidos": 240, "pedidosNoMes": 31, "vendasNoMes": 18 }`.
+
+**Modelos** (padrões ao criar horto e ao aceitar "as cores e a letra dele")
+
+| Modelo | fundo | papel | faixa | botao | preco | texto | contorno | abertura | Letra | Cantos |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `PETALA` | `#fff4f2` | `#ffffff` | `#ffd9d6` | `#d81e5b` | `#b31248` | `#33111f` | `#efcfcd` | `#2b0c1a` | `ITALIANA` | 18 |
+| `MATA` | `#f3f6ea` | `#ffffff` | `#d5e6c4` | `#2c7a3f` | `#17552a` | `#132a1b` | `#d3dfc3` | `#0c2417` | `QUICKSAND` | 26 |
+| `CORES` | `#fffaf0` | `#ffffff` | `#ffecb8` | `#3a2100` | `#3a2100` | `#2a1b0c` | `#ffe3a0` | `#ffc62e` | `GILDA` | 18 |
+| `TRACO` | `#fbfcfb` | `#ffffff` | `#dcebee` | `#c53d1a` | `#a9330f` | `#16211d` | `#d5dfdc` | `#d9eef0` | `POIRET` | 26 |
+| `NOITE` | `#0e0d15` | `#17151f` | `#d6ff5a` | `#ff4f8b` | `#d6ff5a` | `#f5f2ea` | `#34303f` | `#08070d` | `TILTNEON` | 10 |
+| `RODA` | `#fff5fa` | `#ffffff` | `#ffd3e4` | `#d3165f` | `#00563c` | `#3a0a22` | `#ffc3da` | `#ff8fbe` | `SHRIKHAND` | 26 |
+
+| Modelo | Frase inicial | Apoio inicial | `campoExtra` |
+|---|---|---|---|
+| `PETALA` | Dê flores que ninguém esquece | Buquês montados à mão, um por vez, com o cartão escrito do seu jeito. | `OCASIOES` |
+| `MATA` | Traga o mato para casa | Plantas em vaso, prontas para viver com você. | `LUZ` |
+| `CORES` | Que cor tem o seu dia? | Toque em uma cor. A gente mostra a flor. | `COR` |
+| `TRACO` | Pouca flor, muito gesto | Hastes escolhidas uma a uma, para casas pequenas e dias grandes. | `null` |
+| `NOITE` | Flores para depois do sol | Passe a luz pelo escuro. Achou uma flor? Toque nela. | `null` |
+| `RODA` | Gira a flor, sai um buquê | Não sabe o que escolher? Deixe a flor decidir. | `null` |
+
+**Contraste** (WCAG, limiar 0,04045, sem arredondar)
+- `textoSobre(cor)` = entre `texto`, `papel` e `abertura`, o de maior contraste; no empate, vale essa ordem. Front e servidor usam a mesma conta.
+- Mínimo **4,5** em todos os pares; cada falha marca o campo com 400 "Esta cor deixa o texto difícil de ler.":
+
+| Campo | Par conferido |
+|---|---|
+| `cores.texto` | `texto` × `fundo` e `texto` × `papel` |
+| `cores.faixa` | `textoSobre(faixa)` × `faixa` |
+| `cores.botao` | `textoSobre(botao)` × `botao` |
+| `cores.abertura` | `textoSobre(abertura)` × `abertura` |
+| `cores.preco` | `preco` × `papel` |
+
+- Título grande aceitaria 3, mas divide as cores com texto comum, então vale 4,5. `contorno` não leva texto.
+- Preço nunca aparece sobre `fundo`, `faixa` ou `abertura`. Botão sobre a cor de abertura leva contorno ou outra cor: `botao` × `abertura` dá só 2,45 na RODA, 3,09 na MATA e 3,64 na PETALA.
+- Cor fixa do desenho de um estilo (neon, amarelo da roda) fica no CSS dele, com o texto também fixo e conferido.
 
 ### 2.6 Fotos
 `GET /midia/{id}/{tamanho}`:
@@ -416,6 +585,44 @@ public final class CalculadoraDeDatas {
 
 **Demonstração (add)**: `db/demo/hortos.json` e `db/demo/fotos/` (Banco); `br.com.horto.demo.CargaDemo`, `@Profile("demo")` (Backend B), que passa pelos serviços e só roda sem lojas. SQL não serve: a senha vem de `DEMO_SENHA` e as fotos passam pelo tratamento.
 
+### 3.5 Lojas vivas
+O que muda ou se soma aos pacotes acima.
+
+comum <- endereco <- seguranca <- midia <- admin
+comum, endereco <- clube
+comum, endereco, midia, clube <- produtos, pedidos      (pedidos também usa produtos)
+```java
+// comum.portas (add)
+public enum Ocasiao { AMOR, MAE, ANIVERSARIO, DESCULPA, CASA }
+public enum Luz { SOMBRA, CLARO, MANHA, PLENO }
+public enum CorDaFlor { AMARELO, VERMELHO, AZUL, BRANCO, ROSA }
+public record ProdutoPublico(long id, String nome, Categoria categoria, long precoCentavos, String descricao,
+    String tamanho, String cuidados, String fotoId, boolean emFalta,
+    List<Ocasiao> ocasioes, List<Luz> luz, CorDaFlor cor) {}
+public interface PedidosDaLoja {
+  Map<Long, Long> contar(Collection<Long> lojaIds);
+  Map<Long, MesDaLoja> noMes(Collection<Long> lojaIds);   // loja ausente = zeros
+}
+public record MesDaLoja(long pedidos, long vendas) {}
+// endereco
+public enum CampoExtra { OCASIOES, LUZ, COR }
+public enum Modelo { PETALA, MATA, CORES, TRACO, NOITE, RODA;
+  /* letraPadrao(), cantosPadrao(), frasePadrao(), apoioPadrao(), campoExtra() */ }
+CampoExtra campoExtra(long lojaId);                       // em Lojas; produtos não lê o visual
+// clube: dono de clube e clube_tamanho
+public enum TamanhoDoClube { P, M, G }
+public enum RitmoDoClube { SEMANAL, QUINZENAL, MENSAL }
+public interface Clubes {
+  ClubePublico publico(long lojaId);                      // null se desligado ou sem tamanho
+  Optional<ValorDoClube> valor(long lojaId, TamanhoDoClube t, RitmoDoClube r);
+}
+public record ValorDoClube(String nome, long centavos) {}
+public final class CalculoDoClube { static long mensal(long preco, int descSemanal, int descQuinzenal, RitmoDoClube r); }
+// pedidos
+public enum PeriodoDoDia { MANHA, TARDE }
+```
+Controller `/api/painel/clube` no pacote `clube`; `/api/painel/pedidos/agenda` em `pedidos`. Os dois SET usam conversor no molde de `ConversorDiasSemana`, com lista vazia gravada como `''`. A carga de demonstração cria os seis hortos (regra em 4.5).
+
 ## 4. Banco
 
 ### 4.1 Ordem
@@ -428,6 +635,7 @@ Não há ciclo: `midia` depende só de `loja`, e `loja_visual` e `produto` depen
 | V3 | `produto` |
 | V4 | `pedido`, `pedido_item` |
 | V5 | coluna `loja_dominio.conferencias_erradas` |
+| V6 | `clube`, `clube_tamanho`; colunas em `loja_visual`, `produto` e `pedido` |
 
 ### 4.2 DDL
 `A` abrevia `CHARACTER SET ascii COLLATE ascii_bin`. Todas `ENGINE=InnoDB`.
@@ -515,7 +723,66 @@ CREATE TABLE pedido_item (
   CONSTRAINT ck_item_preco CHECK (preco_centavos BETWEEN 1 AND 999999));
 -- V5
 ALTER TABLE loja_dominio ADD COLUMN conferencias_erradas INT NOT NULL DEFAULT 0;
+-- V6
+-- 1. modelo em três passos: ampliar, converter, remover
+ALTER TABLE loja_visual
+  MODIFY modelo ENUM('CAPA','VITRINE','REVISTA','PETALA','MATA','CORES','TRACO','NOITE','RODA') NOT NULL DEFAULT 'PETALA';
+UPDATE loja_visual SET modelo = CASE modelo
+  WHEN 'CAPA' THEN 'PETALA' WHEN 'VITRINE' THEN 'CORES' WHEN 'REVISTA' THEN 'MATA' ELSE modelo END;
+ALTER TABLE loja_visual
+  MODIFY modelo ENUM('PETALA','MATA','CORES','TRACO','NOITE','RODA') NOT NULL DEFAULT 'PETALA';
+-- 2. letras e cor de abertura
+ALTER TABLE loja_visual
+  MODIFY letra ENUM('GILDA','CORMORANT','BELLOTA','ITALIANA','QUICKSAND','POIRET','TILTNEON','SHRIKHAND') NOT NULL DEFAULT 'GILDA',
+  ADD COLUMN cor_abertura CHAR(7) CHARACTER SET ascii COLLATE ascii_bin NULL AFTER cor_contorno;
+UPDATE loja_visual SET cor_abertura = cor_texto;
+ALTER TABLE loja_visual
+  MODIFY cor_abertura CHAR(7) CHARACTER SET ascii COLLATE ascii_bin NOT NULL;
+ALTER TABLE loja_visual DROP CHECK ck_visual_cores;
+ALTER TABLE loja_visual ADD CONSTRAINT ck_visual_cores CHECK (
+  REGEXP_LIKE(cor_fundo, '^#[0-9a-f]{6}\\z', 'c') AND REGEXP_LIKE(cor_papel, '^#[0-9a-f]{6}\\z', 'c')
+  AND REGEXP_LIKE(cor_faixa, '^#[0-9a-f]{6}\\z', 'c') AND REGEXP_LIKE(cor_botao, '^#[0-9a-f]{6}\\z', 'c')
+  AND REGEXP_LIKE(cor_preco, '^#[0-9a-f]{6}\\z', 'c') AND REGEXP_LIKE(cor_texto, '^#[0-9a-f]{6}\\z', 'c')
+  AND REGEXP_LIKE(cor_contorno, '^#[0-9a-f]{6}\\z', 'c') AND REGEXP_LIKE(cor_abertura, '^#[0-9a-f]{6}\\z', 'c'));
+-- 3. produto
+ALTER TABLE produto
+  ADD COLUMN ocasioes SET('AMOR','MAE','ANIVERSARIO','DESCULPA','CASA') NOT NULL DEFAULT '',
+  ADD COLUMN luz SET('SOMBRA','CLARO','MANHA','PLENO') NOT NULL DEFAULT '',
+  ADD COLUMN cor ENUM('AMARELO','VERMELHO','AZUL','BRANCO','ROSA') NULL;
+-- 4. clube
+CREATE TABLE clube (
+  loja_id BIGINT NOT NULL, ativo BOOLEAN NOT NULL DEFAULT FALSE,
+  desconto_semanal TINYINT NOT NULL DEFAULT 0, desconto_quinzenal TINYINT NOT NULL DEFAULT 0,
+  versao INT NOT NULL DEFAULT 0,
+  CONSTRAINT pk_clube PRIMARY KEY (loja_id),
+  CONSTRAINT fk_clube_loja FOREIGN KEY (loja_id) REFERENCES loja (id),
+  CONSTRAINT ck_clube_descontos CHECK (desconto_semanal BETWEEN 0 AND 30 AND desconto_quinzenal BETWEEN 0 AND 30)
+) ENGINE=InnoDB;
+CREATE TABLE clube_tamanho (
+  loja_id BIGINT NOT NULL, tamanho ENUM('P','M','G') NOT NULL, nome VARCHAR(30) NOT NULL,
+  apoio VARCHAR(40) NULL, preco_centavos BIGINT NOT NULL,
+  CONSTRAINT pk_clube_tamanho PRIMARY KEY (loja_id, tamanho),
+  CONSTRAINT fk_tamanho_clube FOREIGN KEY (loja_id) REFERENCES clube (loja_id),
+  CONSTRAINT ck_tamanho_preco CHECK (preco_centavos BETWEEN 100 AND 200000)
+) ENGINE=InnoDB;
+-- 5. pedido
+ALTER TABLE pedido
+  ADD COLUMN periodo ENUM('MANHA','TARDE') NULL,
+  ADD COLUMN clube_tamanho ENUM('P','M','G') NULL,
+  ADD COLUMN clube_ritmo ENUM('SEMANAL','QUINZENAL','MENSAL') NULL,
+  ADD COLUMN clube_nome VARCHAR(30) NULL,
+  ADD COLUMN clube_centavos BIGINT NULL,
+  ADD CONSTRAINT ck_pedido_clube CHECK (
+    (clube_tamanho IS NULL AND clube_ritmo IS NULL AND clube_nome IS NULL AND clube_centavos IS NULL)
+    OR (clube_tamanho IS NOT NULL AND clube_ritmo IS NOT NULL AND clube_nome IS NOT NULL
+        AND clube_centavos IS NOT NULL AND clube_centavos BETWEEN 100 AND 800000)),
+  ADD INDEX ix_pedido_data (loja_id, data_desejada);
 ```
+- **Visual antigo:** só `modelo` muda e `cor_abertura` recebe `cor_texto`. Cores, letra, cantos, frase, capa e logo ficam como estavam. O banco confere só o formato das cores, não o contraste: visual antigo entre 3 e 4,5 continua no ar, e o editor pede a correção no próximo "Salvar".
+- `CHECK` com valor nulo passa no MySQL, por isso os `IS NULL` e `IS NOT NULL` explícitos.
+- `clube_centavos` mínimo de 100: a menor assinatura possível é a mensal de 100.
+- `periodo` obrigatório é regra do servidor; no banco é nulo só nos pedidos anteriores.
+- DDL no MySQL não tem rollback: se a V6 parar no meio, voltar pelo backup feito antes de publicar.
 - A chave composta `(loja_id, midia_id)` faz o banco recusar foto de outra loja. `uk_midia_loja` existe para isso.
 - Nenhuma FK usa `ON DELETE` ou `ON UPDATE` com ação: o MySQL proíbe isso em coluna com `CHECK`.
 - Id da foto: 16 bytes de `SecureRandom` em Base64 URL sem preenchimento (22 caracteres). Precisa de `ascii_bin`: na ordenação padrão, `A` e `a` seriam o mesmo id.
@@ -527,8 +794,8 @@ fora da transação: validar o formato e contar o limite por IP
 1. SELECT ... FROM loja WHERE id = ? FOR UPDATE      <- PRIMEIRO comando da transação
 2. loja PAUSADA -> 503
 3. SELECT pedido por (loja_id, chave) -> existe: devolve 200, sem revalidar preço ou data
-4. lê os produtos, confere tudo; qualquer conflito -> 409 e rollback
-5. INSERT pedido (numero = proximo_pedido) e INSERT itens
+4. lê os produtos e, se houver, a assinatura (`Clubes.valor`); confere tudo; qualquer conflito -> 409 e rollback
+5. INSERT pedido (numero = proximo_pedido, periodo e os quatro campos do clube) e INSERT itens (pode ser nenhum)
 6. UPDATE loja SET proximo_pedido = proximo_pedido + 1 WHERE id = ?
 commit -> 201
 ```
@@ -546,6 +813,11 @@ UPDATE usuario SET bloqueado_ate = IF(tentativas + 1 >= 5, ?, bloqueado_ate), te
   O MySQL aplica da esquerda para a direita; invertido, bloqueia no 4º erro. Gravar em transação própria, porque a exceção de login faria rollback. Bloqueio vencido zera a contagem antes; login certo zera os dois.
 - Limite de 300 produtos: contar os não excluídos após travar a linha da loja.
 - Limpeza diária (03:30 em SP): fotos com mais de 24 h, menos as de `UsoDeMidia`; apagar a linha, confirmar e só então apagar os arquivos. Se a FK recusar, pular.
+
+### 4.5 Carga de demonstração (só perfil `demo`)
+- Seis endereços: `ateliepetala` PETALA, `hortodovale` MATA, `flordeexemplo` CORES, `linhaecaule` TRACO, `jasmimdanoite` NOITE, `donagira` RODA. Cria só os que faltam.
+- Em um dos três antigos, põe visual, produtos que faltam pelo nome e clube **só se `cor_abertura = cor_texto`** (marca de linha recém-convertida). Assim, reiniciar não desfaz mudança feita no admin.
+- Nunca apaga nem toca em outro endereço.
 
 ## 5. Entrega do site
 
@@ -568,7 +840,7 @@ UPDATE usuario SET bloqueado_ate = IF(tentativas + 1 >= 5, ?, bloqueado_ate), te
 
 ### 5.2 robots e sitemap
 - Loja: libera tudo menos `/lista` e `/pronto`, com `Sitemap: {oficial}/sitemap.xml`. Painel e admin: não bloquear no `robots.txt`, senão o buscador não lê o `noindex`; usar também `X-Robots-Tag: noindex`.
-- `sitemap.xml`, só na loja ativa: `/`, `/privacidade` e `/p/{id}`. Pausada, 503. Outros contextos, 404.
+- `sitemap.xml`, só na loja ativa: `/`, `/privacidade` e `/p/{id}`. `/produto/{id}` é apelido: o front troca por `/p/{id}`. Pausada, 503. Outros contextos, 404.
 
 ### 5.3 Cabeçalhos
 Escritos em um lugar só (`comum`, chamado pelo `FiltroEndereco`); desligar os do Spring Security.
@@ -587,7 +859,8 @@ Strict-Transport-Security: max-age=31536000      (só prod; sem includeSubDomain
 ### 5.4 Escolha da parte no front
 - Uma entrada (`src/main.tsx`), com `import()` de `./loja/App`, `./painel/App` ou `./admin/App`. As páginas de sistema (pausada, neutra, 404) são pedaços próprios.
 - Contexto: `meta app:contexto`; sem ela (Vite), cookie `dev_host`; senão, primeiro rótulo do host: `admin`, `painel`, sem rótulo ou `www` = neutro, resto = loja.
-- **`main.tsx` e `loja/` não importam `marca.ts`**: só painel, admin e a página neutra.
+- **`main.tsx` e `loja/` não importam `marca.ts`.** `main.tsx` e `painel/` não importam `tema/estilos` nem `loja/`: o painel usa um tema neutro só. `peso.mjs` falha se isso acontecer.
+- Cada estilo é um `import()` próprio, escolhido por `visual.modelo`.
 - `/_dev` fica em `src/config/dev/`, importado em `main.tsx` dentro de `if (import.meta.env.DEV)`, e some do build.
 - Link do painel e prévia do endereço: derivar de `location.host`, tirando `admin.` ou `www.`.
 - Em `vite:preloadError`, recarregar uma única vez: depois de publicar, os pedaços antigos não existem mais.
@@ -595,110 +868,7 @@ Strict-Transport-Security: max-age=31536000      (só prod; sem includeSubDomain
 ## 6. TypeScript
 
 ### 6.1 `frontend/src/api/tipos.ts`
-```ts
-export type Contexto = 'LOJA' | 'PAUSADA' | 'PAINEL' | 'ADMIN' | 'NEUTRO' | 'DESCONHECIDO';
-export type DiaSemana = 'SEG' | 'TER' | 'QUA' | 'QUI' | 'SEX' | 'SAB' | 'DOM';
-export type Categoria = 'BUQUES' | 'ARRANJOS' | 'PLANTAS' | 'VASOS';
-export type Modalidade = 'RETIRADA' | 'ENTREGA';
-export type StatusPedido = 'ENVIADO' | 'VENDIDO' | 'NAO_VENDEU';
-export type StatusLoja = 'ATIVA' | 'PAUSADA';
-export type Modelo = 'CAPA' | 'VITRINE' | 'REVISTA';
-export type Letra = 'GILDA' | 'CORMORANT' | 'BELLOTA' | 'ITALIANA' | 'QUICKSAND';
-export type Periodo = '7D' | '30D' | 'TUDO';
-export type TamanhoFoto = 'pequena' | 'grande' | 'logo';
-
-export type CodigoErro =
-  | 'VALIDACAO' | 'REQUISICAO_INVALIDA' | 'CREDENCIAIS_INVALIDAS' | 'NAO_AUTENTICADO'
-  | 'LOJA_SUSPENSA' | 'TROCAR_SENHA' | 'CSRF_INVALIDO' | 'NAO_ENCONTRADO' | 'METODO_NAO_PERMITIDO'
-  | 'VERSAO_DESATUALIZADA' | 'LIMITE_PRODUTOS' | 'LIMITE_ESPACO' | 'ITEM_EM_FALTA' | 'PRECO_MUDOU'
-  | 'DATA_INVALIDA' | 'MODALIDADE_INDISPONIVEL' | 'CORPO_GRANDE' | 'FOTO_GRANDE' | 'FOTO_TIPO'
-  | 'FOTO_INVALIDA' | 'LOGIN_BLOQUEADO' | 'LIMITE_PEDIDOS' | 'LIMITE_FOTOS' | 'LOJA_INDISPONIVEL'
-  | 'SERVIDOR_OCUPADO' | 'ERRO_INTERNO';
-export interface ErroResposta {
-  codigo: CodigoErro; mensagem: string; campos: Record<string, string>; dados?: PedidoConflito;
-}
-
-export interface Eu {
-  papel: 'ADMIN' | 'LOJA'; email: string; trocarSenha: boolean; loja: { nome: string } | null;
-}
-
-export interface Cores {
-  fundo: string; papel: string; faixa: string; botao: string; preco: string; texto: string; contorno: string;
-}
-export interface Visual {
-  modelo: Modelo; cores: Cores; letra: Letra; cantos: number;
-  capaId: string | null; logoId: string | null;
-  frase: string; apoio: string | null; sobre: string | null;
-}
-export interface VisualAdmin extends Visual { versao: number }
-export type VisualEntrada = VisualAdmin;
-
-export interface ProdutoPublico {
-  id: number; nome: string; categoria: Categoria; precoCentavos: number;
-  descricao: string | null; tamanho: string | null; cuidados: string | null;
-  fotoId: string | null; emFalta: boolean;
-}
-export interface Datas { primeiras: string[]; primeira: string; ultima: string; diasSemana: DiaSemana[] }
-export interface LojaPublica {
-  nome: string; cidade: string | null; whatsapp: string; endereco: string; visual: Visual;
-  fazRetirada: boolean; fazEntrega: boolean; datas: Datas; produtos: ProdutoPublico[];
-}
-
-export interface PedidoEntrada {
-  chave: string; itens: { produtoId: number; quantidade: number }[];
-  dataDesejada: string; modalidade: Modalidade; totalVistoCentavos: number;
-}
-export interface PedidoItem { nome: string; precoCentavos: number; quantidade: number; subtotalCentavos: number }
-export interface PedidoCriado {
-  numero: number; itens: PedidoItem[]; totalCentavos: number; dataDesejada: string; modalidade: Modalidade;
-}
-export interface PedidoConflito {
-  itens: { produtoId: number; situacao: 'OK' | 'EM_FALTA' | 'INDISPONIVEL'; precoCentavos: number | null }[];
-  totalCentavos: number; fazRetirada: boolean; fazEntrega: boolean; datas: Datas;
-}
-
-export interface ProdutoPainel extends ProdutoPublico { versao: number; criadoEm: string }
-export type ProdutoEntrada = Omit<ProdutoPublico, 'id' | 'emFalta'>;
-export type ProdutoAlteracao = ProdutoEntrada & { versao: number };
-export interface PedidoPainel extends PedidoCriado { status: StatusPedido; criadoEm: string; statusEm: string }
-export interface PedidosPainel {
-  resumo: { recebidos: number; vendidos: number; valorVendidoCentavos: number };
-  pedidos: PedidoPainel[]; temMais: boolean; existePedido: boolean;
-}
-export interface AtendimentoEntrada {
-  diasSemana: DiaSemana[]; antecedenciaDias: number; horaLimite: string;
-  fazRetirada: boolean; fazEntrega: boolean; versao: number;
-}
-export interface Atendimento extends AtendimentoEntrada { primeiraData: string }
-export interface LinkPainel {
-  endereco: string; nome: string; cidade: string | null; frase: string; visual: Visual; fotos: string[];
-}
-
-export interface HortoDados { nome: string; cidade: string | null; whatsapp: string; email: string }
-export interface HortoNovo extends HortoDados { slug: string; modelo: Modelo; cores: Cores }
-export type HortoAlteracao = HortoDados & { versao: number };
-export interface HortoResumo {
-  id: number; slug: string; nome: string; email: string; status: StatusLoja;
-  endereco: string; visual: Visual; produtos: number; pedidos: number;
-}
-export interface HortosAdmin {
-  resumo: { noAr: number; pausados: number; pedidosRecebidos: number }; hortos: HortoResumo[];
-}
-export interface Dominio {
-  dominio: string; status: 'PENDENTE' | 'ATIVO'; verificadoEm: string | null;
-  registros: { tipo: 'A' | 'CNAME'; nome: string; valor: string }[];
-}
-export interface HortoDetalhe extends HortoDados {
-  id: number; slug: string; status: StatusLoja; versao: number;
-  enderecoIncluso: string; endereco: string; fazRetirada: boolean; fazEntrega: boolean;
-  diasSemana: DiaSemana[]; visual: VisualAdmin; dominio: Dominio | null; produtosPrevia: ProdutoPublico[];
-}
-export interface DominioResposta {
-  dominio: Dominio | null; endereco: string;
-  verificacao: { situacao: 'ATIVO' | 'OUTRO_DESTINO' | 'SEM_REGISTRO' | 'SEM_RESPOSTA'; encontrados: string[] } | null;
-}
-export interface HortoCriado { horto: HortoDetalhe; senhaProvisoria: string }
-```
+O arquivo é a fonte; não há cópia aqui.
 `urlFoto(id, tamanho)` monta `/midia/${id}/${tamanho}`. Todo `endereco` vem com `https://`; a tela tira.
 
 ### 6.2 Chaves do TanStack Query (`api/chaves.ts`)
@@ -706,6 +876,8 @@ export interface HortoCriado { horto: HortoDetalhe; senhaProvisoria: string }
 export const chaves = {
   eu: ['eu'], loja: ['loja'], produtos: ['painel', 'produtos'],
   pedidos: (p: Periodo) => ['painel', 'pedidos', p], pedidosTodos: ['painel', 'pedidos'],
+  agenda: ['painel', 'pedidos', 'agenda'], pedidosComAssinatura: ['painel', 'pedidos', 'assinatura'],
+  pedidosDoDia: (dia: string, ate?: string) => ['painel', 'pedidos', 'dia', dia, ate ?? dia], clube: ['painel', 'clube'],
   atendimento: ['painel', 'atendimento'], link: ['painel', 'link'],
   hortos: ['admin', 'hortos'], horto: (id: number) => ['admin', 'horto', id],
 } as const;
@@ -714,7 +886,8 @@ export const chaves = {
 | Ação | Efeito |
 |---|---|
 | produto salvo, à venda, excluído | atualiza `produtos`; invalida `link` |
-| status do pedido | invalida `pedidosTodos` (muda a soma) |
+| status do pedido | muda na hora em todas as listas e volta se falhar; no fim invalida `pedidosTodos` (inclui agenda) |
+| clube salvo | `setQueryData` com a resposta |
 | atendimento | `setQueryData` com a resposta |
 | visual | troca só `visual` em `horto(id)`; invalida `hortos` |
 | domínio | troca só `dominio` e `endereco` em `horto(id)`; invalida `hortos` |
@@ -723,7 +896,224 @@ export const chaves = {
 - Repetir sozinho só em leitura, 1 vez, em falha de rede ou 5xx; nunca em 4xx nem em gravação. `pedidos` usa `useInfiniteQuery` com `antesDe`.
 - `loja` atualiza ao abrir `/lista` e ao voltar à aba.
 - `api/cliente.ts` trata em um lugar só: 401 → `/entrar`; `LOJA_SUSPENSA` → `/entrar` com a mensagem; `TROCAR_SENHA` → `/trocar-senha`; CSRF.
-- Lista: `localStorage['lista:v1']` com `{salvaEm, chave, itens: [{produtoId, nome, precoVistoCentavos, fotoId, quantidade}]}`. O navegador já separa por endereço; em `/_dev` acrescentar o alvo à chave. O texto do cartão **não** entra aqui; o do último pedido fica em `sessionStorage`.
+- `lista:v1` = `{salvaEm, chave, itens, clube?: {tamanho, ritmo, vistoCentavos}, envio?: {data, periodo, modalidade}}`. Ler formato antigo sem erro. `favoritas:v1` = ids, até 100. Nome, telefone, endereço, cartão e texto da mensagem ficam só na memória da aba.
+
+### 6.3 Estrutura da loja
+
+#### C1. O que cada estilo implementa (`loja/comum/contrato.ts`)
+```ts
+export interface PropsDaPagina { loja: LojaDaPagina; previa: boolean }
+export interface DefinicaoDoEstilo {
+  /** Herói, ideia própria, <Grade>, <Clube> e sobre. Sem Topo, Rodape, janelas nem canvas. */
+  Pagina: ComponentType<PropsDaPagina>
+  /** Só o desenho. Quem controla tempo, toque e marca da aba é vivo/Abertura. */
+  abertura: { Desenho: ComponentType<{ nome: string }>; duracaoMs: number } | null   // até 2000
+  voo?: Voo                                                    // sem ele, "foto voa"
+  petalas: { cores: readonly string[]; forma: 'petala' | 'folha' | 'brilho'; fundo: boolean }
+  navegacao: readonly { rotulo: string; alvo: string }[]       // alvo = id de seção
+  textos: { cenaTitulo: string; cenaApoio: string; clubeTitulo: string; clubeApoio: string }
+}
+// estilos/<x>/index.tsx
+export default { ... } satisfies DefinicaoDoEstilo
+```
+`LojaDaPagina` (em `loja/filtro.ts`) ganha `clube: ClubePublico | null`.
+
+Regras para B e C:
+- CSS todo dentro de `[data-estilo="petala"]` (o próprio nome). Nada em `:root`, `html` ou `body`; `@keyframes` com prefixo do estilo. A prévia do admin carrega vários estilos no mesmo documento.
+- Usar só as variáveis do tema; cor fixa apenas com par de texto fixo.
+- Nada de `requestAnimationFrame`, `setInterval`, `localStorage` ou `fetch` no estilo. Animação contínua só por `ritmo`.
+- Usar `elemento.ownerDocument.defaultView`, nunca `window` ou `document` globais, para funcionar na prévia.
+- Lógica comum que faltar é pedida ao Frontend A, não copiada.
+
+#### C2. `loja/index.tsx`
+Faz: consulta da loja, tema, `import()` do estilo pelo `modelo`, rotas, `Topo`, `Rodape`, janelas, canvas e abertura.
+```ts
+export function useLoja(): {
+  loja: LojaDaPagina
+  previa: boolean
+  abrirProduto(id: number): void
+  porNaSacola(produto: ProdutoPublico, quantidade: number, origem?: Element | null): void
+  porAssinatura(tamanho: TamanhoDoClube, ritmo: RitmoDoClube, origem?: Element | null): void
+  abrirSacola(): void
+  abrirFavoritas(): void
+  chuva(x: number, y: number, quantidade: number): void
+}
+```
+| Endereço | Comportamento |
+|---|---|
+| `/` | página do estilo |
+| `/p/:id` | página do estilo com a janela do produto. Voltar fecha. Aberta direto, fechar vai a `/` com `replace`. Produto inexistente: aviso e `/` |
+| `/produto/:id` | troca por `/p/:id` com `replace` |
+| `/lista` | página do estilo com a sacola aberta |
+| `/pronto` | cena de compra, se houver pedido em memória; senão, `/` |
+| `/privacidade`, 404 | páginas próprias |
+
+- A `Pagina` fica montada nos quatro primeiros casos. `useFocoNoTitulo` só age em troca de página de verdade, não ao abrir janela.
+- Estilo que falha ao carregar: vale o `vite:preloadError` atual e, se repetir, `EstiloNeutro`. A loja nunca fica em branco.
+
+#### C3. `loja/comum`
+```ts
+Grade(p: { produtos: readonly ProdutoPublico[]; titulo?: string; comFiltro?: boolean })
+JanelaDoProduto(p: { produto: ProdutoPublico; aoFechar(): void })
+Topo(p: { navegacao: DefinicaoDoEstilo['navegacao'] })          // sacola e favoritas com contagem
+Rodape()                                                         // "Parar animações", privacidade
+Janela(p: { aberta: boolean; titulo: string; lado?: 'centro' | 'direita'; aoFechar(): void; children: ReactNode })
+avisarNaLoja(texto: string): void                                // popover acima do <dialog>, role=status
+EstiloNeutro: DefinicaoDoEstilo
+// armazenamento.ts: falha vira memória, nunca erro
+ler(area: 'local' | 'aba', chave: string): string | null
+gravar(area: 'local' | 'aba', chave: string, valor: string): boolean
+apagar(area: 'local' | 'aba', chave: string): void
+// secoes.ts, puro
+opcoesDaSecao(produtos, campo: CampoExtra): { valor: string; produtos: ProdutoPublico[] }[]  // só à venda; menos de 2 = []
+maisNovos(produtos, quantos: number): ProdutoPublico[]
+paraRoda(produtos): ProdutoPublico[]     // 8; 4 a 7 repete; menos de 4 = [] (mostra foto)
+paraMural(produtos): ProdutoPublico[]    // 6; 2 a 5 repete; menos de 2 = [] (mostra capa)
+```
+`Janela` usa `<dialog>` nativo com `showModal()`: devolve o foco, fecha com Esc e toque fora. O Radix continua só no painel e no admin.
+
+#### C4. `loja/vivo`
+```ts
+// ritmo.ts: o único requestAnimationFrame
+export type Passo = (dtMs: number, agora: number) => boolean     // false = dorme até acordar()
+export function registrar(passo: Passo): { acordar(): void; parar(): void }
+// Para com aba escondida ou sem passo ativo. dt limitado a 50 ms. Fora da tela, quem registrou devolve false.
+
+// modoLeve.ts
+export type Movimento = 'cheio' | 'leve' | 'parado'
+export function useMovimento(): Movimento
+export function movimentoAgora(): Movimento
+export function pararAnimacoes(parar: boolean): void
+export function contarQuadro(dtMs: number): void                 // chamado só por ritmo.ts
+// 'parado': prefers-reduced-motion ou botão. 'leve': reduced-data, saveData, deviceMemory <= 2,
+// ou média < 45 qps em 2 janelas seguidas de 1 s COM animação. Vale até fechar a aba.
+
+// usePetalas.ts
+export function usePetalas(canvas: RefObject<HTMLCanvasElement | null>, config: {
+  cores: readonly string[]; forma: 'petala' | 'folha' | 'brilho'; fundo: boolean; cena?: boolean
+}): { chuva(x: number, y: number, quantidade: number): void }
+// Máximo 60 (computador) e 24 (celular); na cena, 32 e 16. Densidade até 1,5. Acima do limite, reaproveita.
+
+// vooAteSacola.ts
+export interface PropsDoVoo { origem: DOMRect; destino: DOMRect; foto: string | null; camada: HTMLElement; sinal: AbortSignal }
+export type Voo = (p: PropsDoVoo) => Promise<void>
+export function vooAteSacola(p: { origem: Element; destino: Element; foto: string | null; voo?: Voo }): void
+// Não devolve espera: o item já entrou. O voo novo aborta o anterior; a camada é removida ao terminar ou abortar.
+// 'leve': só pulso na sacola. 'parado': nada.
+
+// Abertura.tsx
+export function Abertura(p: { nome: string; definicao: DefinicaoDoEstilo['abertura'] }): ReactNode
+// Uma vez por aba. aria-hidden, pointer-events: none; um toque em qualquer lugar a encerra SEM perder o clique.
+// 300 ms no modo leve; nada em 'parado' ou se já aconteceu. Página montada e legível por baixo.
+
+// CenaDeCompra.tsx
+export function CenaDeCompra(p: { titulo: string; apoio: string; linkDoWhatsapp: string;
+  fotos: readonly (string | null)[]; aoVoltar(): void }): ReactNode
+// O link existe desde o primeiro quadro, fora da camada animada.
+
+// Coracao.tsx
+export function Coracao(p: { produtoId: number; nome: string; className?: string }): ReactNode
+// aria-pressed; oito pétalas só ao marcar; toques seguidos cancelam a anterior.
+```
+
+#### C5. `loja/sacola`
+```ts
+// estado.ts
+export interface EstadoDaSacola {
+  chave: string; itens: readonly ItemDaLista[]; clube: ClubeEscolhido | null
+  envio: { data: string; periodo: PeriodoDoDia | ''; modalidade: Modalidade }
+}
+export function useSacola(): EstadoDaSacola & {
+  unidades: number; totalCentavos: number
+  colocar(p: ProdutoPublico, quantidade: number): 'colocado' | 'maximo' | 'cheia'
+  mudarQuantidade(produtoId: number, quantidade: number): void
+  escolherClube(c: ClubeEscolhido | null): void
+  mudarEnvio(e: Partial<EstadoDaSacola['envio']>): void
+  esvaziar(): void
+}
+// dados de quem compra: variável de módulo, nunca armazenamento
+export interface DadosDaCompra {
+  nome: string; telefone: string; outraPessoa: boolean; nomeRecebe: string; telefoneRecebe: string
+  rua: string; numero: string; bairro: string; cidade: string; complemento: string; referencia: string; cartao: string
+}
+// validacao.ts
+export type CampoDaCompra = keyof DadosDaCompra | 'data' | 'periodo' | 'modalidade'
+export function validar(d: DadosDaCompra, envio: EstadoDaSacola['envio'], loja: LojaPublica): Partial<Record<CampoDaCompra, string>>
+export const ORDEM_DOS_CAMPOS: readonly CampoDaCompra[]          // foco no primeiro com erro
+// mensagem.ts
+export function montarMensagem(nomeDaLoja: string, pedido: PedidoCriado, dados: DadosDaCompra): string
+export function linkDoWhatsapp(whatsapp: string, mensagem: string): string
+// telas
+Sacola(p: { aoFechar(): void })      // passos: itens -> Entrega -> Conferir
+Entrega(p: { erros; aoConferir(): void; aoVoltar(): void })
+Conferir(p: { aoEnviar(): void; ocupado: boolean; erro: string | null; aoVoltar(): void })
+```
+- Reaproveitar `loja/lista.ts` (`conferir`, `colocar`, `novaChave`) e `loja/pedido.ts` (`aplicarConflito`, `erroDaData`, `modalidadesDaLoja`).
+- **Envio:** POST; 200 ou 201 guarda o pedido em memória, esvazia a sacola e vai a `/pronto`. Erro ou 409: nada se perde. 409 atualiza a loja, avisa cada mudança com valor antigo e novo e volta a "Conferir". Assinatura `INDISPONIVEL` sai da sacola com aviso.
+- **WhatsApp:** `<a href target="_blank" rel="noopener noreferrer">`, só no toque.
+- **Limites (add; a simulação não tem):** rua 120, número 20, bairro 80, cidade 80, complemento 60, referência 120.
+
+Mensagem, nesta ordem (linha sem valor não sai):
+```
+Pedido 12 - Flor de Exemplo
+Olá! Quero fazer este pedido:
+
+2x Peônias com eucalipto - R$ 438,00
+Assinatura Média, toda semana (4 entregas por mês) - R$ 428,40 por mês
+Total: R$ 866,40 + entrega
+
+Comprador: ...
+Quem recebe: ...
+Entregar em: rua, número, complemento, bairro, cidade      (ou "Vou retirar na loja")
+Referência: ...
+Dia: 12/01/2027, manhã
+Cartão: "..."
+```
+Sem "+ entrega" na retirada. Caracteres de controle saem. Acima de 6.000 caracteres codificados, os últimos itens viram "e mais N itens"; total e endereço nunca mudam. Só se ainda passar, o cartão é cortado, com aviso em "Conferir".
+
+#### C6. `favoritas` e `clube`
+```ts
+export function useFavoritas(): { ids: readonly number[]; tem(id: number): boolean; alternar(id: number): 'marcou' | 'desmarcou' | 'cheia' }
+export function semExcluidas(ids: readonly number[], produtos: readonly ProdutoPublico[]): number[]   // só com a loja já carregada
+Favoritas(p: { aoFechar(): void })
+export function calcularClube(precoCentavos: number, desconto: number): { entregaCentavos: number }   // arredondamento
+export function valorDoClube(clube: ClubePublico, tamanho: TamanhoDoClube, ritmo: RitmoDoClube):
+  { entregaCentavos: number; entregas: 1 | 2 | 4; mensalCentavos: number } | null
+Clube(p: { titulo: string; apoio: string })      // nada se loja.clube for nulo
+```
+O painel também mostra o valor mensal, mas não pode importar `loja/`. Por isso a conta fica em **`util/clube.ts`**, e `loja/clube/calculo.ts` só reexporta.
+
+#### C7. Prévia do admin (`loja/PreviaDaLoja.tsx`)
+```ts
+export function PreviaDaLoja(p: { loja: LojaDaPagina; largura: 390 | 1280; altura: number }): ReactNode
+```
+- A loja de verdade é desenhada por `createPortal` em um `<iframe>` **sem `src`**, com cópia das folhas de estilo do documento e `transform: scale`. Assim as medidas de tela, `vw`, `svh` e `position: fixed` valem para o quadro.
+- `previa: true` desliga rede, rotas, abertura, laço, canvas, voo e armazenamento; o conteúdo fica `inert` e o quadro tem `title` e `tabIndex={-1}`. `useMovimento()` devolve `'parado'` lá dentro.
+- Produtos: `produtosPrevia`; vazio, os 6 de exemplo.
+- **Não verificado:** a CSP não tem `frame-src`. Um quadro sem `src` não deve navegar nem ser bloqueado, mas é preciso conferir no build de produção, na onda 2. Plano B: contêiner com `transform`, `contain` e `@container`. Não afrouxar a CSP.
+
+#### C8. Carga, CSP, tema e peso
+- `loja/estilos/registro.ts`: `Record<Modelo, () => Promise<{ default: DefinicaoDoEstilo }>>`, seis `import()` literais. O `import()` cabe em `script-src 'self'`; as letras, em `font-src 'self'`.
+- O `import()` começa assim que a resposta da loja chega. Se o maior conteúdo passar de 2,5 s, plano B: o servidor põe `modulepreload` do estilo e `preload` da capa no HTML, **só no contexto LOJA**.
+- `tema/estilos.ts`: padrões dos seis (tabela A4), nome e miniatura. Só `loja/` e `admin/` importam. `tema/letras` sai de `main.tsx`; cada letra carrega com o estilo ou no editor. Quicksand passa a ter 500, 600 e 700. Caveat só dentro de `estilos/petala`.
+- `tema/contraste.ts`: `textoSobre(cor, cores)` e `avaliarLeitura(cores): Partial<Record<keyof Cores, 'ruim'>>`. O tema gera `--texto-botao`, `--texto-faixa` e `--texto-abertura`.
+- **`peso.mjs`**: base da loja + estilo mais pesado ≤ 170 KB; cada estilo (JS + CSS próprios) ≤ 25 KB gzip; falha se o painel alcançar `tema/estilos` ou `loja/`.
+- **O orçamento é apertado:** no `dist` de 29/12 a loja soma 138,8 KB. Sobram 31,2 KB para motor, sacola, clube, favoritas e estilo, menos o que sair das telas antigas. O maior alvo é o pedaço `Preco` (54,4 KB): conferir o que vai junto com ele.
+
+#### C9. Dono por arquivo e onda
+| Arquivos | Onda 2 | Onda 3 |
+|---|---|---|
+| `api/tipos.ts`, `docs/contratos.md`, `.github/`, `infra/ensaio/ensaiar.sh` | orquestrador | orquestrador |
+| `package.json` e lock, `peso.mjs`, `ritmo.mjs`, `vite.config.ts`, `vitest.setup.ts`, `index.html`, `src/main.tsx`, `src/estilos/*.css`, `tema/`, `sistema/`, `api/{chaves,publico,consultas}.ts` | Frontend A | A, se pedirem |
+| `loja/` fora de `estilos/` (inclui `PreviaDaLoja`, `dadosDeTeste.ts`) | Frontend A | A, se pedirem |
+| `loja/estilos/registro.ts` | Frontend A | ninguém |
+| `loja/estilos/{petala,mata,cores}/` | A (provisórios) | Frontend B |
+| `loja/estilos/{traco,noite,roda}/` | A (provisórios) | Frontend C |
+| `componentes/`, `config/` (com `dev/Pecas.tsx`), `util/` | Frontend A | Frontend D; B e C pedem |
+| `painel/`, `admin/`, `gestao/`, `api/{painel,admin}.ts` | A, só para compilar | Frontend D |
+| `e2e/` | A, só tipos de `apoio.ts` e `fluxos.spec.ts` | QA na onda 4 |
+| `db/migration/`, `infra/banco/`, `MigrationsTest.java` | Banco | — |
+| resto de `backend/`, com `application.yml`, `demo/`, `db/demo/` | Backend | — |
 
 ## 7. Armadilhas e decisões
 
@@ -748,8 +1138,11 @@ export const chaves = {
 | 17 | Domínio da simulação (`ateliepetala.com.br`) pode ser de alguém; `ATIVO` faria a demonstração redirecionar para lá | `ateliepetala.test`, `PENDENTE` |
 | 18 | Trocar de domínio muda a origem: a lista guardada no navegador se perde | Aceito; registrar em `docs/operacao.md` |
 | 19 | Qualquer pessoa pode bloquear um login errando 5 vezes | Aceito pelo prompt; o suporte gera outra senha, que também zera o bloqueio |
+| 20 | Jackson 3 ignora campo desconhecido por padrão | Ligar a recusa (seção 0) e testar todas as entradas e `hortos.json` |
+| 21 | Aviso do Sonner fica atrás de `<dialog>` aberto | A loja usa aviso próprio |
+| 22 | O jsdom do projeto não tem `showModal` | Complemento em `vitest.setup.ts` |
 
-**Privacidade**: nenhuma tabela ou log recebe IP, telefone de cliente ou texto do cartão. O IP existe só em memória, nos limites. O único telefone gravado é o WhatsApp da própria loja.
+**Privacidade**: nenhuma tabela ou log recebe IP, nome, telefone, endereço ou cartão de quem compra. Eles existem só na memória da aba e na mensagem que a própria pessoa envia. O endereço `wa.me` com o texto é montado no toque e não passa pelo servidor.
 
 ## 8. O que foi conferido
 

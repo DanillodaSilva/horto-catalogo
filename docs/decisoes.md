@@ -25,3 +25,20 @@ O que foi decidido, por quê e o que isso causa.
 | Site com limite de 960 MB e 37% para o heap, no lugar de 640 MB e 65%; VPS de 4 GB | Medido: com 640 MB, dois envios das fotos mais pesadas derrubavam o site | VPS maior; contar a memória do JPEG progressivo na trava de fotos talvez permita baixar, medindo de novo |
 | JPEG com mais de 64 varreduras é recusado | Um arquivo preparado prendia o tratamento de fotos | Fotos comuns usam cerca de 10 |
 | Se "Sair" falhar sem rede, o painel continua logado | A sessão segue aberta no servidor; dizer que saiu seria falso | A pessoa precisa tentar de novo, principalmente em aparelho de outra pessoa |
+
+## Lojas vivas (30/12/2026)
+
+| Decisão | Motivo | Consequência |
+|---|---|---|
+| O pedido leva `clube.vistoCentavos` | Sem ele o servidor não separa "o preço mudou" de "a assinatura mudou" | O front manda o valor mensal que estava na tela |
+| `/p/{id}` continua sendo o endereço do produto; `/produto/{id}` é apelido | Os links já enviados e o mapa do site usam `/p/{id}` | Os dois abrem a mesma janela |
+| A migration V6 não funciona com o site do MVP | Nada foi publicado: a primeira publicação aplica V1 a V6 juntas | Depois da V6, voltar ao MVP só pelo backup. Daqui em diante, ampliar em uma publicação e remover na seguinte |
+| Campo desconhecido no JSON é recusado em toda a API | Impede que nome, telefone ou endereço cheguem ao servidor por engano | Cada corpo é montado campo a campo |
+| Contraste mínimo de 4,5 em todos os pares de cor | As mesmas cores servem a título e a texto comum | O editor recusa mais combinações |
+| `campoExtra` diz ao painel qual marcação pedir no produto | O horto precisa marcar momento, luz ou cor | Dá para deduzir a seção da loja, que o próprio horto já vê no site público; modelo, letra e cores não são enviados |
+| Trocar o estilo não apaga as marcações dos produtos | Permite voltar atrás | Marcações antigas ficam guardadas |
+| Recarregar a página depois do pedido perde o texto da mensagem | Ele traz endereço e fica só na memória | A tela avisa antes; o pedido continua no painel |
+| Cantos da loja RODA ficam em 26, não 34 | É o máximo aceito no banco | A forma maior fica no desenho do estilo |
+| A loja TRACO desenha com `stroke-dashoffset` | O traço é a ideia aprovada do estilo e não existe só com `transform` | Exceção única: uma vez por desenho, nunca em repetição, e só fica se passar no `npm run ritmo` |
+| Busca e "Ver mais" a partir de 12 produtos | A simulação tem poucos produtos; um horto pode ter 300 | Lojas pequenas ficam iguais à simulação |
+| Na loja NOITE, o letreiro é o nome da loja | O cadastro não tem um texto próprio para ele | A frase aparece em "Sobre" |

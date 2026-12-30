@@ -12,6 +12,7 @@ Cada comando diz onde rodar: **no PC** (PowerShell, na pasta do projeto) ou **na
 - A VPS faz um backup, troca o site e confere a saúde. Se a versão nova tiver defeito, a anterior volta sozinha.
 - Se a versão nova mudar o banco (uma *migration*), a publicação para e pede que você digite o número dela.
 - Voltar de versão **nunca** mexe no banco. Por isso toda migration precisa funcionar também com a versão anterior.
+- Exceção: a migration V6 (lojas vivas) não serve ao site anterior a ela. Se um dia for preciso voltar para antes da V6, só restaurando o backup.
 
 ## 1. O que contratar
 
