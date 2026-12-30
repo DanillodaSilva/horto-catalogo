@@ -1,0 +1,421 @@
+/* RODA: girar a flor sorteia um produto. Fora de @layer: vence as peças comuns. */
+
+[data-estilo='roda'] {
+  /* Fixas do estilo, sempre com o par de texto. */
+  --roda-amarelo: #ffd400;
+  --roda-no-amarelo: #3a0a22;
+  --roda-sombra: #c99700;
+  --roda-laranja: #ff5a2a;
+  --roda-no-laranja: #2d0719;
+  --roda-pulo: cubic-bezier(0.3, 1.9, 0.5, 1);
+
+  --favorita: #ff4a1c;
+  --clube-fundo: var(--preco);
+  --clube-texto: var(--texto-preco);
+  --clube-cartao: var(--roda-amarelo);
+  --clube-cartao-texto: var(--roda-no-amarelo);
+  --sobre-fundo: var(--roda-laranja);
+  --sobre-texto: var(--roda-no-laranja);
+  --rodape-fundo: var(--preco);
+  --rodape-texto: var(--texto-preco);
+  --cena-fundo: var(--roda-laranja);
+  --cena-texto: var(--roda-no-laranja);
+}
+
+[data-estilo='roda'] :is(h1, h2, h3) {
+  line-height: 1.02;
+}
+
+[data-estilo='roda'] h2 {
+  font-size: clamp(36px, 5vw, 64px);
+}
+
+[data-estilo='roda'] .marca {
+  font-size: 28px;
+}
+
+[data-estilo='roda'] .cartao h3 {
+  font-size: 22px;
+}
+
+/* ---------- início ---------- */
+
+.roda-inicio {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto auto 1fr;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 0 20px;
+  min-height: 100svh;
+  padding: 90px var(--g) 40px;
+  overflow: hidden;
+  background: var(--abertura);
+  color: var(--texto-abertura);
+  --foco: var(--texto-abertura);
+}
+
+.roda-texto {
+  grid-row: 2;
+}
+
+.roda-texto h1 {
+  --letras: 1;
+
+  font-size: calc(clamp(56px, 7.6vw, 120px) * var(--letras));
+  line-height: 0.92;
+}
+
+.roda-texto h1[data-letras='medias'] {
+  --letras: 0.78;
+}
+
+.roda-texto h1[data-letras='muitas'] {
+  --letras: 0.62;
+}
+
+.roda-texto h1 span {
+  display: inline-block;
+}
+
+.roda-texto p {
+  max-width: 30ch;
+  margin-top: 22px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.roda-cartao {
+  display: flex;
+  grid-row: 3;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  max-width: 480px;
+  min-height: 92px;
+  margin-top: 26px;
+  padding: 16px 18px 16px 24px;
+  border-radius: 26px;
+  background: var(--papel);
+  color: var(--texto);
+}
+
+.roda-cartao strong {
+  display: block;
+  font-family: var(--letra-titulo), Georgia, serif;
+  font-size: 25px;
+  font-weight: var(--peso-titulo);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.roda-cartao .botao {
+  flex: none;
+}
+
+.roda-quadro {
+  position: relative;
+  grid-row: 1 / -1;
+  grid-column: 2;
+  place-self: center;
+  width: min(50vw, 86svh, 760px);
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+
+.roda-nasce,
+.roda-disco,
+.roda-disco svg {
+  width: 100%;
+  height: 100%;
+}
+
+.roda-disco svg {
+  display: block;
+  overflow: visible;
+}
+
+.roda-botao {
+  fill: var(--botao);
+}
+
+.roda-laranja {
+  fill: var(--roda-laranja);
+}
+
+.roda-amarelo {
+  fill: var(--roda-amarelo);
+}
+
+.roda-preco {
+  fill: var(--preco);
+}
+
+.roda-seta {
+  position: absolute;
+  top: -3%;
+  left: 50%;
+  z-index: 1;
+  width: 44px;
+  height: 34px;
+  background: var(--preco);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  translate: -50% 0;
+}
+
+/* A sombra é uma camada parada: o miolo desce sobre ela. */
+.roda-gira {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 25%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--roda-no-amarelo);
+  font-family: var(--letra-titulo), Georgia, serif;
+  font-size: clamp(24px, 3.1vw, 46px);
+  font-weight: var(--peso-titulo);
+  line-height: 1;
+  translate: -50% -50%;
+}
+
+.roda-gira::before {
+  content: '';
+  position: absolute;
+  inset: 9px 0 -9px;
+  border-radius: 50%;
+  background: var(--roda-sombra);
+}
+
+.roda-gira span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--roda-amarelo);
+  transition: transform 120ms;
+}
+
+.roda-gira:active span {
+  transform: translateY(7px);
+}
+
+.roda-gira:focus-visible {
+  outline-color: var(--roda-no-amarelo);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--roda-amarelo);
+}
+
+.roda-unica {
+  overflow: hidden;
+  border: 12px solid var(--roda-amarelo);
+  border-radius: 50%;
+}
+
+.roda-unica .capa {
+  height: 100%;
+}
+
+/* ---------- faixa ---------- */
+
+.roda-faixa {
+  overflow: hidden;
+  padding: 20px 0;
+  background: var(--roda-amarelo);
+  color: var(--roda-no-amarelo);
+  font-family: var(--letra-titulo), Georgia, serif;
+  font-size: clamp(30px, 4.6vw, 60px);
+  font-weight: var(--peso-titulo);
+  line-height: 1;
+  white-space: pre;
+}
+
+.roda-faixa div {
+  width: max-content;
+}
+
+/* ---------- grade ---------- */
+
+[data-estilo='roda'] :is(.cartao-foto, .carta) {
+  border-radius: 34px;
+}
+
+[data-estilo='roda'] .cartao {
+  transition: transform 400ms cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+@media (hover: hover) {
+  [data-estilo='roda'] .cartao:hover {
+    transform: translateY(-8px) rotate(-1.2deg);
+  }
+}
+
+[data-estilo='roda'] .mais {
+  background: var(--botao);
+  color: var(--texto-botao);
+}
+
+/* O cartão entra pulando, no lugar da cortina. */
+[data-estilo='roda'] .cartao[data-visto='espera'] .cortina {
+  transform: none;
+  opacity: 0;
+}
+
+[data-estilo='roda'] .cartao[data-visto='agora'] .cortina {
+  animation: none;
+}
+
+[data-estilo='roda'] .cartao[data-visto='agora'] .cortina > * {
+  animation: none;
+}
+
+[data-estilo='roda'] .cartao[data-visto='agora'] .cartao-foto {
+  animation: roda-pula 700ms var(--mola) var(--atraso) backwards;
+}
+
+/* ---------- botões sobre verde e laranja ---------- */
+
+[data-estilo='roda'] .clube-total .botao {
+  background: var(--roda-amarelo);
+  color: var(--roda-no-amarelo);
+}
+
+[data-estilo='roda'] .clube-total .bolha {
+  background: #fff;
+}
+
+[data-estilo='roda'] :is(.sobre, .cena) .botao:not(.contorno) {
+  background: var(--roda-no-laranja);
+  color: #fff;
+}
+
+[data-estilo='roda'] .sobre .bolha {
+  background: #fff;
+}
+
+@media (hover: hover) {
+  [data-estilo='roda'] .clube-total .botao:hover,
+  [data-estilo='roda'] .sobre .botao:hover {
+    color: var(--roda-no-laranja);
+  }
+}
+
+/* ---------- abertura ---------- */
+
+.roda-abertura {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.roda-abertura g {
+  animation: roda-iris 1400ms cubic-bezier(0.75, 0, 0.3, 1) both;
+}
+
+.roda-abertura path {
+  fill: var(--roda-amarelo);
+  animation: roda-sai 1200ms 250ms cubic-bezier(0.75, 0, 0.3, 1) both;
+}
+
+.roda-abertura path:nth-child(3n) {
+  fill: var(--roda-laranja);
+}
+
+.roda-abertura path:nth-child(3n + 1) {
+  fill: var(--botao);
+}
+
+/* A página acompanha a abertura só enquanto ela existe: um toque deixa tudo no lugar. */
+[data-estilo='roda']:has(> .abertura[data-pronta='true']:not([data-leve])) {
+  .roda-nasce {
+    animation: roda-nasce 1200ms 550ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+
+  .roda-texto h1 span {
+    animation: roda-pula 600ms calc(900ms + var(--vez) * 70ms) var(--roda-pulo) backwards;
+  }
+}
+
+/* ---------- voo ---------- */
+
+[data-estilo='roda'] .roda-flor {
+  border: 5px solid #fff;
+  border-radius: 50%;
+  transform-origin: 50% 50%;
+}
+
+/* ---------- tamanhos ---------- */
+
+@media (max-width: 860px) {
+  .roda-inicio {
+    grid-template-rows: auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 0;
+    padding-top: 88px;
+  }
+
+  .roda-quadro {
+    grid-row: 1;
+    grid-column: 1;
+    width: min(88vw, 50svh);
+    margin: 14px 0 18px;
+  }
+
+  .roda-texto h1 {
+    font-size: calc(min(14vw, 72px) * var(--letras));
+  }
+
+  .roda-texto p {
+    margin-top: 12px;
+    font-size: 17px;
+  }
+
+  .roda-cartao {
+    min-height: 78px;
+    margin-top: 16px;
+    padding: 12px 12px 12px 18px;
+  }
+
+  .roda-cartao strong {
+    font-size: 19px;
+  }
+
+  .roda-cartao .botao {
+    padding-inline: 18px;
+  }
+}
+
+/* O cartão fica preso embaixo: a letra da loja, ao chegar, muda as linhas do título e não o empurra. */
+@media (max-width: 600px) {
+  .roda-inicio {
+    grid-template-rows: auto 1fr auto;
+    align-content: stretch;
+  }
+}
+
+@keyframes roda-pula {
+  from {
+    opacity: 0;
+    transform: translateY(70px) rotate(12deg) scale(0.4);
+  }
+}
+
+@keyframes roda-nasce {
+  from {
+    transform: scale(0) rotate(-200deg);
+  }
+}
+
+@keyframes roda-iris {
+  to {
+    transform: rotate(150deg);
+  }
+}
+
+@keyframes roda-sai {
+  to {
+    translate: 0 -330px;
+  }
+}
