@@ -50,7 +50,7 @@ const pagina = (pedidos: PedidoPainel[], mais: Partial<PedidosPainel> = {}): Ped
   ...mais,
 })
 
-type Resposta = [status: number, corpo?: unknown] | 'SEM_REDE'
+type Resposta = [status: number, corpo?: unknown] | 'SEM_REDE' | 'PRESA'
 let servidor: Record<string, Resposta | ((corpo: never) => Resposta)>
 let envios: { rota: string; corpo: unknown }[]
 /** Pedidos do horto, do mais novo ao mais antigo. As rotas leem daqui. */
@@ -61,9 +61,11 @@ const corposDe = (rota: string) => envios.filter((um) => um.rota === rota).map((
 const chega = (...pedidos: PedidoPainel[]) => {
   banco = [...pedidos, ...banco]
 }
+/** Certa mesmo com o relógio do aparelho errado. */
+let horaDoServidor: () => number
 const novos = (): Resposta => {
   const naoVistos = banco.filter(({ visto }) => !visto)
-  return [200, { naoVistos: naoVistos.length, ultimoId: Math.max(0, ...banco.map(({ id }) => id)), pedidos: naoVistos.slice(0, 20).map(comoNovo) }]
+  return [200, { agora: new Date(horaDoServidor()).toISOString(), naoVistos: naoVistos.length, ultimoId: Math.max(0, ...banco.map(({ id }) => id)), pedidos: naoVistos.slice(0, 20).map(comoNovo) }]
 }
 
 let toques: number
@@ -93,6 +95,28 @@ class NotificacaoFalsa {
     this.opcoes = opcoes
     NotificacaoFalsa.feitas.push(this)
   }
+}
+/** `recado` faz o papel de outra aba. */
+class CanalFalso {
+  static abertos = new Set<CanalFalso>()
+  static enviados: [string, unknown][] = []
+  onmessage: ((evento: { data: unknown }) => void) | null = null
+  nome: string
+  constructor(nome: string) {
+    this.nome = nome
+    CanalFalso.abertos.add(this)
+  }
+  postMessage(data: unknown) {
+    CanalFalso.enviados.push([this.nome, data])
+    if (data === 'ALGUEM_A_VISTA?' && outraAVista) setTimeout(() => recado(this.nome, 'EU'), 5)
+  }
+  close() {
+    CanalFalso.abertos.delete(this)
+  }
+}
+let outraAVista: boolean
+function recado(nome: string, data: unknown) {
+  for (const canal of CanalFalso.abertos) if (canal.nome === nome) canal.onmessage?.({ data })
 }
 let observados: Map<Element, IntersectionObserverCallback>
 class ObservadorFalso {
@@ -124,9 +148,12 @@ function conexao(ligada: boolean) {
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true, now: AGORA })
   localStorage.clear()
+  horaDoServidor = Date.now
   envios = []
   banco = [pedido(10, { visto: true })]
   toques = 0
+  outraAVista = false
+  CanalFalso.enviados = []
   estadoDoSom = 'running'
   observados = new Map()
   NotificacaoFalsa.permission = 'default'
@@ -151,13 +178,22 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', ObservadorFalso)
   vi.stubGlobal('AudioContext', AudioFalso)
   vi.stubGlobal('Notification', NotificacaoFalsa)
-  vi.stubGlobal('fetch', async (caminho: string, { method, body }: RequestInit) => {
+  vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+    const corte = new AbortController()
+    setTimeout(() => corte.abort(new DOMException('x', 'TimeoutError')), ms)
+    return corte.signal
+  })
+  vi.stubGlobal('BroadcastChannel', CanalFalso)
+  vi.stubGlobal('fetch', async (caminho: string, { method, body, signal }: RequestInit) => {
     const rota = `${method} ${caminho.replace('/api', '')}`
     const corpo: unknown = typeof body === 'string' ? JSON.parse(body) : body
     envios.push({ rota, corpo })
     const regra = servidor[rota]
     const resposta = typeof regra === 'function' ? regra(corpo as never) : regra
     if (!resposta) throw new Error(`Sem resposta para ${rota}`)
+    if (resposta === 'PRESA') {
+      return new Promise((_, falhar) => signal?.addEventListener('abort', () => falhar(signal.reason)))
+    }
     if (resposta === 'SEM_REDE') throw new TypeError('Failed to fetch')
     return new Response(resposta[1] === undefined ? null : JSON.stringify(resposta[1]), { status: resposta[0] })
   })
@@ -278,6 +314,69 @@ describe('chegada', () => {
 })
 
 describe('sessão', () => {
+  const NEGADO: Resposta = [401, { codigo: 'NAO_AUTENTICADO', mensagem: 'x', campos: {} }]
+  const VALE = { ...EU, email: 'vale@exemplo.com', loja: { nome: 'Horto do Vale' } }
+
+  it('401 atrasado, com a sessão valendo, não tira ninguém da tela nem entra em laço', async () => {
+    const { rota } = await abrir()
+    servidor[NOVOS] = NEGADO
+    const eus = quantas('GET /acesso/eu')
+    const antes = quantas(NOVOS)
+    await passar(20_100)
+    await passar(5_000)
+    expect(rota()).toBe('/produtos')
+    // Pergunta quem é e refaz uma vez. O segundo 401 seguido só pergunta.
+    expect(quantas(NOVOS)).toBe(antes + 2)
+    expect(quantas('GET /acesso/eu')).toBe(eus + 2)
+    chega(pedido(11))
+    servidor[NOVOS] = novos
+    await passar(20_000)
+    expect(mensagem()).toHaveTextContent('Buquê 11')
+    expect(screen.queryByText('Sua sessão terminou. Entre de novo.')).toBeNull()
+  })
+
+  it('/eu sem resposta não prova que a sessão acabou', async () => {
+    const { rota } = await abrir()
+    servidor[NOVOS] = NEGADO
+    servidor['GET /acesso/eu'] = 'SEM_REDE'
+    await passar(20_100)
+    expect(rota()).toBe('/produtos')
+  })
+
+  it.each([
+    ['o recado', () => act(() => recado('sessao-da-gestao', 'MUDOU'))],
+    ['a volta à aba', () => esconderAba(false)],
+  ])('outra aba entrou em outro horto: com %s, tudo passa a ser dele, calado', async (_, avisar) => {
+    const { cliente } = await abrir('/')
+    await screen.findByRole('article', { name: /Buquê 10/ })
+    servidor['GET /acesso/eu'] = [200, VALE]
+    banco = [pedido(52), pedido(51)]
+    avisar()
+    await passar(200)
+    expect(screen.getByText('Horto do Vale')).toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: /Buquê 10/ })).toBeNull()
+    expect(await screen.findByRole('article', { name: /Buquê 52/ })).toBeInTheDocument()
+    expect(JSON.stringify(cliente.getQueriesData({}))).not.toContain('Buquê 10')
+    expect(mensagem()).toBeNull()
+  })
+
+  it('outra aba saiu: esta também sai, sem dizer que a sessão terminou', async () => {
+    const { rota } = await abrir()
+    servidor['GET /acesso/eu'] = NEGADO
+    act(() => recado('sessao-da-gestao', 'MUDOU'))
+    await passar(200)
+    expect(rota()).toBe('/entrar')
+    expect(screen.queryByText('Sua sessão terminou. Entre de novo.')).toBeNull()
+  })
+
+  it('sair aqui avisa as outras abas, uma vez', async () => {
+    await abrir()
+    servidor['POST /acesso/sair'] = [204]
+    await usuario.click(screen.getByRole('button', { name: 'Sair' }))
+    await passar(100)
+    expect(CanalFalso.enviados.filter(([nome]) => nome === 'sessao-da-gestao')).toEqual([['sessao-da-gestao', 'MUDOU']])
+  })
+
   it('sem entrar ou com senha provisória, não consulta', async () => {
     for (const eu of [[401, { codigo: 'NAO_AUTENTICADO', mensagem: 'x', campos: {} }], [200, { ...EU, trocarSenha: true }]] as const) {
       servidor['GET /acesso/eu'] = [...eu]
@@ -292,8 +391,9 @@ describe('sessão', () => {
 
   it('401 leva para entrar e para de consultar', async () => {
     const { rota } = await abrir()
-    servidor[NOVOS] = [401, { codigo: 'NAO_AUTENTICADO', mensagem: 'x', campos: {} }]
-    await passar(20_000)
+    servidor[NOVOS] = NEGADO
+    servidor['GET /acesso/eu'] = NEGADO
+    await passar(20_100)
     expect(rota()).toBe('/entrar')
     expect(await screen.findByText('Sua sessão terminou. Entre de novo.')).toBeInTheDocument()
     expect(document.title).toBe('Entrar | Painel do horto')
@@ -369,18 +469,38 @@ describe('falha', () => {
     expect(screen.queryByText(FAIXA)).toBeNull()
   })
 
-  it('falhou ao abrir: o que chegou desde então avisa, o que já estava não', async () => {
-    chega(pedido(11))
-    servidor[NOVOS] = 'SEM_REDE'
+  it.each(['SEM_REDE', 'PRESA'] as const)('%s ao abrir, com o relógio do aparelho errado: avisa só o que chegou depois', async (falha) => {
+    const erro = 5 * 365 * 24 * 60 * 60_000
+    horaDoServidor = () => Date.now() - erro
+    chega(pedido(11, { criadoEm: new Date(horaDoServidor() - 60_000).toISOString() }))
+    servidor[NOVOS] = falha
     await abrir()
-    await usuario.click(await sino('Avisos, nenhum pedido novo'))
-    expect(await screen.findByText('Não deu para carregar os avisos.')).toBeInTheDocument()
-    await usuario.keyboard('{Escape}')
-    chega(pedido(12, { criadoEm: '2027-01-12T18:00:10Z' }))
+    await passar(5_000)
+    chega(pedido(12, { criadoEm: new Date(horaDoServidor()).toISOString() }))
     servidor[NOVOS] = novos
     await passar(20_000)
     await sino('Avisos, 2 pedidos novos')
     expect(mensagem()).toHaveTextContent('Buquê 12')
+  })
+
+  it('sem resposta ao abrir, o sino oferece tentar de novo', async () => {
+    servidor[NOVOS] = 'SEM_REDE'
+    await abrir()
+    await usuario.click(await sino('Avisos, nenhum pedido novo'))
+    expect(await screen.findByText('Não deu para carregar os avisos.')).toBeInTheDocument()
+  })
+
+  it('consulta presa é cortada em 8 s e refeita na hora', async () => {
+    await abrir()
+    const antes = quantas(NOVOS)
+    servidor[NOVOS] = 'PRESA'
+    await passar(20_000)
+    expect(quantas(NOVOS)).toBe(antes + 1)
+    chega(pedido(11))
+    servidor[NOVOS] = novos
+    await passar(8_100)
+    expect(quantas(NOVOS)).toBe(antes + 2)
+    expect(mensagem()).toHaveTextContent('Buquê 11')
   })
 })
 
@@ -482,6 +602,22 @@ describe('som e aviso do computador', () => {
     vi.stubGlobal('focus', vi.fn())
     act(() => NotificacaoFalsa.feitas[0]?.onclick?.())
     expect(rota()).toBe('/')
+  })
+
+  it('outra aba do painel à vista: a escondida não notifica', async () => {
+    NotificacaoFalsa.permission = 'granted'
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: (_: string, fazer: () => unknown) => fazer() } })
+    await abrir()
+    esconderAba(true)
+    outraAVista = true
+    chega(pedido(11))
+    await passar(21_000)
+    expect(NotificacaoFalsa.feitas).toHaveLength(0)
+    outraAVista = false
+    chega(pedido(12))
+    await passar(21_000)
+    expect(NotificacaoFalsa.feitas).toHaveLength(1)
+    Reflect.deleteProperty(navigator, 'locks')
   })
 
   it('negada explica onde liberar; sem HTTPS não aparece nada', async () => {
@@ -623,6 +759,24 @@ describe('"Ver pedido"', () => {
     await waitFor(() => expect(rota()).toBe('/pedidos'))
     const cartao = await screen.findByRole('article', { name: /Buquê 11/ })
     await waitFor(() => expect(within(cartao).getByRole('heading')).toHaveFocus())
+  })
+
+  it.each([1, 2])('já em Todos os pedidos, com a lista rolada: %i pedido(s) aparecem e recebem o foco', async (quantos) => {
+    const { rota } = await abrir('/pedidos')
+    await screen.findByRole('article', { name: /Buquê 10/ })
+    vi.stubGlobal('scrollY', 900)
+    act(() => void window.dispatchEvent(new Event('scroll')))
+    const longe = { dataDesejada: '2027-02-20' }
+    chega(...[pedido(12, longe), pedido(11, longe)].slice(-quantos))
+    await passar(20_000)
+    const maisNovo = 10 + quantos
+    expect(screen.queryByRole('article', { name: new RegExp(`Buquê ${maisNovo}`) })).toBeNull()
+    await usuario.click(within(mensagem() as HTMLElement).getByRole('button', { name: /^Ver pedidos?$/ }))
+    await passar(200)
+    expect(rota()).toBe('/pedidos')
+    expect(within(screen.getByRole('article', { name: new RegExp(`Buquê ${maisNovo}`) })).getByRole('heading')).toHaveFocus()
+    expect(document.querySelector('.g-chegaram button')).toBeNull()
+    expect(document.querySelectorAll('.g-destaque')).toHaveLength(quantos === 1 ? 1 : 0)
   })
 
   it('se não estiver em lugar nenhum, diz', async () => {

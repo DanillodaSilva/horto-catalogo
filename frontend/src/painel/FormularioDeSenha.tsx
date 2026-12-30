@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { trocarSenha } from '../api/acesso'
-import { chaves } from '../api/chaves'
 import { ErroApi } from '../api/cliente'
 import { avisar } from '../componentes/avisar'
 import { Botao } from '../componentes/Botao'
 import { CampoSenha } from '../componentes/Campo'
 import { FalhaAoSalvar } from '../gestao/FalhaAoSalvar'
+import { trocarEu } from '../gestao/sessao'
 import { esquemaDaSenha } from './senha'
 import { useFormulario } from '../gestao/useFormulario'
 
@@ -34,7 +34,7 @@ export function FormularioDeSenha({
       recomecar(VAZIO)
       avisar('Senha trocada')
       // No primeiro acesso, é isto que abre o resto do painel.
-      cliente.setQueryData(chaves.eu, eu)
+      trocarEu(cliente, eu)
     },
   })
 

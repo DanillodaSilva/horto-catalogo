@@ -24,6 +24,7 @@ export function Sino({
   aberto,
   aoMudar,
   aoVer,
+  aoVerTodos,
   som,
 }: {
   ref: RefObject<HTMLButtonElement | null>
@@ -33,6 +34,7 @@ export function Sino({
   aberto: boolean
   aoMudar: (aberto: boolean) => void
   aoVer: (pedido: PedidoNovo) => void
+  aoVerTodos: (maisNovo: PedidoNovo | null) => void
   som: Som
 }) {
   const estreita = useSyncExternalStore(
@@ -84,7 +86,7 @@ export function Sino({
             titulo={titulo}
             consulta={consulta}
             aoVer={aoVer}
-            aoSair={() => aoMudar(false)}
+            aoVerTodos={aoVerTodos}
             som={som}
           />
         </Balao.Content>

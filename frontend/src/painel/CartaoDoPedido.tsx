@@ -42,14 +42,17 @@ function MarcaDeNovo({ visto }: { visto: boolean }) {
 export function CartaoDoPedido({
   pedido,
   comRecebido = false,
-  destaque = false,
+  procurado = false,
+  destacar = true,
   aoDestacar,
 }: {
   pedido: PedidoPainel
   /** Mostra quando o pedido chegou. */
   comRecebido?: boolean
-  /** Vem para o meio da tela, com o foco no título e um contorno por 2 s. */
-  destaque?: boolean
+  /** Vem para o meio da tela, com o foco no título. */
+  procurado?: boolean
+  /** Com um contorno por 2 s. */
+  destacar?: boolean
   aoDestacar?: () => void
 }) {
   const { numero, status, itens, clube, criadoEm, totalCentavos, visto } = pedido
@@ -71,7 +74,7 @@ export function CartaoDoPedido({
 
   const terminou = useEffectEvent(() => aoDestacar?.())
   useEffect(() => {
-    if (!destaque) return
+    if (!procurado) return
     // Depois de a troca de tela voltar ao alto e focar o h1.
     const ir = setTimeout(() => {
       cartao.current?.scrollIntoView?.({ block: 'center' })
@@ -82,7 +85,7 @@ export function CartaoDoPedido({
       clearTimeout(ir)
       clearTimeout(fim)
     }
-  }, [destaque])
+  }, [procurado])
 
   const botao = (novo: StatusPedido, texto: string, variante: 'cheio' | 'contorno') => (
     <Botao
@@ -134,7 +137,7 @@ export function CartaoDoPedido({
         )}
       </div>
       <MarcaDeNovo visto={visto} />
-      {destaque && <div className="g-destaque" aria-hidden="true" />}
+      {procurado && destacar && <div className="g-destaque" aria-hidden="true" />}
     </article>
   )
 }

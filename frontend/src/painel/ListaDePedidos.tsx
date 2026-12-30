@@ -6,6 +6,7 @@ import { Botao } from '../componentes/Botao'
 import { pedidosNovos } from './avisos/textos'
 import { CartaoDoPedido } from './CartaoDoPedido'
 import { useOcupada } from './ocupada'
+import type { Procurado } from './procurado'
 
 /**
  * Pedido que chega não empurra a lista enquanto a pessoa mexe nela: fica atrás de "1 pedido novo".
@@ -14,7 +15,7 @@ import { useOcupada } from './ocupada'
 export function ListaDePedidos({
   pedidos,
   comRecebido,
-  procuradoId = null,
+  procurado = null,
   aoDestacar,
   vazio,
   children,
@@ -22,7 +23,7 @@ export function ListaDePedidos({
   pedidos: PedidoPainel[]
   comRecebido?: boolean
   /** Cartão para mostrar e destacar, se estiver na lista. */
-  procuradoId?: number | null
+  procurado?: Procurado | null
   /** O destaque terminou. */
   aoDestacar?: () => void
   vazio: ReactNode
@@ -34,7 +35,7 @@ export function ListaDePedidos({
   const maior = Math.max(0, ...pedidos.map(({ id }) => id))
   // O id só cresce: o que passa deste chegou depois.
   const [aceito, setAceito] = useState(maior)
-  if (maior > aceito && (!ocupada || procuradoId !== null)) setAceito(maior)
+  if (maior > aceito && (!ocupada || procurado)) setAceito(maior)
 
   const mostrados = pedidos.filter(({ id }) => id <= aceito)
   const retidos = pedidos.length - mostrados.length
@@ -64,7 +65,8 @@ export function ListaDePedidos({
               key={pedido.numero}
               pedido={pedido}
               comRecebido={comRecebido}
-              destaque={pedido.id === procuradoId}
+              procurado={pedido.id === procurado?.id}
+              destacar={procurado?.destacar}
               aoDestacar={aoDestacar}
             />
           ))}

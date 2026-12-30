@@ -2,6 +2,7 @@ import { hashKey, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { chaves } from '../../api/chaves'
+import { ErroSemInternet } from '../../api/cliente'
 import { listarPedidosNovos } from '../../api/painel'
 import type { AgendaPainel, PedidoNovo, PedidosNovos } from '../../api/tipos'
 import { Aviso } from '../../componentes/Aviso'
@@ -37,7 +38,7 @@ export function AvisosDePedido({
   const [novidade, setNovidade] = useState<Novidade | null>(null)
   const [chegadas, setChegadas] = useState(0)
   const [{ vigia, som, abas, vistos }] = useState(() => ({
-    vigia: criarVigia(Date.now()),
+    vigia: criarVigia(),
     som: criarSom(),
     abas: criarEntreAbas(),
     vistos: criarFilaDeVistos(cliente),
@@ -51,13 +52,21 @@ export function AvisosDePedido({
   const consulta = useQuery({
     queryKey: chaves.pedidosNovos,
     queryFn: async () => {
+      const buscar = async () => {
+        try {
+          const novos = await listarPedidosNovos()
+          setFalhas(0)
+          return novos
+        } catch (erro) {
+          setFalhas((antes) => antes + 1)
+          throw erro
+        }
+      }
       try {
-        const novos = await listarPedidosNovos()
-        setFalhas(0)
-        return novos
+        return await buscar()
       } catch (erro) {
-        vigia.falhou()
-        setFalhas((antes) => antes + 1)
+        // Presa até o limite: esperar mais 20 s atrasaria o aviso. Pergunta de novo, uma vez.
+        if (erro instanceof ErroSemInternet && erro.demorou) return await buscar()
         throw erro
       }
     },
@@ -69,11 +78,6 @@ export function AvisosDePedido({
     refetchOnReconnect: 'always',
   })
   const { data } = consulta
-
-  function verTodos() {
-    setNovidade(null)
-    navegar('/pedidos')
-  }
 
   const rota = useRef(pathname)
   useEffect(() => {
@@ -91,7 +95,16 @@ export function AvisosDePedido({
       const para = naSemana ? '/' : '/pedidos'
       navegar(para, { state: procurar(pedido), replace: rota.current === para })
     }
-    return { marcarVisto: vistos.marcar, verPedido: irPara }
+    // Leva ao mais novo, com o foco nele: quem já está lá, com a lista rolada, também chega.
+    const irParaTodos = (maisNovo: PedidoNovo | null) => {
+      setNovidade(null)
+      setAberto(false)
+      navegar('/pedidos', {
+        state: maisNovo && procurar(maisNovo, { destacar: false }),
+        replace: rota.current === '/pedidos',
+      })
+    }
+    return { marcarVisto: vistos.marcar, verPedido: irPara, verTodos: irParaTodos }
   }, [cliente, navegar, vistos])
 
   const aoChegar = useEffectEvent((novos: PedidosNovos) => {
@@ -108,11 +121,13 @@ export function AvisosDePedido({
     if (!document.hidden) {
       abas.jaFoi('sistema', memoria.ultimoId)
     } else if (podeNotificar()) {
-      void abas.umaSo('sistema', memoria.ultimoId, () =>
-        notificar(quantos, unico, memoria.ultimoId, () =>
-          unico ? avisos.verPedido(unico) : verTodos(),
-        ),
-      )
+      void abas.umaSo('sistema', memoria.ultimoId, async () => {
+        // Quem está com o painel na frente já vai ver a mensagem.
+        if (await abas.outraAVista()) return false
+        return notificar(quantos, unico, memoria.ultimoId, () =>
+          unico ? avisos.verPedido(unico) : avisos.verTodos(pedidos[0] ?? null),
+        )
+      })
     }
   })
   // Cada resposta conta uma vez, mesmo que o React monte a tela de novo.
@@ -145,6 +160,7 @@ export function AvisosDePedido({
               if (abrir) setNovidade(null)
             }}
             aoVer={avisos.verPedido}
+            aoVerTodos={avisos.verTodos}
             som={som}
           />
         ),
@@ -158,7 +174,7 @@ export function AvisosDePedido({
       <Mensagem
         novidade={novidade}
         aoVer={avisos.verPedido}
-        aoVerTodos={verTodos}
+        aoVerTodos={avisos.verTodos}
         aoFechar={(comFoco) => {
           setNovidade(null)
           if (comFoco) sino.current?.focus({ preventScroll: true })

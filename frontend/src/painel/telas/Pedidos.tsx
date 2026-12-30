@@ -105,7 +105,7 @@ function Entregas({
       // Outro dia é outra lista: o que estava à espera entra.
       key={dia}
       pedidos={pedidos}
-      procuradoId={procurado?.id}
+      procurado={procurado}
       aoDestacar={aoDestacar}
       vazio={
         dados.existePedido ? (
@@ -122,7 +122,7 @@ function Entregas({
       {dados.temMais && (
         <p className="text-apoio text-suave">
           Aqui aparecem os 200 primeiros. {dia ? 'Os outros estão em' : 'Toque em um dia ou abra'}{' '}
-          "Ver todos".
+          <b>Ver todos</b>.
         </p>
       )}
     </ListaDePedidos>

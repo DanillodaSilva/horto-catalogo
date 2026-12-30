@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { PedidoNovo, PedidosNovos } from '../../api/tipos'
 import { criarVigia, intervaloMs, type Memoria, oQueAvisar, semOsVistos, somarNovidade } from './novidades'
 import { haQuantoTempo, numeroCurto, quandoEntregar } from './textos'
@@ -14,6 +14,7 @@ const novo = (id: number, criadoEm = '2027-01-12T17:32:00Z'): PedidoNovo => ({
   criadoEm,
 })
 const resposta = (ids: number[], mais: Partial<PedidosNovos> = {}): PedidosNovos => ({
+  agora: '2027-01-12T18:00:00Z',
   naoVistos: ids.length,
   ultimoId: Math.max(0, ...ids),
   pedidos: ids.map((id) => novo(id)),
@@ -25,46 +26,46 @@ describe('oQueAvisar', () => {
   const sabia = (ultimoId: number, naoVistos = 0): Memoria => ({ ultimoId, naoVistos })
 
   it('a primeira resposta é calada, com ou sem pedido', () => {
-    expect(oQueAvisar(null, resposta([9, 8]))).toEqual({ memoria: sabia(9, 2), mudou: false, pedidos: [], quantos: 0 })
-    expect(oQueAvisar(null, resposta([])).memoria).toEqual(sabia(0))
+    expect(oQueAvisar(null, resposta([9, 8]), 0)).toEqual({ memoria: sabia(9, 2), mudou: false, pedidos: [], quantos: 0 })
+    expect(oQueAvisar(null, resposta([]), 0).memoria).toEqual(sabia(0))
   })
 
   it('avisa só o que passou do maior id conhecido, uma vez', () => {
-    const um = oQueAvisar(sabia(8, 1), resposta([9, 8]))
+    const um = oQueAvisar(sabia(8, 1), resposta([9, 8]), 0)
     expect(um).toMatchObject({ mudou: true, quantos: 1, pedidos: [{ id: 9 }] })
-    expect(oQueAvisar(um.memoria, resposta([9, 8])).quantos).toBe(0)
-    expect(oQueAvisar(um.memoria, resposta([12, 11, 10, 9, 8]))).toMatchObject({ quantos: 3 })
+    expect(oQueAvisar(um.memoria, resposta([9, 8]), 0).quantos).toBe(0)
+    expect(oQueAvisar(um.memoria, resposta([12, 11, 10, 9, 8]), 0)).toMatchObject({ quantos: 3 })
   })
 
   it('primeiro pedido da loja avisa', () => {
-    expect(oQueAvisar(sabia(0), resposta([1])).quantos).toBe(1)
+    expect(oQueAvisar(sabia(0), resposta([1]), 0).quantos).toBe(1)
   })
 
   it('visto em outro aparelho sai sem avisar; se chegou e já foi visto, só refaz as listas', () => {
-    expect(oQueAvisar(sabia(9, 2), resposta([8], { ultimoId: 9 }))).toMatchObject({ mudou: false, quantos: 0 })
-    expect(oQueAvisar(sabia(9, 1), resposta([9], { ultimoId: 10 }))).toMatchObject({ mudou: true, quantos: 0 })
+    expect(oQueAvisar(sabia(9, 2), resposta([8], { ultimoId: 9 }), 0)).toMatchObject({ mudou: false, quantos: 0 })
+    expect(oQueAvisar(sabia(9, 1), resposta([9], { ultimoId: 10 }), 0)).toMatchObject({ mudou: true, quantos: 0 })
   })
 
   it('mais de 20: conta os que não vieram, e o antigo que aparece depois não avisa', () => {
-    const chegada = oQueAvisar(sabia(10, 2), resposta(vinte(35), { naoVistos: 27 }))
+    const chegada = oQueAvisar(sabia(10, 2), resposta(vinte(35), { naoVistos: 27 }), 0)
     expect(chegada).toMatchObject({ quantos: 25 })
-    expect(oQueAvisar(chegada.memoria, resposta([15, 14, 13], { naoVistos: 7, ultimoId: 35 }))).toMatchObject({ mudou: false, quantos: 0 })
+    expect(oQueAvisar(chegada.memoria, resposta([15, 14, 13], { naoVistos: 7, ultimoId: 35 }), 0)).toMatchObject({ mudou: false, quantos: 0 })
     // Parte foi vista em outro aparelho no meio: nunca menos do que os que vieram.
-    expect(oQueAvisar(sabia(10, 9), resposta(vinte(35), { naoVistos: 24 })).quantos).toBe(20)
+    expect(oQueAvisar(sabia(10, 9), resposta(vinte(35), { naoVistos: 24 }), 0).quantos).toBe(20)
   })
 
   it('resposta atrasada não faz o maior id voltar', () => {
-    expect(oQueAvisar(sabia(9, 1), resposta([8])).memoria.ultimoId).toBe(9)
+    expect(oQueAvisar(sabia(9, 1), resposta([8]), 0).memoria.ultimoId).toBe(9)
   })
 
-  it('se as primeiras consultas falharam, avisa o que chegou com o painel aberto', () => {
-    const vigia = criarVigia(Date.parse('2027-01-12T17:00:00Z'))
-    vigia.falhou()
-    const pedidos = [novo(9), novo(8, '2027-01-12T16:59:59Z')]
+  it('primeira resposta atrasada avisa o que chegou com o painel aberto, pela hora do servidor', () => {
+    vi.useFakeTimers({ now: Date.parse('2031-05-05T00:00:00Z') })
+    const vigia = criarVigia()
+    vi.advanceTimersByTime(60_000)
+    const pedidos = [novo(9, '2027-01-12T17:59:00Z'), novo(8, '2027-01-12T17:58:59Z')]
     expect(vigia.conferir(resposta([9, 8], { pedidos }))).toMatchObject({ mudou: true, quantos: 1, pedidos: [{ id: 9 }] })
     expect(vigia.conferir(resposta([9, 8], { pedidos })).quantos).toBe(0)
-    const semFalha = criarVigia(0)
-    expect(semFalha.conferir(resposta([9])).quantos).toBe(0)
+    vi.useRealTimers()
   })
 })
 
@@ -79,10 +80,10 @@ it('os vistos saem do sino e do número', () => {
 })
 
 it('mensagem aberta soma os que chegam', () => {
-  const chegada = oQueAvisar({ ultimoId: 8, naoVistos: 0 }, resposta([9]))
+  const chegada = oQueAvisar({ ultimoId: 8, naoVistos: 0 }, resposta([9]), 0)
   const uma = somarNovidade(null, chegada)
   expect(uma).toMatchObject({ quantos: 1, pedido: { id: 9 } })
-  expect(somarNovidade(uma, chegada)).toEqual({ vez: 2, quantos: 2, pedido: null })
+  expect(somarNovidade(uma, chegada)).toEqual({ vez: 2, quantos: 2, pedido: null, maisNovo: chegada.pedidos[0] })
 })
 
 describe('textos', () => {

@@ -32,7 +32,7 @@ function Relogio({ parado, aoAcabar }: { parado: boolean; aoAcabar: () => void }
 }
 
 function Conteudo({
-  novidade: { vez, quantos, pedido },
+  novidade: { vez, quantos, pedido, maisNovo },
   aoVer,
   aoVerTodos,
   aoFechar,
@@ -80,7 +80,7 @@ function Conteudo({
             'Veja quais são na lista.'
           )}
         </p>
-        <Botao variante="sol" className="mt-2.5" onClick={() => (pedido ? aoVer(pedido) : aoVerTodos())}>
+        <Botao variante="sol" className="mt-2.5" onClick={() => (pedido ? aoVer(pedido) : aoVerTodos(maisNovo))}>
           {pedido ? 'Ver pedido' : 'Ver pedidos'}
         </Botao>
       </div>
@@ -99,7 +99,7 @@ function Conteudo({
 interface Props {
   novidade: Novidade | null
   aoVer: (pedido: PedidoNovo) => void
-  aoVerTodos: () => void
+  aoVerTodos: (maisNovo: PedidoNovo | null) => void
   /** `comFoco`: o foco estava na mensagem e precisa de outro lugar. */
   aoFechar: (comFoco: boolean) => void
 }

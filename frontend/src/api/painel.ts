@@ -73,9 +73,12 @@ export function mudarStatusDoPedido(numero: number, status: StatusPedido) {
   return chamar<PedidoPainel>('PUT', `/api/painel/pedidos/${numero}/status`, { status })
 }
 
+/** Resposta pequena: presa por mais que isto, vale mais perguntar de novo. */
+const LIMITE_DOS_NOVOS_MS = 8_000
+
 /** Os que ninguém do horto viu ainda. Também mantém a sessão viva com o painel aberto. */
 export function listarPedidosNovos() {
-  return chamar<PedidosNovos>('GET', '/api/painel/pedidos/novos')
+  return chamar<PedidosNovos>('GET', '/api/painel/pedidos/novos', undefined, LIMITE_DOS_NOVOS_MS)
 }
 
 /** De 1 a 100 ids por vez. Repetir não muda nada. */

@@ -79,7 +79,7 @@ const lista = (hortos: HortoResumo[]) => ({
 
 type Resposta = [status: number, corpo?: unknown] | 'SEM_REDE'
 /** Respostas por "MÉTODO /caminho", sem o /api. */
-let servidor: Record<string, Resposta>
+let servidor: Record<string, Resposta | (() => Resposta)>
 let envios: { rota: string; corpo: unknown }[]
 
 const recusa = (status: number, codigo: string, mensagem: string, campos = {}): Resposta => [
@@ -101,7 +101,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (caminho: string, { method, body }: RequestInit) => {
     const rota = `${method} ${caminho.replace('/api', '')}`
     envios.push({ rota, corpo: typeof body === 'string' ? JSON.parse(body) : body })
-    const resposta = servidor[rota]
+    const regra = servidor[rota]
+    const resposta = typeof regra === 'function' ? regra() : regra
     if (!resposta) throw new Error(`Sem resposta para ${rota}`)
     if (resposta === 'SEM_REDE') throw new TypeError('Failed to fetch')
     return new Response(resposta[1] === undefined ? null : JSON.stringify(resposta[1]), {
@@ -157,7 +158,10 @@ describe('sessão', () => {
   })
 
   it('sessão vencida explica e limpa o cache', async () => {
-    servidor['GET /admin/hortos'] = recusa(401, 'NAO_AUTENTICADO', 'x')
+    servidor['GET /admin/hortos'] = () => {
+      servidor['GET /acesso/eu'] = recusa(401, 'NAO_AUTENTICADO', 'x')
+      return recusa(401, 'NAO_AUTENTICADO', 'x')
+    }
     const { rota } = abrir('/')
     expect(await screen.findByText('Sua sessão terminou. Entre de novo.')).toBeInTheDocument()
     expect(rota()).toBe('/entrar')

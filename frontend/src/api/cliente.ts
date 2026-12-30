@@ -19,14 +19,18 @@ export class ErroApi extends Error {
 
 /** O pedido não chegou ao servidor ou a resposta não voltou. */
 export class ErroSemInternet extends Error {
-  constructor() {
+  /** Passou do tempo limite, em vez de falhar na hora. */
+  readonly demorou: boolean
+
+  constructor(demorou = false) {
     super('Sem internet. Confira a conexão.')
     this.name = 'ErroSemInternet'
+    this.demorou = demorou
   }
 }
 
 interface AoPerderAcesso {
-  /** 401: limpar o cache e ir para /entrar. */
+  /** 401: confirmar em /eu e, se terminou mesmo, limpar o cache e ir para /entrar. */
   sessaoTerminou: (mensagem: string) => void
   /** Horto pausado: ir para /entrar mostrando a mensagem. */
   lojaSuspensa: (mensagem: string) => void
@@ -71,7 +75,12 @@ function tokenCsrf(): string | undefined {
 
 type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
-async function enviar(metodo: Metodo, caminho: string, corpo?: unknown): Promise<unknown> {
+async function enviar(
+  metodo: Metodo,
+  caminho: string,
+  corpo?: unknown,
+  limiteMs = corpo instanceof FormData ? LIMITE_FOTO_MS : LIMITE_MS,
+): Promise<unknown> {
   const formulario = corpo instanceof FormData
   const headers = new Headers()
   if (metodo !== 'GET') {
@@ -88,11 +97,11 @@ async function enviar(metodo: Metodo, caminho: string, corpo?: unknown): Promise
       method: metodo,
       headers,
       body: corpo === undefined ? undefined : formulario ? corpo : JSON.stringify(corpo),
-      signal: AbortSignal.timeout(formulario ? LIMITE_FOTO_MS : LIMITE_MS),
+      signal: AbortSignal.timeout(limiteMs),
     })
     texto = await resposta.text()
-  } catch {
-    throw new ErroSemInternet()
+  } catch (erro) {
+    throw new ErroSemInternet(erro instanceof DOMException && erro.name === 'TimeoutError')
   }
 
   let dados: unknown
@@ -121,17 +130,22 @@ function avisarPerdaDeAcesso(caminho: string, erro: ErroApi) {
 }
 
 /** Usada só pelos arquivos de api/. As telas chamam publico, acesso, painel e admin. */
-export async function chamar<T>(metodo: Metodo, caminho: string, corpo?: unknown): Promise<T> {
+export async function chamar<T>(
+  metodo: Metodo,
+  caminho: string,
+  corpo?: unknown,
+  limiteMs?: number,
+): Promise<T> {
   try {
     try {
-      return (await enviar(metodo, caminho, corpo)) as T
+      return (await enviar(metodo, caminho, corpo, limiteMs)) as T
     } catch (erro) {
       if (!(erro instanceof ErroApi) || erro.codigo !== 'CSRF_INVALIDO') throw erro
       // /eu devolve um cookie novo até quando responde 401.
       await enviar('GET', EU).catch((erroEu: unknown) => {
         if (erroEu instanceof ErroSemInternet) throw erroEu
       })
-      return (await enviar(metodo, caminho, corpo)) as T
+      return (await enviar(metodo, caminho, corpo, limiteMs)) as T
     }
   } catch (erro) {
     if (erro instanceof ErroApi) avisarPerdaDeAcesso(caminho, erro)

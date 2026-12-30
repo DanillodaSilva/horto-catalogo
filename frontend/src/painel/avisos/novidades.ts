@@ -21,16 +21,17 @@ export interface Chegada {
  * Compara a resposta com o que a aba já sabia. O id só cresce dentro da loja, então o maior já
  * conhecido basta: pedido antigo que aparece quando sobra lugar entre os 20 não avisa de novo.
  *
- * A primeira resposta é calada. `desde`: ela demorou porque as anteriores falharam, então o que
- * chegou com o painel já aberto, a partir desse instante, também avisa.
+ * A primeira resposta cala o que já existia. `abertoHaMs`: ela pode ter demorado, então o que chegou
+ * com o painel já aberto avisa. A conta parte da hora do servidor: o relógio do aparelho pode errar.
  */
 export function oQueAvisar(
   antes: Memoria | null,
-  { naoVistos, ultimoId, pedidos }: PedidosNovos,
-  desde: number | null = null,
+  { agora, naoVistos, ultimoId, pedidos }: PedidosNovos,
+  abertoHaMs: number,
 ): Chegada {
+  const abriuEm = Date.parse(agora) - abertoHaMs
   const chegaram = pedidos.filter(({ id, criadoEm }) =>
-    antes ? id > antes.ultimoId : desde !== null && Date.parse(criadoEm) >= desde,
+    antes ? id > antes.ultimoId : Date.parse(criadoEm) >= abriuEm,
   )
   let quantos = chegaram.length
   // Os 20 são todos novos: podem ser mais. A diferença nunca conta a mais.
@@ -48,15 +49,12 @@ export function oQueAvisar(
 }
 
 /** Guarda a memória de uma aba, do entrar ao sair. */
-export function criarVigia(abertaEm: number) {
+export function criarVigia() {
+  const inicio = performance.now()
   let memoria: Memoria | null = null
-  let falhou = false
   return {
-    falhou: () => {
-      falhou = true
-    },
     conferir: (novos: PedidosNovos) => {
-      const chegada = oQueAvisar(memoria, novos, falhou ? abertaEm : null)
+      const chegada = oQueAvisar(memoria, novos, performance.now() - inicio)
       memoria = chegada.memoria
       return chegada
     },
@@ -82,10 +80,17 @@ export interface Novidade {
   vez: number
   quantos: number
   pedido: PedidoNovo | null
+  maisNovo: PedidoNovo | null
 }
 
 /** Chegou outro com a mensagem aberta: vira uma só. */
 export function somarNovidade(aberta: Novidade | null, { quantos, pedidos }: Chegada): Novidade {
   const total = (aberta?.quantos ?? 0) + quantos
-  return { vez: (aberta?.vez ?? 0) + 1, quantos: total, pedido: total === 1 ? (pedidos[0] ?? null) : null }
+  const maisNovo = pedidos[0] ?? null
+  return {
+    vez: (aberta?.vez ?? 0) + 1,
+    quantos: total,
+    pedido: total === 1 ? maisNovo : null,
+    maisNovo,
+  }
 }

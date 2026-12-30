@@ -37,13 +37,13 @@ export function ListaDoSino({
   titulo,
   consulta,
   aoVer,
-  aoSair,
+  aoVerTodos,
   som,
 }: {
   titulo: RefObject<HTMLHeadingElement | null>
   consulta: UseQueryResult<PedidosNovos>
   aoVer: (pedido: PedidoNovo) => void
-  aoSair: () => void
+  aoVerTodos: (maisNovo: PedidoNovo | null) => void
   som: Som
 }) {
   const cliente = useQueryClient()
@@ -107,7 +107,14 @@ export function ListaDoSino({
         {sobra > 0 && (
           <div className="border-t border-linha px-[18px] py-3">
             <p>E mais {pedidosNovos(sobra)}.</p>
-            <Link to="/pedidos" className={`${linkNoTexto} mt-0`} onClick={aoSair}>
+            <Link
+              to="/pedidos"
+              className={`${linkNoTexto} mt-0`}
+              onClick={(evento) => {
+                evento.preventDefault()
+                aoVerTodos(pedidos[0] ?? null)
+              }}
+            >
               Ver todos os pedidos
             </Link>
           </div>

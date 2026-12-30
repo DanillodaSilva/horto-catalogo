@@ -107,7 +107,7 @@ beforeEach(() => {
     'GET /painel/link': [200, { endereco: 'https://flor.exemplo.com', nome: 'Flor de Exemplo', cidade: null, fotos: [] }],
     [SEMANA]: [200, pagina([pedido(12)])],
     'GET /painel/atendimento': [200, ATENDIMENTO],
-    'GET /painel/pedidos/novos': [200, { naoVistos: 0, ultimoId: 12, pedidos: [] }],
+    'GET /painel/pedidos/novos': [200, { agora: '2027-01-12T18:00:00Z', naoVistos: 0, ultimoId: 12, pedidos: [] }],
   }
   vi.stubGlobal('scrollTo', vi.fn())
   vi.stubGlobal('scrollBy', vi.fn())
@@ -212,6 +212,7 @@ describe('sessão', () => {
     const { cliente, rota, ir } = abrir('/produtos')
     await screen.findByText(ROSAS.nome)
     servidor['GET /painel/atendimento'] = resposta
+    servidor['GET /acesso/eu'] = resposta
     await ir('/conta')
     expect(await screen.findByText(texto)).toBeInTheDocument()
     expect(rota()).toBe('/entrar')

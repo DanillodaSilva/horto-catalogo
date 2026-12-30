@@ -9,10 +9,15 @@ export interface Procurado {
   data: string
   /** Quando a pessoa pediu. Lista mais velha que isto ainda não prova que ele não está lá. */
   em: number
+  /** Falso: só leva até lá, sem contorno. */
+  destacar: boolean
 }
 
-export function procurar({ id, numero, data }: PedidoNovo): { procurado: Procurado } {
-  return { procurado: { id, numero, data, em: Date.now() } }
+export function procurar(
+  { id, numero, data }: PedidoNovo,
+  { destacar = true, em = Date.now() } = {},
+): { procurado: Procurado } {
+  return { procurado: { id, numero, data, em, destacar } }
 }
 
 export function useProcurado() {

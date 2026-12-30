@@ -76,7 +76,7 @@ export function PedidosEmPaginas({
             <ListaDePedidos
               pedidos={pedidos}
               comRecebido
-              procuradoId={procurado?.id}
+              procurado={procurado}
               aoDestacar={aoDestacar}
               vazio={ultima && vazio(ultima)}
             />
