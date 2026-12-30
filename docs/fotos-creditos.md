@@ -17,3 +17,7 @@ Usadas só no perfil `demo`: cada loja envia as próprias fotos. Ficam em `backe
 Baixadas de https://stocksnap.io, com licença CC0. O autor e a página de cada uma não foram anotados na hora; a licença não exige crédito.
 
 `alstro.jpg`, `azul.jpg`, `brancas.jpg`, `cacto.jpg`, `clorofito.jpg`, `cor-de-rosa.jpg`, `dalia-pink.jpg`, `dalias.jpg`, `estufa.jpg`, `feira.jpg`, `fitonia.jpg`, `fogo.jpg`, `galho.jpg`, `gema.jpg`, `girassol.jpg`, `hastes.jpg`, `jarra.jpg`, `laranjinha.jpg`, `lata-azul.jpg`, `lirio-fogo.jpg`, `lirio.jpg`, `margaridas-lata.jpg`, `margaridas.jpg`, `natureza.jpg`, `noiva.jpg`, `ouro.jpg`, `papoulas.jpg`, `peonia-noite.jpg`, `pink-cidade.jpg`, `quintal.jpg`, `ranunculo.jpg`, `rosado.jpg`, `rosas-noite.jpg`, `rosas-pessego.jpg`, `roseta.jpg`, `salmao.jpg`, `singonio.jpg`, `sol-preto.jpg`, `solo.jpg`, `sombra.jpg`, `tulipas-laranja.jpg`, `tulipas-rosa-vivo.jpg`, `tulipas.jpg`, `violetas.jpg`.
+
+## Samambaias do estilo MATA
+
+Aparecem nas lojas de verdade que usam esse estilo, não só na demonstração: `folha-direita.webp`, `folha-esquerda.webp` e as versões `-em-pe`, em `frontend/src/loja/estilos/mata`. São recortes de foto da StockSnap, com licença CC0. O autor não foi anotado; a licença não exige crédito.
