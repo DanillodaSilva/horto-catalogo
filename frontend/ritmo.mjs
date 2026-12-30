@@ -1,7 +1,9 @@
 // Mede a fluidez da loja no Chrome instalado: 390 x 844, processador 4 vezes mais lento.
 //   npm run build && npm run ritmo                          -> os seis estilos, um por vez
 //   npm run ritmo -- --estilo petala --momento cena,rolagem --rodadas 1
-// Momentos: abertura, parada, rolagem, sacola, cena e carga (4G lento, layout e resposta ao toque).
+// Momentos: abertura, parada, rolagem, sacola, cena, bola (só MATA), rodape e carga (4G lento, layout
+// e resposta ao toque). Um estilo com um momento leva menos de 1 minuto:
+//   npm run ritmo -- --estilo mata --momento bola
 // Usa as lojas de exemplo de loja-falsa.mjs, sem backend. Nenhum outro site é alcançado.
 // Uma placa de vídeo de PC não é a de um celular: confira também em um aparelho de verdade.
 /* global window, document, requestAnimationFrame, createImageBitmap -- rodam na página */
@@ -9,15 +11,21 @@ import { chromium } from '@playwright/test'
 import { abrirServidor, fotosDaLoja, NOMES_DOS_ESTILOS } from './loja-falsa.mjs'
 
 /** Mínimo de quadros por segundo, na média. */
-const METAS = { abertura: 55, parada: 55, rolagem: 50, sacola: 55, cena: 50 }
+const METAS = { abertura: 55, parada: 55, rolagem: 50, sacola: 55, cena: 50, bola: 55, rodape: 50 }
 const MOMENTOS = [...Object.keys(METAS), 'carga']
 const QUADRO_P95_MS = 34
 const QUADRO_PIOR_MS = 150
+/** Os momentos do ajuste do teste são mais exigentes no pior quadro. */
+const PIOR_DO_MOMENTO = { bola: 100, rodape: 100 }
 const TAREFA_MS = 100
 const LCP_MS = 2500
 const CLS = 0.1
 const TOQUE_MS = 200
-const SEM_ABERTURA = ['mata']
+/** Momentos que nem todo estilo tem. */
+const EXISTE = {
+  abertura: (estilo) => estilo !== 'mata',
+  bola: (estilo) => estilo === 'mata',
+}
 const PORTA = 5192
 
 function opcao(nome, padrao) {
@@ -161,6 +169,20 @@ async function abrir(estilo, { comAbertura = false, rede = false } = {}) {
 const primeiro = (pagina, nome) => pagina.getByRole('button', { name: nome }).first()
 const porNaSacola = (pagina) => pagina.getByRole('button', { name: /^Colocar .+ na sacola$/ })
 
+/** Com 'touch', o Chrome aceita o gesto e não move a página: mediria uma tela parada. */
+async function rolar(pagina, cdp, yDistance) {
+  const antes = await pagina.evaluate(() => window.scrollY)
+  await cdp.send('Input.synthesizeScrollGesture', {
+    x: 195,
+    y: 500,
+    yDistance,
+    speed: 1200,
+    gestureSourceType: 'mouse',
+  })
+  const andou = Math.abs((await pagina.evaluate(() => window.scrollY)) - antes)
+  if (andou < 500) throw new Error(`A página só rolou ${Math.round(andou)} px: a medida não vale.`)
+}
+
 const MEDIR = {
   // Conta quando começa a se mover: antes, é uma cor parada esperando a letra e a foto.
   async abertura({ pagina }) {
@@ -173,13 +195,7 @@ const MEDIR = {
   async rolagem({ pagina, cdp }) {
     await pagina.evaluate(() => window.medir())
     for (const yDistance of [-2600, 2600]) {
-      await cdp.send('Input.synthesizeScrollGesture', {
-        x: 195,
-        y: 500,
-        yDistance,
-        speed: 1200,
-        gestureSourceType: 'touch',
-      })
+      await rolar(pagina, cdp, yDistance)
     }
   },
   async sacola({ pagina }) {
@@ -204,6 +220,35 @@ const MEDIR = {
     await primeiro(pagina, 'Enviar no WhatsApp').tap()
     await pagina.locator('.cena').waitFor()
     await pagina.waitForTimeout(2800)
+  },
+  // Com o dedo, do escuro ao sol em 3 s e de volta em mais 3.
+  async bola({ pagina, cdp }) {
+    const controle = pagina.locator('.luz-controle')
+    await controle.evaluate((elemento) => elemento.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await pagina.waitForTimeout(800)
+    const { x, y, width, height } = await controle.boundingBox()
+    const ponto = (posicao) => [{ x: x + 23 + (width - 46) * posicao, y: y + height / 2 }]
+    const tocar = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await tocar('touchStart', ponto(0))
+    await pagina.waitForTimeout(600)
+    await pagina.evaluate(() => window.medir())
+    const inicio = performance.now()
+    for (let passou = 0; passou < 6000; passou = performance.now() - inicio) {
+      await tocar('touchMove', ponto(passou < 3000 ? passou / 3000 : 2 - passou / 3000))
+    }
+    const chegou = await pagina.locator('.luz-controle input').inputValue()
+    if (chegou !== '0') throw new Error('A bola não acompanhou o dedo: a medida não vale.')
+    await tocar('touchEnd', [])
+  },
+  async rodape({ pagina, cdp }) {
+    await pagina.evaluate(() =>
+      window.scrollTo({ top: document.documentElement.scrollHeight - 3 * window.innerHeight, behavior: 'instant' }),
+    )
+    await pagina.waitForTimeout(1500)
+    await pagina.evaluate(() => window.medir())
+    await rolar(pagina, cdp, -2600)
+    await pagina.locator('.rodape[data-enfeite="pronto"]').waitFor()
+    await pagina.waitForTimeout(3000)
   },
 }
 
@@ -237,7 +282,7 @@ try {
   for (const estilo of estilos) {
     await reduzirFotos(estilo)
     for (const momento of momentos) {
-      if (momento === 'abertura' && SEM_ABERTURA.includes(estilo)) continue
+      if (EXISTE[momento]?.(estilo) === false) continue
       const medidas = []
       for (let rodada = 0; rodada < rodadas; rodada++) {
         if (momento === 'carga') {
@@ -272,7 +317,8 @@ try {
       const { fps, p95, pior, tarefa } = medida
       exigir(fps >= METAS[momento], `${fps.toFixed(1)} quadros por segundo (mínimo ${METAS[momento]}).`)
       exigir(p95 <= QUADRO_P95_MS, `95% dos quadros em até ${p95.toFixed(0)} ms (até ${QUADRO_P95_MS}).`)
-      exigir(pior <= QUADRO_PIOR_MS, `quadro de ${pior.toFixed(0)} ms (até ${QUADRO_PIOR_MS}).`)
+      const piorAceito = PIOR_DO_MOMENTO[momento] ?? QUADRO_PIOR_MS
+      exigir(pior <= piorAceito, `quadro de ${pior.toFixed(0)} ms (até ${piorAceito}).`)
       exigir(tarefa <= TAREFA_MS, `tarefa de ${tarefa.toFixed(0)} ms (até ${TAREFA_MS}).`)
       tabela.push({
         estilo,
