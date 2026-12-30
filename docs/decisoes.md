@@ -13,7 +13,7 @@ O que foi decidido, por quê e o que isso causa.
 | Domínio com registro `AAAA` é recusado | Um registro sobrando levaria parte das visitas a outro servidor | O dono do domínio precisa apagar o `AAAA` |
 | Domínio ativo é conferido todo dia | Um domínio vencido pode ser registrado por outra pessoa | Após 3 dias seguidos com outro destino, volta a pendente |
 | Domínio de demonstração é `ateliepetala.test` | Um `.com.br` poderia ser de alguém | Ele fica sempre pendente |
-| Demonstração carregada por Java, não por SQL | A senha vem do `.env` e as fotos passam pelo mesmo tratamento das reais | Só roda em banco sem lojas e não sobe junto com produção |
+| Demonstração carregada por Java, não por SQL | A senha vem do `.env` e as fotos passam pelo mesmo tratamento das reais | Cria só as lojas que faltam, pelo endereço; não sobe junto com produção |
 | CSP permite estilo escrito na página (`style-src 'unsafe-inline'`) | Os componentes de aviso e de janela criam estilos ao rodar | A exceção é só para estilo; script continua bloqueado |
 | Caddy geral, com certificado sob demanda (`on_demand`) | Um proxy atende vários projetos e os domínios dos hortos | O Horto responde quais nomes são dele antes de o certificado ser pedido |
 | Permissões do banco por tabela | O site só precisa ler e gravar, não mexer na estrutura nem no histórico das migrations | Tabela nova precisa receber a permissão (`infra/banco/permissoes.sh`) |
@@ -42,3 +42,11 @@ O que foi decidido, por quê e o que isso causa.
 | A loja TRACO desenha com `stroke-dashoffset` | O traço é a ideia aprovada do estilo e não existe só com `transform` | Exceção única: uma vez por desenho, nunca em repetição, e só fica se passar no `npm run ritmo` |
 | Busca e "Ver mais" a partir de 12 produtos | A simulação tem poucos produtos; um horto pode ter 300 | Lojas pequenas ficam iguais à simulação |
 | Na loja NOITE, o letreiro é o nome da loja | O cadastro não tem um texto próprio para ele | A frase aparece em "Sobre" |
+| Foto `media` de 800 px, com qualidade 0,72 | A capa abrir rápido no celular sem baixar a de 1200 | Foto antiga sem `media` usa a grande; não há conversão retroativa |
+| Foto da primeira tela, letra da loja, Nunito e código do estilo começam a descer antes da loja desenhar | Medido com o processador 4 vezes mais lento: sem a letra pronta, o primeiro desenho custava de 430 a 840 ms; com ela, 89 ms | Mais pedidos logo no começo. Se um falhar, a loja pede de novo |
+| A foto escolhida em `primeiraFoto` é a mesma que o estilo mostra, com o mesmo `sizes` | Diferente, o navegador baixa duas | Mudou a primeira tela de um estilo, mude `primeiraFoto`; há teste para os seis |
+| O cartão da mensagem mantém as quebras de linha | A pessoa escreve o recado do jeito que quer que chegue | Outros caracteres de controle são tratados antes do envio |
+| A página de privacidade diz que o texto passa ao WhatsApp e pode ficar no histórico do navegador | O texto vai dentro do link aberto | O site não grava os dados, mas não promete que nada fica no aparelho |
+| Adiar o desenho da grade foi medido e descartado | Não houve ganho | A grade continua desenhada junto |
+| A grade não é adiada para depois da primeira tela | Medida duas vezes, não melhorou a carga | O catálogo é montado de uma vez, até 12 produtos |
+| Avisos do `gate.mjs` (skill de design) que contrariam a simulação aprovada não foram seguidos | A simulação é a fonte do visual | O resultado dessa verificação não é tratado como aprovação |

@@ -1,14 +1,31 @@
 # Horto
 
-Um sistema só para várias floriculturas e hortos. Cada horto tem o próprio site e o próprio painel. O cliente monta a lista e envia o pedido pelo WhatsApp. Não há pagamento no site.
+Um sistema só para várias floriculturas e hortos. Cada horto tem o próprio site e o próprio painel. O cliente põe flores na sacola e envia o pedido pelo WhatsApp. Não há pagamento no site.
 
 São três partes:
 
 - **Administração** (dono do sistema): cria os hortos, muda o visual, pausa e reativa.
-- **Painel** (dono do horto): produtos, pedidos, atendimento e link.
-- **Site da loja** (cliente): catálogo, lista e pedido.
+- **Painel** (dono do horto): pedidos da semana, produtos, assinatura de flores, atendimento e link.
+- **Site da loja** (cliente): catálogo, favoritas, sacola, assinatura de flores e pedido.
 
 A publicação em servidor está preparada, mas **desligada**.
+
+## As lojas
+
+Há seis estilos de loja, todos animados. Só a administração geral escolhe o estilo, as cores, a letra, a capa e os textos. O dono do horto não vê essas opções.
+
+| Estilo | O que a loja tem de diferente |
+|---|---|
+| PETALA | "As flores são para" (escolha por ocasião), com bilhete escrito na tela |
+| MATA | folhas que abrem com a rolagem e controle de luz |
+| CORES | tocar em uma cor muda a loja |
+| TRACO | fila de flores penduradas |
+| NOITE | lanterna no escuro, com "Acender tudo" |
+| RODA | girar a flor sorteia um produto |
+
+- **Favoritas:** o cliente toca no coração. Ficam guardadas no aparelho dele, sem conta, até 100.
+- **Assinatura de flores:** o cliente escolhe o tamanho e o ritmo (toda semana, a cada 15 dias ou todo mês) e envia junto com o pedido. A cobrança é combinada com a loja; o sistema não cobra.
+- **Dados de quem compra** (nome, telefone, endereço e cartão): vão só na mensagem do WhatsApp. O servidor não recebe e o banco não guarda.
 
 ## O que precisa
 
@@ -44,7 +61,7 @@ O script cria o `.env` com senhas aleatórias (se ele não existir), sobe o MySQ
 
 Para parar, aperte `Ctrl+C` na mesma janela.
 
-## Os três endereços
+## Endereços
 
 Abra no Chrome ou no Edge:
 
@@ -52,9 +69,14 @@ Abra no Chrome ou no Edge:
 |---|---|
 | Administração | http://admin.localhost:5181 |
 | Painel do horto | http://painel.localhost:5181 |
-| Loja de exemplo | http://flordeexemplo.localhost:5181 |
+| Loja PETALA (Ateliê Pétala) | http://ateliepetala.localhost:5181 |
+| Loja MATA (Horto do Vale) | http://hortodovale.localhost:5181 |
+| Loja CORES (Flor de Exemplo) | http://flordeexemplo.localhost:5181 |
+| Loja TRACO (Linha & Caule) | http://linhaecaule.localhost:5181 |
+| Loja NOITE (Jasmim da Noite) | http://jasmimdanoite.localhost:5181 |
+| Loja RODA (Dona Gira) | http://donagira.localhost:5181 |
 
-A demonstração cria três hortos quando o banco não tem nenhum. Os outros dois são `ateliepetala` e `hortodovale`.
+A demonstração é conferida a cada partida no perfil `demo` (o `iniciar.ps1` usa `dev,demo`). Ela cria as lojas que faltam, procurando pelo endereço, com produtos, pedidos de exemplo e assinatura ligada. Nas três mais antigas (`flordeexemplo`, `ateliepetala`, `hortodovale`) de um banco anterior aos estilos, aplica o visual novo uma vez e acrescenta os produtos que faltam. Não apaga nada nem mexe em outras lojas. Não sobe junto com produção.
 
 ## Como entrar
 
@@ -63,9 +85,12 @@ As senhas estão **só no arquivo `.env`**, na pasta do projeto. Abra no editor.
 | Onde | E-mail | Senha (nome no `.env`) |
 |---|---|---|
 | Administração | valor de `ADMIN_EMAIL` | `ADMIN_SENHA_INICIAL` |
-| Painel, Flor de Exemplo | `flor@exemplo.com` | `DEMO_SENHA` |
 | Painel, Ateliê Pétala | `petala@exemplo.com` | `DEMO_SENHA` |
 | Painel, Horto do Vale | `vale@exemplo.com` | `DEMO_SENHA` |
+| Painel, Flor de Exemplo | `flor@exemplo.com` | `DEMO_SENHA` |
+| Painel, Linha & Caule | `linha@exemplo.com` | `DEMO_SENHA` |
+| Painel, Jasmim da Noite | `jasmim@exemplo.com` | `DEMO_SENHA` |
+| Painel, Dona Gira | `gira@exemplo.com` | `DEMO_SENHA` |
 
 `ADMIN_SENHA_INICIAL` só vale quando o administrador é criado. Mudar no `.env` depois não troca a senha.
 
@@ -123,7 +148,35 @@ npm run build
 npm run peso
 ```
 
-`build` já confere os tipos. `peso` confere o tamanho do site gerado.
+`build` já confere os tipos.
+
+`peso` usa o site gerado pelo `build`. Falha se o JavaScript inicial da loja, com o estilo mais pesado, passar de 170 KB, se um estilo passar de 25 KB ou se o painel alcançar código da loja.
+
+### Fluidez
+
+Também usa o site gerado pelo `build`. Precisa do Google Chrome. Não precisa de servidor nem de banco.
+
+```powershell
+npm run ritmo
+```
+
+Mede os seis estilos em tela de 390 x 844, com o processador 4 vezes mais lento, em 3 rodadas, e falha se ficar fora da meta. Demora. Para medir só uma parte:
+
+```powershell
+npm run ritmo -- --estilo petala --momento cena,rolagem --rodadas 1
+```
+
+Momentos: `abertura`, `parada`, `rolagem`, `sacola`, `cena` e `carga`. Não roda no CI. Metas e cuidados em [Operação](docs/operacao.md#fluidez).
+
+### Loja sem servidor
+
+Para ver as lojas sem backend nem banco, depois do `build`:
+
+```powershell
+npm run loja-falsa
+```
+
+Os endereços usam o nome do estilo, como http://petala.localhost:5191 (e `mata`, `cores`, `traco`, `noite`, `roda`). Aperte `Ctrl+C` para parar.
 
 ### Ponta a ponta
 
