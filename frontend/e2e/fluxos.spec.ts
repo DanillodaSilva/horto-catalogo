@@ -403,7 +403,7 @@ test('8. dois hortos abertos no mesmo navegador não se misturam', async ({
   horto,
   abrir,
 }) => {
-  const outro = await criarHorto(browser, admin, { modelo: 'VITRINE', cores: MATA })
+  const outro = await criarHorto(browser, admin, { modelo: 'MATA', cores: MATA })
   const daqui = await horto.criarProduto(`Lírios ${sorteio()}`, 7000)
   const deLa = await outro.criarProduto(`Samambaia ${sorteio()}`, 5000, { categoria: 'PLANTAS' })
 

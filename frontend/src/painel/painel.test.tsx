@@ -25,6 +25,9 @@ const produto = (id: number, nome: string, mais: Partial<ProdutoPainel> = {}): P
   cuidados: null,
   fotoId: null,
   emFalta: false,
+  ocasioes: [],
+  luz: [],
+  cor: null,
   versao: 1,
   criadoEm: '2027-01-10T12:00:00Z',
   ...mais,
@@ -34,10 +37,12 @@ const VASO = produto(2, 'Orquídea no vaso', { categoria: 'PLANTAS', precoCentav
 
 const pedido = (numero: number, mais: Partial<PedidoPainel> = {}): PedidoPainel => ({
   numero,
-  itens: [{ nome: 'Rosas', precoCentavos: 18900, quantidade: 2, subtotalCentavos: 37800 }],
+  itens: [{ nome: 'Rosas', precoCentavos: 18900, quantidade: 2, subtotalCentavos: 37800, fotoId: null }],
   totalCentavos: 37800,
   dataDesejada: '2027-01-13',
+  periodo: null,
   modalidade: 'ENTREGA',
+  clube: null,
   status: 'ENVIADO',
   criadoEm: '2027-01-12T17:32:00Z',
   statusEm: '2027-01-12T17:32:00Z',
@@ -333,7 +338,7 @@ describe('produto', () => {
     expect(rota()).toBe('/')
     expect(screen.getByText('Tulipas')).toBeInTheDocument()
     expect(corposDe('POST /painel/produtos')).toEqual([
-      { nome: 'Tulipas', precoCentavos: 124990, categoria: 'BUQUES', descricao: null, tamanho: null, cuidados: null, fotoId: null },
+      { nome: 'Tulipas', precoCentavos: 124990, categoria: 'BUQUES', descricao: null, tamanho: null, cuidados: null, fotoId: null, ocasioes: [], luz: [], cor: null },
     ])
   })
 

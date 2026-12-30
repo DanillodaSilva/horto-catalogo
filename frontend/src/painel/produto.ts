@@ -1,4 +1,4 @@
-import type { Categoria, ProdutoEntrada, ProdutoPainel } from '../api/tipos'
+import type { Categoria, CorDaFlor, Luz, Ocasiao, ProdutoEntrada, ProdutoPainel } from '../api/tipos'
 import { z } from '../config/zod'
 import { lerPreco, PRECO_MAXIMO_CENTAVOS, precoNoCampo } from '../util/preco'
 
@@ -29,6 +29,9 @@ export const esquemaDoProduto = z
     tamanho: opcional(40),
     cuidados: opcional(120),
     fotoId: z.string().nullable(),
+    ocasioes: z.custom<Ocasiao[]>(),
+    luz: z.custom<Luz[]>(),
+    cor: z.custom<CorDaFlor | null>(),
   })
   .transform(({ preco, ...resto }): ProdutoEntrada => ({ ...resto, precoCentavos: preco }))
 
@@ -42,5 +45,8 @@ export function valoresDoProduto(produto?: ProdutoPainel) {
     tamanho: produto?.tamanho ?? '',
     cuidados: produto?.cuidados ?? '',
     fotoId: produto?.fotoId ?? null,
+    ocasioes: produto?.ocasioes ?? [],
+    luz: produto?.luz ?? [],
+    cor: produto?.cor ?? null,
   }
 }

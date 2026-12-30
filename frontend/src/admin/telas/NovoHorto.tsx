@@ -13,7 +13,7 @@ import { SairSemSalvar } from '../../componentes/SairSemSalvar'
 import { SEM_PERGUNTAR } from '../../componentes/semPerguntar'
 import { Voltar } from '../../componentes/Voltar'
 import { enderecoIncluso } from '../../config/enderecos'
-import { JARDIM } from '../../tema/combinacoes'
+import { ESTILOS } from '../../tema/estilos'
 import { sugerirSlug } from '../../util/slug'
 import { CamposDaLoja } from '../CamposDaLoja'
 import { EscolhaDeCores, EscolhaDeModelo } from '../Escolhas'
@@ -26,8 +26,8 @@ import { useTituloDoAdmin } from '../useTituloDoAdmin'
 const VALORES = {
   ...valoresDosDados(),
   slug: '',
-  cores: JARDIM.cores,
-  modelo: 'CAPA' as Modelo,
+  cores: ESTILOS.PETALA.cores,
+  modelo: 'PETALA' as Modelo,
 }
 
 /** Tira acento, espaço e maiúscula enquanto a pessoa digita, sem perder o lugar do cursor. */

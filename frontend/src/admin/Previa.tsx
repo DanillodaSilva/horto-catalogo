@@ -1,5 +1,5 @@
 import type { HortoDetalhe, Visual } from '../api/tipos'
-import { PaginaInicial } from '../loja/PaginaInicial'
+import { PreviaDaLoja } from '../loja/PreviaDaLoja'
 import { PRODUTOS_DE_EXEMPLO } from './exemplos'
 
 /** O site do horto com o visual que está no formulário. São os mesmos componentes do site. */
@@ -14,12 +14,11 @@ export function Previa({ horto, visual }: { horto: HortoDetalhe; visual: Visual 
       <div
         role="region"
         aria-label="Prévia do site"
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- rola sozinha: o teclado precisa alcançar.
-        tabIndex={0}
-        className="sem-barra-de-rolagem relative mx-auto h-[min(300px,38vh)] w-full max-w-[390px] overflow-y-auto rounded-[24px] border-6 border-papel shadow-[0_0_0_1px_var(--linha),0_14px_34px_#46372930] editor:h-[min(700px,calc(100vh-170px))] editor:rounded-[32px] editor:border-8"
+        className="relative mx-auto h-[min(300px,38vh)] w-full max-w-[390px] overflow-hidden rounded-[24px] border-6 border-papel shadow-[0_0_0_1px_var(--linha),0_14px_34px_#46372930] editor:h-[min(700px,calc(100vh-170px))] editor:rounded-[32px] editor:border-8"
       >
-        <PaginaInicial
-          previa
+        <PreviaDaLoja
+          largura={390}
+          altura={740}
           loja={{
             nome,
             cidade,
@@ -27,6 +26,8 @@ export function Previa({ horto, visual }: { horto: HortoDetalhe; visual: Visual 
             diasSemana,
             visual,
             produtos: temProdutos ? produtosPrevia : PRODUTOS_DE_EXEMPLO,
+            // A administração não recebe a oferta de assinatura da loja.
+            clube: null,
           }}
         />
       </div>

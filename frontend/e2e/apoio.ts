@@ -40,6 +40,7 @@ export const JARDIM: Cores = {
   preco: '#4d693b',
   texto: '#463729',
   contorno: '#b58e62',
+  abertura: '#463729',
 }
 export const MATA: Cores = {
   fundo: '#f1f3e8',
@@ -49,6 +50,7 @@ export const MATA: Cores = {
   preco: '#35573c',
   texto: '#26331f',
   contorno: '#8f9c74',
+  abertura: '#26331f',
 }
 
 /** Só letras e números, para caber no endereço. */
@@ -178,7 +180,7 @@ export class Horto {
 export async function criarHorto(
   browser: Browser,
   admin: Api,
-  { modelo = 'CAPA', cores = JARDIM }: { modelo?: Modelo; cores?: Cores } = {},
+  { modelo = 'PETALA', cores = JARDIM }: { modelo?: Modelo; cores?: Cores } = {},
 ) {
   const marca = sorteio()
   const slug = `teste${marca}`
@@ -219,7 +221,9 @@ export async function pedir(browser: Browser, horto: Horto, itens: PedidoEntrada
       chave: crypto.randomUUID(),
       itens,
       dataDesejada: loja.datas.primeira,
+      periodo: 'MANHA',
       modalidade: 'RETIRADA',
+      clube: null,
       totalVistoCentavos: total,
     } satisfies PedidoEntrada)
   } finally {

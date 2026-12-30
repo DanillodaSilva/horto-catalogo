@@ -10,7 +10,7 @@ import { BotaoDeFoto } from '../../componentes/EscolhaDeFoto'
 import { caixa } from '../../componentes/estilos'
 import { SairSemSalvar } from '../../componentes/SairSemSalvar'
 import { Voltar } from '../../componentes/Voltar'
-import { NOMES_DAS_CORES } from '../../tema/combinacoes'
+import { NOMES_DAS_CORES } from '../../tema/estilos'
 import { avaliarLeitura } from '../../tema/contraste'
 import { LETRAS } from '../../tema/letras'
 import { juntar } from '../../util/texto'
@@ -30,21 +30,17 @@ const OPCOES_DE_LETRA = Object.entries(LETRAS).map(([valor, { nome }]) => ({
 }))
 
 function Leitura({ cores }: { cores: Cores }) {
-  const { nivel, pares, escurecer } = avaliarLeitura(cores)
+  const ruins = avaliarLeitura(cores)
+  const nomes = NOMES_DAS_CORES.filter(({ cor }) => ruins[cor]).map(({ nome }) => nome)
   return (
     <div aria-live="polite" className="mt-2.5">
-      {nivel === 'boa' && (
-        <p className="text-apoio text-suave">Leitura boa em textos, botões e preços.</p>
-      )}
-      {nivel === 'dificil' && (
+      {nomes.length === 0 ? (
+        <p className="text-apoio text-suave">Leitura boa em textos, botões e títulos.</p>
+      ) : (
         <p className="text-mini text-erro">
-          <b>Difícil de ler:</b> {juntar(pares)}. Deixe uma das cores mais escura.
-        </p>
-      )}
-      {nivel === 'ruim' && (
-        <p className="text-mini text-erro">
-          <b>Não dá para salvar assim:</b> {juntar(pares)} quase não aparecem. Escureça{' '}
-          {juntar(escurecer)}.
+          <b>Não dá para salvar assim:</b> {juntar(nomes)}{' '}
+          {nomes.length === 1 ? 'fica difícil' : 'ficam difíceis'} de ler. Mude{' '}
+          {nomes.length === 1 ? 'essa cor' : 'essas cores'}.
         </p>
       )}
     </div>
@@ -115,7 +111,7 @@ function Editor({ horto }: { horto: HortoDetalhe }) {
   const { control, setValue, clearErrors } = formulario
   const visual = useWatch({ control }) as ReturnType<typeof valoresDoVisual>
   const { modelo, cores, cantos, capaId, logoId } = visual
-  const ruim = avaliarLeitura(cores).nivel === 'ruim'
+  const ruim = Object.keys(avaliarLeitura(cores)).length > 0
   const erroDaFoto = erroDe('capaId') ?? erroDe('logoId')
 
   function mudarFoto(nome: 'capaId' | 'logoId', foto: string | null) {

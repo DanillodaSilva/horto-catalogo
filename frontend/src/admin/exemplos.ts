@@ -20,4 +20,7 @@ export const PRODUTOS_DE_EXEMPLO: readonly ProdutoPublico[] = (
   cuidados: null,
   fotoId: null,
   emFalta: false,
+  ocasioes: [],
+  luz: [],
+  cor: null,
 }))

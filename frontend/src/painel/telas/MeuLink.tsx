@@ -9,30 +9,25 @@ import { Esqueleto } from '../../componentes/Carregando'
 import { duas, estiloDoBotao } from '../../componentes/estilos'
 import { Foto } from '../../componentes/Foto'
 import { Logo } from '../../componentes/Logo'
-import { Tema } from '../../componentes/Tema'
 import { copiar } from '../../util/copiar'
 import { semHttps } from '../../util/texto'
 import { Dados } from '../../gestao/Dados'
 import { useTituloDoPainel } from '../useTituloDoPainel'
 
-/** Imita o perfil do Instagram: por isso as cores e a letra são as de lá, não as da loja. */
+/** Imita o perfil do Instagram: por isso as cores e a letra são as de lá. */
 function ExemploDePerfil({ link }: { link: LinkPainel }) {
   const fotos = [0, 1, 2].map((posicao) => link.fotos[posicao] ?? null)
   return (
     <div aria-hidden="true">
-      <Tema
-        visual={link.visual}
-        className="grid max-w-[390px] gap-3 overflow-hidden rounded-caixa border border-[#ddd] bg-[#fff]! p-[22px] font-[system-ui,sans-serif] text-[15px]/[1.45] text-[#222]! wrap-anywhere"
-      >
+      <div className="grid max-w-[390px] gap-3 overflow-hidden rounded-caixa border border-[#ddd] bg-[#fff] p-[22px] font-[system-ui,sans-serif] text-[15px]/[1.45] text-[#222] wrap-anywhere">
         <div className="flex items-center gap-[18px]">
-          <Logo nome={link.nome} logoId={link.visual.logoId} tamanho="perfil" />
+          <Logo nome={link.nome} logoId={null} tamanho="perfil" />
           <div>
             <b>{link.nome}</b>
             {link.cidade && <p>{link.cidade}</p>}
           </div>
         </div>
         <div>
-          <p>{link.frase}</p>
           <p className="font-semibold text-[#24508c]">{semHttps(link.endereco)}</p>
         </div>
         <div className="-mx-[22px] mt-1 -mb-[22px] grid grid-cols-3 gap-[3px]">
@@ -40,7 +35,7 @@ function ExemploDePerfil({ link }: { link: LinkPainel }) {
             <Foto key={posicao} id={id} alt="" tamanho="pequena" className="aspect-square" />
           ))}
         </div>
-      </Tema>
+      </div>
     </div>
   )
 }

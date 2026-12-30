@@ -1,4 +1,11 @@
-import type { Modalidade, ProdutoPublico } from '../api/tipos'
+import type {
+  ClubeEscolhido,
+  Modalidade,
+  PeriodoDoDia,
+  ProdutoPublico,
+  RitmoDoClube,
+  TamanhoDoClube,
+} from '../api/tipos'
 
 export const MAXIMO_DE_PRODUTOS = 20
 export const MAXIMO_DE_UNIDADES = 20
@@ -13,12 +20,21 @@ export interface ItemDaLista {
   quantidade: number
 }
 
+export interface Envio {
+  data: string
+  periodo: PeriodoDoDia | ''
+  modalidade: Modalidade
+}
+
+/** O que fica no aparelho por 7 dias. Nunca nome, telefone, endereço ou cartão. */
 export interface ListaGuardada {
   salvaEm: number
+  /** Um pedido só por chave: muda sempre que algo abaixo muda. */
   chave: string
   itens: ItemDaLista[]
-  /** Último envio sem resposta: repetir com a mesma chave só vale para a mesma data e modalidade. */
-  envio: { data: string; modalidade: Modalidade } | null
+  clube: ClubeEscolhido | null
+  /** Nulo até a pessoa escolher: a tela mostra a primeira data da loja. */
+  envio: Envio | null
 }
 
 export function novaChave(): string {
@@ -31,8 +47,8 @@ export function novaChave(): string {
   return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
 }
 
-export function listaCom(itens: ItemDaLista[], agora = Date.now()): ListaGuardada {
-  return { salvaEm: agora, chave: novaChave(), itens, envio: null }
+export function listaVazia(agora = Date.now()): ListaGuardada {
+  return { salvaEm: agora, chave: novaChave(), itens: [], clube: null, envio: null }
 }
 
 function itemValido(item: unknown): item is ItemDaLista {
@@ -49,17 +65,47 @@ function itemValido(item: unknown): item is ItemDaLista {
   )
 }
 
+const TAMANHOS: readonly unknown[] = ['P', 'M', 'G'] satisfies TamanhoDoClube[]
+const RITMOS: readonly unknown[] = ['SEMANAL', 'QUINZENAL', 'MENSAL'] satisfies RitmoDoClube[]
+
+function lerClube(clube: unknown): ClubeEscolhido | null {
+  if (typeof clube !== 'object' || clube === null) return null
+  const { tamanho, ritmo, vistoCentavos } = clube as Partial<ClubeEscolhido>
+  return tamanho &&
+    TAMANHOS.includes(tamanho) &&
+    ritmo &&
+    RITMOS.includes(ritmo) &&
+    typeof vistoCentavos === 'number' &&
+    Number.isInteger(vistoCentavos)
+    ? { tamanho, ritmo, vistoCentavos }
+    : null
+}
+
+/** A versão anterior não tinha período. */
+function lerEnvio(envio: unknown): Envio | null {
+  if (typeof envio !== 'object' || envio === null) return null
+  const { data, periodo, modalidade } = envio as Partial<Envio>
+  if (typeof data !== 'string' || !/^(\d{4}-\d{2}-\d{2})?$/.test(data)) return null
+  if (modalidade !== 'ENTREGA' && modalidade !== 'RETIRADA') return null
+  return { data, periodo: periodo === 'MANHA' || periodo === 'TARDE' ? periodo : '', modalidade }
+}
+
 /** Lê o que está no navegador. Vencida (7 dias), estragada ou ausente: lista vazia. */
 export function lerLista(texto: string | null, agora = Date.now()): ListaGuardada {
   try {
     const lida = JSON.parse(texto ?? 'null') as ListaGuardada | null
     if (!lida || !(agora - lida.salvaEm <= VALIDADE_MS) || typeof lida.chave !== 'string') {
-      return listaCom([], agora)
+      return listaVazia(agora)
     }
-    const itens = lida.itens.filter(itemValido).slice(0, MAXIMO_DE_PRODUTOS)
-    return { salvaEm: lida.salvaEm, chave: lida.chave, itens, envio: lida.envio ?? null }
+    return {
+      salvaEm: lida.salvaEm,
+      chave: lida.chave,
+      itens: lida.itens.filter(itemValido).slice(0, MAXIMO_DE_PRODUTOS),
+      clube: lerClube(lida.clube),
+      envio: lerEnvio(lida.envio),
+    }
   } catch {
-    return listaCom([], agora)
+    return listaVazia(agora)
   }
 }
 

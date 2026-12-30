@@ -1,8 +1,7 @@
 import { type ReactNode, useId } from 'react'
 import type { Cores, Modelo } from '../api/tipos'
 import { classes } from '../componentes/estilos'
-import { combinacaoDasCores, COMBINACOES } from '../tema/combinacoes'
-import { MODELOS } from '../tema/modelos'
+import { combinacaoDasCores, COMBINACOES, LISTA_DE_ESTILOS } from '../tema/estilos'
 
 function Cartao({
   grupo,
@@ -50,9 +49,9 @@ export function EscolhaDeModelo({
   const grupo = useId()
   return (
     <fieldset>
-      <legend className="mb-[7px] font-bold">Modelo da página</legend>
+      <legend className="mb-[7px] font-bold">Estilo da loja</legend>
       <div className="grid grid-cols-3 gap-2">
-        {MODELOS.map(({ id, nome, desenho }) => (
+        {LISTA_DE_ESTILOS.map(({ id, nome, desenho }) => (
           <Cartao
             key={id}
             grupo={grupo}
@@ -88,12 +87,12 @@ export function EscolhaDeCores({
     <fieldset>
       <legend className="mb-[7px] font-bold">{titulo}</legend>
       <div className="grid grid-cols-4 gap-2">
-        {COMBINACOES.map(({ id, nome, cores }) => (
+        {COMBINACOES.map(({ nome, cores }) => (
           <Cartao
-            key={id}
+            key={nome}
             grupo={grupo}
             nome={nome}
-            marcado={id === atual?.id}
+            marcado={nome === atual?.nome}
             aoMarcar={() => aoMudar(cores)}
           >
             <span aria-hidden="true" className="flex h-[30px] w-[84%] overflow-hidden rounded-[8px]">

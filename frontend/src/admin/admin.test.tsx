@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarClienteDeConsultas } from '../api/consultas'
 import * as foto from '../api/foto'
 import type { Eu, HortoDetalhe, HortoResumo, VisualAdmin } from '../api/tipos'
-import { JARDIM } from '../tema/combinacoes'
+import { ESTILOS } from '../tema/estilos'
 import * as copia from '../util/copiar'
 import { Aplicacao } from '../gestao/Aplicacao'
 import { rotas } from './rotas'
@@ -19,8 +19,8 @@ const EU: Eu = { papel: 'ADMIN', email: 'dono@exemplo.com', trocarSenha: false, 
 const PROVISORIA = 'abcd-0000-exemplo'
 
 const VISUAL: VisualAdmin = {
-  modelo: 'CAPA',
-  cores: JARDIM.cores,
+  modelo: 'PETALA',
+  cores: ESTILOS.PETALA.cores,
   letra: 'GILDA',
   cantos: 14,
   capaId: null,
@@ -68,10 +68,12 @@ const resumo = (id: number, nome: string, mais: Partial<HortoResumo> = {}): Hort
   visual: VISUAL,
   produtos: 1,
   pedidos: 0,
+  pedidosNoMes: 0,
+  vendasNoMes: 0,
   ...mais,
 })
 const lista = (hortos: HortoResumo[]) => ({
-  resumo: { noAr: hortos.length, pausados: 0, pedidosRecebidos: 4 },
+  resumo: { noAr: hortos.length, pausados: 0, pedidosRecebidos: 4, pedidosNoMes: 0, vendasNoMes: 0 },
   hortos,
 })
 
@@ -270,8 +272,8 @@ describe('novo horto e acesso', () => {
         cidade: null,
         whatsapp: '5500900000009',
         slug: 'hortodasacacias',
-        modelo: 'CAPA',
-        cores: JARDIM.cores,
+        modelo: 'PETALA',
+        cores: ESTILOS.PETALA.cores,
       }),
     ])
     expect(rota()).toBe('/hortos/7/criado')
@@ -342,25 +344,28 @@ describe('novo horto e acesso', () => {
 })
 
 describe('visual', () => {
-  const previa = () => screen.getByRole('region', { name: 'Prévia do site' })
+  /** A página dentro do quadro da prévia. */
+  const previa = () => {
+    const quadro = screen.getByTitle<HTMLIFrameElement>('Prévia da loja').contentDocument
+    return quadro?.documentElement as HTMLElement
+  }
 
   it('a prévia acompanha, salva com a versão e fica na tela', async () => {
     abrir('/hortos/7/visual')
     const frase = await screen.findByLabelText('Frase de abertura')
     expect(screen.getByText('Prévia ao vivo, com produtos de exemplo')).toBeInTheDocument()
-    expect(within(previa()).getByText('Rosas com mosquitinho')).toBeInTheDocument()
+    await waitFor(() => expect(previa()).toHaveTextContent('Rosas com mosquitinho'))
     const salvar = await botao('Salvar visual')
     expect(salvar).toBeDisabled()
 
     await userEvent.clear(frase)
     await userEvent.type(frase, 'Buquês do dia')
-    expect(within(previa()).getByText('Buquês do dia')).toBeInTheDocument()
+    expect(previa()).toHaveTextContent('Buquês do dia')
     await userEvent.click(screen.getByRole('radio', { name: 'Mata' }))
     await userEvent.selectOptions(screen.getByLabelText('Letra dos títulos'), 'Quicksand')
     fireEvent.change(screen.getByLabelText('Cantos arredondados'), { target: { value: '4' } })
-    const tema = previa().firstElementChild as HTMLElement
-    expect(tema.style.getPropertyValue('--botao')).toBe('#35573c')
-    expect(tema.style.getPropertyValue('--cantos')).toBe('4px')
+    expect(previa().style.getPropertyValue('--botao')).toBe(ESTILOS.MATA.cores.botao)
+    expect(previa().style.getPropertyValue('--cantos')).toBe('4px')
 
     servidor['PUT /admin/hortos/7/visual'] = 'SEM_REDE'
     await userEvent.click(salvar)
@@ -383,21 +388,17 @@ describe('visual', () => {
     expect(salvar).toBeDisabled()
   })
 
-  it('contraste: avisa abaixo de 4,5 e não deixa salvar abaixo de 3', async () => {
+  it('contraste: abaixo de 4,5 avisa e não deixa salvar', async () => {
     abrir('/hortos/7/visual')
-    const precos = await screen.findByLabelText('Preços')
-    expect(screen.getByText('Leitura boa em textos, botões e preços.')).toBeInTheDocument()
-    fireEvent.change(precos, { target: { value: '#808080' } })
-    expect(screen.getByText(/preços\. Deixe uma das cores mais escura/)).toBeInTheDocument()
-    expect(await botao('Salvar visual')).toBeEnabled()
-    expect(screen.getByRole('radio', { name: 'Jardim' })).not.toBeChecked()
-
-    fireEvent.change(precos, { target: { value: '#dddddd' } })
-    expect(screen.getByText(/preços quase não aparecem\. Escureça Preços\./)).toBeInTheDocument()
+    const precos = await screen.findByLabelText('Botão com o mouse')
+    expect(screen.getByText('Leitura boa em textos, botões e títulos.')).toBeInTheDocument()
+    fireEvent.change(precos, { target: { value: '#8a8a8a' } })
+    expect(screen.getByText(/Botão com o mouse fica difícil de ler\. Mude essa cor\./)).toBeInTheDocument()
     expect(await botao('Salvar visual')).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Vinho' })).not.toBeChecked()
 
-    fireEvent.change(precos, { target: { value: JARDIM.cores.preco } })
-    expect(screen.getByRole('radio', { name: 'Jardim' })).toBeChecked()
+    fireEvent.change(precos, { target: { value: ESTILOS.PETALA.cores.preco } })
+    expect(screen.getByRole('radio', { name: 'Vinho' })).toBeChecked()
     expect(await botao('Descartar')).toBeDisabled()
   })
 
@@ -425,7 +426,7 @@ describe('visual', () => {
       new File(['x'], 'capa.jpg', { type: 'image/jpeg' }),
     )
     await waitFor(() =>
-      expect(previa().querySelector('img[src="/midia/nova-capa/grande"]')).not.toBeNull(),
+      expect(previa().querySelector('img[src="/midia/nova-capa/pequena"]')).not.toBeNull(),
     )
     await clicar('Tirar capa')
     expect(previa().querySelector('img')).toBeNull()
