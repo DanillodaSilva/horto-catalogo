@@ -2,6 +2,7 @@ package br.com.horto.seguranca;
 
 import br.com.horto.comum.erro.CodigoErro;
 import br.com.horto.comum.erro.EscritorDeErro;
+import br.com.horto.comum.tempo.Relogio;
 import br.com.horto.comum.web.Caminho;
 import br.com.horto.endereco.ContextoAtual;
 import br.com.horto.endereco.ContextoEndereco;
@@ -22,6 +23,7 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfException;
@@ -49,12 +51,13 @@ class ConfiguracaoSeguranca {
     @Bean
     @Order(1)
     SecurityFilterChain cadeiaComSessao(HttpSecurity http, SecurityContextRepository contextos,
-            CsrfTokenRepository csrf, EscritorDeErro escritor, Lojas lojas) throws Exception {
+            CsrfTokenRepository csrf, EscritorDeErro escritor, Lojas lojas, Relogio relogio) throws Exception {
         return semRecursosProntos(http)
                 .securityMatcher(ConfiguracaoSeguranca::usaSessao)
                 .securityContext(contexto -> contexto.securityContextRepository(contextos))
                 .csrf(protecao -> protecao.csrfTokenRepository(csrf)
                         .csrfTokenRequestHandler(new TokenSoNoCabecalho()))
+                .addFilterAfter(new FiltroLimiteDaSessao(relogio), SecurityContextHolderFilter.class)
                 .addFilterBefore(new FiltroSessaoLoja(lojas, escritor), AuthorizationFilter.class)
                 .authorizeHttpRequests(regras -> regras
                         .requestMatchers(semLogin()).permitAll()

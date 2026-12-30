@@ -1,6 +1,7 @@
 package br.com.horto.seguranca;
 
 import br.com.horto.comum.sessao.UsuarioSessao;
+import br.com.horto.comum.tempo.Relogio;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -17,12 +18,17 @@ import org.springframework.stereotype.Component;
 @Component
 class SessaoHttp {
 
+    /** Hora em que a senha foi digitada, em milissegundos: número simples, porque fica gravado na sessão. */
+    static final String ENTROU_EM = "entrouEm";
+
     private final SecurityContextRepository contextos;
     private final CsrfTokenRepository csrf;
+    private final Relogio relogio;
 
-    SessaoHttp(SecurityContextRepository contextos, CsrfTokenRepository csrf) {
+    SessaoHttp(SecurityContextRepository contextos, CsrfTokenRepository csrf, Relogio relogio) {
         this.contextos = contextos;
         this.csrf = csrf;
+        this.relogio = relogio;
     }
 
     /** Sempre em uma sessão nova: um id conhecido antes do login não serve para nada depois. */
@@ -33,6 +39,7 @@ class SessaoHttp {
                 List.of(new SimpleGrantedAuthority("ROLE_" + usuario.papel()))));
         SecurityContextHolder.setContext(contexto);
         contextos.saveContext(contexto, requisicao, resposta);
+        requisicao.getSession().setAttribute(ENTROU_EM, relogio.agora().toEpochMilli());
     }
 
     void encerrar(HttpServletRequest requisicao, HttpServletResponse resposta) {
