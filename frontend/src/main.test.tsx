@@ -58,8 +58,16 @@ it('/_dev/{alvo} guarda a escolha e volta para o começo', async () => {
   expect(document.cookie).toContain('dev_host=flordeexemplo')
 })
 
-it('a loja começa sem as cores da Jardim', async () => {
+it('a loja começa sem as cores da gestão', async () => {
   await abrirEm('flordeexemplo.localhost')
   await screen.findByRole('heading', { name: 'Loja' })
   expect(document.documentElement.style.getPropertyValue('--fundo')).toBe('#ffffff')
+})
+
+it('a foto da primeira tela começa a descer antes da loja', async () => {
+  const corpo = JSON.stringify({ visual: { capaId: 'capa-1' } })
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(corpo))))
+  await abrirEm('flordeexemplo.localhost')
+  await vi.waitFor(() => expect(document.head.querySelector('link[rel="preload"]')).not.toBeNull())
+  expect(fetch).toHaveBeenCalledOnce()
 })

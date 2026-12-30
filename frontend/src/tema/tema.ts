@@ -1,11 +1,18 @@
 import type { Visual } from '../api/tipos'
-import { corDoTextoDoBotao } from './contraste'
+import { luminancia, textoSobre } from './contraste'
 import { carregarLetra, LETRAS } from './letras'
 
 export type VisualDoTema = Pick<Visual, 'cores' | 'letra' | 'cantos'>
 
-/** --suave e --linha ficam de fora: o CSS calcula sozinho. */
+const ERRO = {
+  claro: { '--erro': '#a10a2a', '--erro-claro': '#fff3f3', '--borda-erro': '#b00d2f' },
+  escuro: { '--erro': '#ff9fb1', '--erro-claro': '#36111c', '--borda-erro': '#ff8aa0' },
+}
+
+/** --suave, --borda-campo e --linha ficam de fora: o CSS calcula sozinho. */
 export function variaveisDoTema({ cores, letra, cantos }: VisualDoTema): Record<string, string> {
+  const { nome, pesos } = LETRAS[letra]
+  const escuro = luminancia(cores.papel) < 0.2
   return {
     '--fundo': cores.fundo,
     '--papel': cores.papel,
@@ -14,36 +21,26 @@ export function variaveisDoTema({ cores, letra, cantos }: VisualDoTema): Record<
     '--preco': cores.preco,
     '--texto': cores.texto,
     '--contorno': cores.contorno,
-    '--texto-botao': corDoTextoDoBotao(cores),
+    '--abertura': cores.abertura,
+    '--texto-botao': textoSobre(cores.botao, cores),
+    '--texto-faixa': textoSobre(cores.faixa, cores),
+    '--texto-preco': textoSobre(cores.preco, cores),
+    '--texto-abertura': textoSobre(cores.abertura, cores),
     '--cantos': `${cantos}px`,
-    '--letra-titulo': `"${LETRAS[letra].nome}"`,
+    '--letra-titulo': `"${nome}"`,
+    '--peso-titulo': String(pesos[0]),
+    '--peso-marca': String(pesos[1]),
+    'color-scheme': escuro ? 'dark' : 'light',
+    ...ERRO[escuro ? 'escuro' : 'claro'],
   }
 }
 
-function definir(elemento: HTMLElement, variaveis: Record<string, string>) {
-  for (const [nome, valor] of Object.entries(variaveis)) elemento.style.setProperty(nome, valor)
-}
-
-/** No site, em document.documentElement. Na prévia e em cartões, usar <Tema>. */
+/** Na raiz de um documento: o do site ou o da prévia. Em cartões do admin, usar <Tema>. */
 export function aplicarTema(elemento: HTMLElement, visual: VisualDoTema) {
-  definir(elemento, variaveisDoTema(visual))
-  carregarLetra(visual.letra)
-}
-
-/**
- * Branco e cinza, sem letra de título: enquanto o tema da loja não chega, uma loja não pode
- * piscar com a cara de outra. A --linha calculada (esqueleto) dá #ececec.
- */
-export function aplicarTemaNeutro(elemento: HTMLElement) {
-  definir(elemento, {
-    '--fundo': '#ffffff',
-    '--papel': '#ffffff',
-    '--faixa': '#ececec',
-    '--botao': '#ececec',
-    '--preco': '#463729',
-    '--texto': '#463729',
-    '--contorno': '#c7c7c7',
-    '--texto-botao': '#463729',
-    '--letra-titulo': 'Nunito',
-  })
+  // As do tema neutro que a loja não troca (--linha) voltam ao cálculo do CSS.
+  elemento.style.removeProperty('--linha')
+  for (const [nome, valor] of Object.entries(variaveisDoTema(visual))) {
+    elemento.style.setProperty(nome, valor)
+  }
+  void carregarLetra(visual.letra)
 }

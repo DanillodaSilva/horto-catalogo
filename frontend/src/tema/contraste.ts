@@ -1,6 +1,7 @@
 import type { Cores } from '../api/tipos'
 
-function luminancia(cor: string) {
+/** Brilho relativo da WCAG, de 0 a 1. Cor em #rrggbb. */
+export function luminancia(cor: string) {
   const canal = (inicio: number) => {
     const valor = parseInt(cor.slice(inicio, inicio + 2), 16) / 255
     return valor <= 0.04045 ? valor / 12.92 : ((valor + 0.055) / 1.055) ** 2.4
@@ -15,36 +16,28 @@ export function contraste(cor: string, outra: string) {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 }
 
-/** Texto ou papel, o que tiver mais contraste com o botão. Empate: texto. */
-export function corDoTextoDoBotao({ texto, papel, botao }: Cores) {
-  return contraste(papel, botao) > contraste(texto, botao) ? papel : texto
+/** Entre texto, papel e abertura, a de maior contraste. No empate, vale essa ordem. */
+export function textoSobre(cor: string, { texto, papel, abertura }: Cores) {
+  return [papel, abertura].reduce(
+    (melhor, outra) => (contraste(outra, cor) > contraste(melhor, cor) ? outra : melhor),
+    texto,
+  )
 }
 
-const BOM = 4.5
-const MINIMO = 3
+/** Em todos os pares: as mesmas cores servem a título e a texto comum. */
+export const CONTRASTE_MINIMO = 4.5
 
-export interface Leitura {
-  /** `ruim` não deixa salvar. */
-  nivel: 'boa' | 'dificil' | 'ruim'
-  /** Pares abaixo do limite do nível: "textos", "botões", "preços". */
-  pares: string[]
-  /** Cores a escurecer, com o nome do editor: "Textos", "Botões", "Preços". */
-  escurecer: string[]
-}
-
-export function avaliarLeitura(cores: Cores): Leitura {
-  const pares = [
-    { par: 'textos', cor: 'Textos', valor: contraste(cores.texto, cores.fundo) },
-    { par: 'botões', cor: 'Botões', valor: contraste(corDoTextoDoBotao(cores), cores.botao) },
-    { par: 'preços', cor: 'Preços', valor: contraste(cores.preco, cores.papel) },
+/** As cores que deixam algum texto difícil de ler. Vazio: pode salvar. O servidor usa a mesma conta. */
+export function avaliarLeitura(cores: Cores): Partial<Record<keyof Cores, 'ruim'>> {
+  const { fundo, papel, faixa, botao, preco, texto, abertura } = cores
+  const pares: [keyof Cores, number][] = [
+    ['texto', Math.min(contraste(texto, fundo), contraste(texto, papel))],
+    ['faixa', contraste(textoSobre(faixa, cores), faixa)],
+    ['botao', contraste(textoSobre(botao, cores), botao)],
+    ['abertura', contraste(textoSobre(abertura, cores), abertura)],
+    ['preco', contraste(preco, papel)],
   ]
-  const abaixo = (limite: number) => pares.filter(({ valor }) => valor < limite)
-  const ruins = abaixo(MINIMO)
-  const dificeis = abaixo(BOM)
-  const marcados = ruins.length > 0 ? ruins : dificeis
-  return {
-    nivel: ruins.length > 0 ? 'ruim' : dificeis.length > 0 ? 'dificil' : 'boa',
-    pares: marcados.map(({ par }) => par),
-    escurecer: marcados.map(({ cor }) => cor),
-  }
+  return Object.fromEntries(
+    pares.filter(([, valor]) => valor < CONTRASTE_MINIMO).map(([cor]) => [cor, 'ruim' as const]),
+  )
 }

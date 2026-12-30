@@ -1,32 +1,34 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { COMBINACOES, combinacaoDasCores, JARDIM } from './combinacoes'
-import { avaliarLeitura, contraste, corDoTextoDoBotao } from './contraste'
+import { avaliarLeitura, contraste, textoSobre } from './contraste'
+import { combinacaoDasCores, COMBINACOES, ESTILOS, LISTA_DE_ESTILOS, NOMES_DAS_CORES } from './estilos'
+import { LETRAS } from './letras'
+import { aplicarTemaNeutro, limparTema } from './neutro'
 import { aplicarTema } from './tema'
 
-// Medidas de DESIGN.md.
-const MEDIDAS = {
-  JARDIM: { fundo: 10.48, botao: 7.48, preco: 6.07 },
-  PETALA: { fundo: 10.65, botao: 7.07, preco: 5.77 },
-  MATA: { fundo: 11.88, botao: 7.96, preco: 7.96 },
-  SOL: { fundo: 10.88, botao: 7.35, preco: 6.16 },
-}
+const { cores: VINHO } = ESTILOS.PETALA
 
-describe.each(COMBINACOES)('combinação $nome', ({ id, cores }) => {
-  it('tem o contraste medido no design', () => {
-    expect(contraste(cores.texto, cores.fundo)).toBeCloseTo(MEDIDAS[id].fundo, 2)
-    expect(contraste(corDoTextoDoBotao(cores), cores.botao)).toBeCloseTo(MEDIDAS[id].botao, 2)
-    expect(contraste(cores.preco, cores.papel)).toBeCloseTo(MEDIDAS[id].preco, 2)
-    expect(avaliarLeitura(cores)).toEqual({ nivel: 'boa', pares: [], escurecer: [] })
-  })
-
-  it('só a Mata usa papel no texto do botão', () => {
-    expect(corDoTextoDoBotao(cores)).toBe(id === 'MATA' ? cores.papel : cores.texto)
+describe.each(COMBINACOES)('combinação $nome', ({ nome, cores }) => {
+  it('todo texto passa de 4,5', () => {
+    expect(avaliarLeitura(cores)).toEqual({})
+    for (const cor of ['faixa', 'botao', 'abertura', 'preco'] as const) {
+      expect(contraste(textoSobre(cores[cor], cores), cores[cor])).toBeGreaterThanOrEqual(4.5)
+    }
   })
 
   it('é reconhecida pelas cores exatas', () => {
-    expect(combinacaoDasCores({ ...cores, fundo: cores.fundo.toUpperCase() })?.id).toBe(id)
+    expect(combinacaoDasCores({ ...cores, fundo: cores.fundo.toUpperCase() })?.nome).toBe(nome)
     expect(combinacaoDasCores({ ...cores, fundo: '#123456' })).toBeUndefined()
   })
+})
+
+it('são seis estilos, nove combinações de nomes diferentes e oito cores', () => {
+  expect(LISTA_DE_ESTILOS.map(({ id }) => id)).toEqual([
+    'PETALA', 'MATA', 'CORES', 'TRACO', 'NOITE', 'RODA',
+  ])
+  expect(new Set(COMBINACOES.map(({ nome }) => nome)).size).toBe(9)
+  expect(NOMES_DAS_CORES).toHaveLength(8)
 })
 
 describe('leitura', () => {
@@ -34,37 +36,56 @@ describe('leitura', () => {
     expect(contraste('#000000', '#ffffff')).toBe(21)
   })
 
-  it('abaixo de 4,5 avisa e deixa salvar', () => {
+  it('o limite é 4,5, sem arredondar', () => {
     // 4,48 e 4,54: um passo de cada lado do limite.
-    const claro = { ...JARDIM.cores, papel: '#ffffff', preco: '#777777' }
-    expect(avaliarLeitura(claro)).toEqual({
-      nivel: 'dificil',
-      pares: ['preços'],
-      escurecer: ['Preços'],
-    })
-    expect(avaliarLeitura({ ...claro, preco: '#767676' }).nivel).toBe('boa')
+    const claro = { ...VINHO, papel: '#ffffff', preco: '#777777' }
+    expect(avaliarLeitura(claro)).toEqual({ preco: 'ruim' })
+    expect(avaliarLeitura({ ...claro, preco: '#767676' })).toEqual({})
   })
 
-  it('abaixo de 3 não deixa salvar e só cita os que não aparecem', () => {
-    const apagado = { ...JARDIM.cores, papel: '#ffffff', preco: '#cccccc', texto: '#767676' }
-    const leitura = avaliarLeitura(apagado)
-    expect(leitura.nivel).toBe('ruim')
-    expect(leitura.pares).toContain('preços')
-    expect(leitura.pares).not.toContain('textos')
-    expect(leitura.escurecer).toContain('Preços')
+  it('aponta só as cores que não aparecem', () => {
+    const apagado = { ...VINHO, papel: '#ffffff', fundo: '#ffffff', preco: '#cccccc' }
+    expect(avaliarLeitura(apagado)).toEqual({ preco: 'ruim' })
+    expect(avaliarLeitura({ ...apagado, texto: '#cccccc' })).toHaveProperty('texto')
   })
 
-  it('empate usa a cor do texto', () => {
-    const igual = { ...JARDIM.cores, papel: '#463729', texto: '#463729' }
-    expect(corDoTextoDoBotao(igual)).toBe(igual.texto)
+  it('no empate, usa a cor do texto', () => {
+    const igual = { ...VINHO, papel: '#463729', texto: '#463729', abertura: '#463729' }
+    expect(textoSobre(igual.botao, igual)).toBe(igual.texto)
   })
 })
 
 it('aplica as variáveis no elemento, com unidade e aspas', () => {
   const elemento = document.createElement('div')
-  aplicarTema(elemento, { cores: JARDIM.cores, letra: 'ITALIANA', cantos: 26 })
-  expect(elemento.style.getPropertyValue('--cantos')).toBe('26px')
-  expect(elemento.style.getPropertyValue('--letra-titulo')).toBe('"Italiana"')
-  expect(elemento.style.getPropertyValue('--texto-botao')).toBe('#463729')
-  expect(elemento.style.getPropertyValue('--linha')).toBe('')
+  aplicarTemaNeutro(elemento)
+  expect(elemento.style.getPropertyValue('--linha')).toBe('#ececec')
+  aplicarTema(elemento, { cores: VINHO, letra: 'ITALIANA', cantos: 26 })
+  const valor = (nome: string) => elemento.style.getPropertyValue(nome)
+  expect(valor('--cantos')).toBe('26px')
+  expect(valor('--letra-titulo')).toBe('"Italiana"')
+  expect(valor('--texto-botao')).toBe('#ffffff')
+  expect(valor('--texto-abertura')).toBe('#ffffff')
+  expect(valor('--linha')).toBe('')
+  limparTema(elemento)
+  expect(elemento.getAttribute('style')).toBeNull()
+})
+
+it('no estilo escuro, os erros também ficam legíveis', () => {
+  const elemento = document.createElement('div')
+  aplicarTema(elemento, ESTILOS.NOITE)
+  const valor = (nome: string) => elemento.style.getPropertyValue(nome)
+  expect(valor('color-scheme')).toBe('dark')
+  expect(contraste(valor('--erro'), ESTILOS.NOITE.cores.papel)).toBeGreaterThanOrEqual(4.5)
+  expect(contraste(valor('--erro'), valor('--erro-claro'))).toBeGreaterThanOrEqual(4.5)
+})
+
+it.each([
+  ['POIRET', 'poiret-one'],
+  ['TILTNEON', 'tilt-neon'],
+  ['SHRIKHAND', 'shrikhand'],
+] as const)('a letra %s usa o nome da família que o arquivo declara', (letra, pacote) => {
+  const css = readFileSync(`node_modules/@fontsource/${pacote}/latin-400.css`, 'utf8')
+  expect(css).toContain(`font-family: '${LETRAS[letra].nome}'`)
+  // á, ç, ê, õ: U+00E1, U+00E7, U+00EA e U+00F5.
+  expect(css).toContain('U+A0-FF')
 })

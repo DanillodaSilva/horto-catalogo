@@ -17,6 +17,9 @@ const PRODUTO = {
   tamanho: null,
   cuidados: null,
   fotoId: null,
+  ocasioes: [],
+  luz: [],
+  cor: null,
 }
 
 function json(status: number, corpo?: unknown) {
@@ -129,7 +132,9 @@ it('entrega os campos e os dados do conflito', async () => {
     chave: 'c',
     itens: [],
     dataDesejada: '2027-01-12',
+    periodo: 'MANHA',
     modalidade: 'RETIRADA',
+    clube: null,
     totalVistoCentavos: 2,
   }).catch((e: unknown) => e)
   expect(conflito).toMatchObject({ codigo: 'PRECO_MUDOU', dados: { totalCentavos: 1 } })

@@ -13,7 +13,7 @@ export function Tema({
   className?: string
   children: ReactNode
 }) {
-  useEffect(() => carregarLetra(visual.letra), [visual.letra])
+  useEffect(() => void carregarLetra(visual.letra), [visual.letra])
   return (
     <div className={classes('tema', className)} style={variaveisDoTema(visual) as CSSProperties}>
       {children}

@@ -1,6 +1,6 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import type { ProxyOptions } from 'vite'
+import type { Plugin, ProxyOptions } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 // O Host original precisa chegar ao backend: é ele que escolhe o horto.
@@ -18,8 +18,27 @@ const backendComDevHost: ProxyOptions = {
   },
 }
 
+/** Toda parte usa o React: ele desce junto com o HTML, sem esperar main.tsx pedir. */
+const adiantarReact: Plugin = {
+  name: 'adiantar-react',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(_, { bundle }) {
+      const pedacos = Object.values(bundle ?? {}).filter((saida) => saida.type === 'chunk')
+      const montar = pedacos.find(({ facadeModuleId }) => facadeModuleId?.endsWith('/config/montar.tsx'))
+      if (!montar) throw new Error('config/montar.tsx não virou um arquivo separado.')
+      return [montar.fileName, ...montar.imports].map((arquivo) => ({
+        tag: 'link',
+        attrs: { rel: 'modulepreload', crossorigin: true, href: `/${arquivo}` },
+        injectTo: 'head' as const,
+      }))
+    },
+  },
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), adiantarReact],
   server: {
     // scripts/iniciar.ps1 -Celular troca por 0.0.0.0. Endereço por IP o Vite já aceita.
     host: '127.0.0.1',

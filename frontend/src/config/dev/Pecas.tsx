@@ -2,7 +2,7 @@ import { Copy, Plus, ShoppingBag } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { ErroSemInternet } from '../../api/cliente'
-import type { DiaSemana, ProdutoPublico, Visual } from '../../api/tipos'
+import type { DiaSemana, ProdutoPublico } from '../../api/tipos'
 import { avisar, avisarCopia } from '../../componentes/avisar'
 import { Aviso } from '../../componentes/Aviso'
 import { Avisos } from '../../componentes/Avisos'
@@ -30,8 +30,7 @@ import { Soma } from '../../componentes/Soma'
 import { Tema } from '../../componentes/Tema'
 import { ErroTela, Vazio } from '../../componentes/Vazio'
 import { Voltar } from '../../componentes/Voltar'
-import { COMBINACOES } from '../../tema/combinacoes'
-import { MODELOS } from '../../tema/modelos'
+import { LISTA_DE_ESTILOS } from '../../tema/estilos'
 import { CATEGORIAS } from '../../util/categorias'
 import { copiar } from '../../util/copiar'
 import { DIAS } from '../../util/datas'
@@ -52,9 +51,10 @@ const PRODUTOS: ProdutoPublico[] = [
   cuidados: null,
   fotoId: null,
   emFalta: emFalta as boolean,
+  ocasioes: [],
+  luz: [],
+  cor: null,
 }))
-
-const LETRAS: Visual['letra'][] = ['GILDA', 'CORMORANT', 'BELLOTA', 'ITALIANA']
 
 function esperar(ms: number) {
   return new Promise<void>((pronto) => setTimeout(pronto, ms))
@@ -216,7 +216,7 @@ function Amostra() {
             aoTirar={() => setFoto(null)}
           />
           <div className="flex gap-4">
-            {MODELOS.map(({ id, nome, desenho }) => (
+            {LISTA_DE_ESTILOS.map(({ id, nome, desenho }) => (
               <svg key={id} viewBox="0 0 62 62" className="size-[62px] fill-contorno" role="img" aria-label={nome}>
                 <path d={desenho} />
               </svg>
@@ -265,10 +265,10 @@ function Folha() {
   return (
     <>
       <SemInternet>Sem internet. Sua lista está guardada.</SemInternet>
-      {COMBINACOES.map(({ id, nome, cores }, indice) => (
+      {LISTA_DE_ESTILOS.map(({ id, nome, cores, letra, cantos }) => (
         <Tema
           key={id}
-          visual={{ cores, letra: LETRAS[indice] ?? 'GILDA', cantos: [14, 26, 4, 14][indice] ?? 14 }}
+          visual={{ cores, letra, cantos }}
           className="@container"
         >
           <section id={id} className="px-margem py-7">
@@ -287,7 +287,7 @@ function Folha() {
 
 const rotas = createMemoryRouter([{ path: '*', element: <Folha /> }])
 
-/** Todas as peças nas 4 combinações: http://localhost:5181/_dev/pecas */
+/** Todas as peças nas cores dos seis estilos: http://localhost:5181/_dev/pecas */
 export default function Pecas() {
   return <RouterProvider router={rotas} />
 }
