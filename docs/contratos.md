@@ -1433,7 +1433,7 @@ interface AssinaturaComum { plano: Plano; precoCentavos: number; status: StatusA
   proximoVencimento: string; fechaEm: string | null            // vencimento + 5; null se CANCELADA
   cobrancaAutomatica: CobrancaAutomatica; cobrancaAtiva: boolean }  // cobrancaAtiva = servidor com MP ligado
 interface AssinaturaAdmin extends AssinaturaComum { lojaId: number; cobrancas: CobrancaAdmin[]; versao: number }
-interface AssinaturaPainel extends AssinaturaComum { podeAutorizar: boolean; cobrancas: Cobranca[]   // últimas 12
+interface AssinaturaPainel extends AssinaturaComum { podeAutorizar: boolean; valorEmConferencia: boolean; cobrancas: Cobranca[]   // últimas 12
   planos: { codigo: Plano; precoCentavos: number; emBreve: boolean }[] }
 interface PlanoAdmin { codigo: Plano; precoCentavos: number; emBreve: boolean; versao: number }
 interface PlanosAdmin { cobrancaAtiva: boolean; planos: PlanoAdmin[]
@@ -1446,6 +1446,10 @@ interface PlanosAdmin { cobrancaAtiva: boolean; planos: PlanoAdmin[]
 - `previsto` = cobranças que vencem no mês, menos as `CANCELADA`, mais o preço de quem vence no mês e ainda não tem cobrança. `recebido` = `recebidoCentavos` das `PAGA` com `pagoEm` no mês (SP).
 - `HortosAdmin.resumo.noAr` deixa de contar loja fechada.
 - Mudar o preço de um plano vale para contratos novos; quem já assina mantém o preço combinado, que muda em cada horto.
+- `podeAutorizar` = cobrança ligada no servidor, plano disponível, status diferente de `CANCELADA` e: cobrança automática que não está `LIGADA`, ou `LIGADA` com cobrança `FALHOU` ou `dias >= 1` (troca de cartão). O `POST` confere a mesma regra.
+- `valorEmConferencia` = a cobrança aberta tem `VALOR_DIFERENTE`. O painel não mostra "em atraso" a quem pagou.
+- `ADIANTADA` é um alerta informativo: a API só o mostra até a cobrança seguinte abrir. `VALOR_DIFERENTE` some quando o dono aceita o valor ou quando a consulta ao MP mostra que aquele pagamento não está mais aprovado (o dono devolveu por lá); a conferência inclui essas cobranças.
+- `PUT` da assinatura: `cortesiaAte` aceita `null`, que não muda a cortesia (única exceção ao `@NotNull`). Salvar o horto sem trocar de plano é permitido mesmo em plano "em breve"; trocar para um deles é 409.
 - `cortesiaAte`: igual ao atual (não muda) ou de `max(hoje, proximoVencimento - 1)` até hoje + 365. Cortesia nunca encurta o que foi pago. Vencimento novo = `ajustar(cortesiaAte + 1)` e `cortesia_ate` = véspera dele.
 - `pagamento-manual` recebe o `vencimento` que está na tela. Se já mudou, 409 `VERSAO_DESATUALIZADA`: toque duplo não paga dois meses. Também aceita um `VALOR_DIFERENTE`.
 - `encerrar`: cancela no MP primeiro (sem resposta, 503 e nada muda), depois `CANCELADA` e loja fechada, sem novos avisos.
@@ -1454,7 +1458,7 @@ interface PlanosAdmin { cobrancaAtiva: boolean; planos: PlanoAdmin[]
 | Código novo | HTTP | Mensagem |
 |---|---|---|
 | `PLANO_INSUFICIENTE` | 403 | Esta função não faz parte do seu plano. (`dados.plano` = o mínimo) |
-| `PAINEL_RESTRITO` | 403 | A loja está fechada por falta de pagamento. Abra Minha assinatura para regularizar. |
+| `PAINEL_RESTRITO` | 403 | A loja está fechada. Abra Minha assinatura para saber mais. |
 | `PLANO_EM_BREVE` | 409 | Este plano ainda não está disponível. |
 | `COBRANCA_DESLIGADA` | 409 | A cobrança não está disponível agora. Fale com o suporte. |
 | `COBRANCA_JA_LIGADA` | 409 | A cobrança automática já está ligada. |
