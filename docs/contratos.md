@@ -1531,7 +1531,7 @@ public enum TipoDeEmail { MENSALIDADE_3_DIAS, MENSALIDADE_DIA_0, MENSALIDADE_DIA
 **Simulador** (`pagamentos.mercadopago.simulador`)
 - `MP_MODO=SIMULADO`. As classes têm `@Profile("dev & !prod")`, e `HortoApplication` recusa `prod` com `SIMULADO`: são duas barreiras, com teste de cada.
 - `criar` devolve o próprio `/minha-assinatura` e autoriza em 2 s. Avisos saem assinados, com segredo sorteado na partida, para `127.0.0.1` com `X-Dev-Host: painel`, e passam por todo o caminho real.
-- Comandos em `POST http://127.0.0.1:9090/interno/simulador`, exposto só em `application-dev.yml`: `{"lojaId": 1, "acao": "APROVAR"}`, `RECUSAR`, `PENDENTE`, `REPETIR_AVISO`, `TROCAR_ORDEM`, `DEMORAR`, `CAIR_NO_MEIO`, `CANCELAR`. Devolução e Pix entram na release 2.
+- Comandos em `POST http://127.0.0.1:{porta de gestão}/interno/simulador` (9090; na faixa k, 9100+k), exposto só em `application-dev.yml`: `{"lojaId": 1, "acao": "APROVAR"}`, `RECUSAR`, `PENDENTE`, `REPETIR_AVISO`, `TROCAR_ORDEM`, `DEMORAR`, `CAIR_NO_MEIO`, `CANCELAR`. Devolução e Pix entram na release 2.
 - **Testes sem internet:** `BaseIntegracao` liga `REAL` com `MP_URL` do WireMock em `127.0.0.1`. Fora de `prod`, `REAL` só aceita endereço local ou o oficial; um teste confere que a base usa o local. E-mail: `JavaMailSender` falso.
 
 ### V5. Variáveis
@@ -1553,7 +1553,7 @@ public enum TipoDeEmail { MENSALIDADE_3_DIAS, MENSALIDADE_DIA_0, MENSALIDADE_DIA
 
 | Arquivos | Onda 1 | Onda 2 | Onda 3 | Onda 4 |
 |---|---|---|---|---|
-| `backend/pom.xml`, `frontend/package.json` e lock, `ci.yml`, `docker-compose.yml` (Mailpit), `iniciar.ps1` | Infra | — | — | — |
+| `backend/pom.xml`, `frontend/package.json` e lock, `ci.yml`, `docker-compose.yml` (Mailpit), `iniciar.ps1`, `frontend/vite.config.ts` | Infra | — | — | — |
 | `.env.example`, `criar-env.ps1`, `infra/` menos `banco/` | — | Infra | — | — |
 | `db/migration/`, `infra/banco/`, `MigrationsTest` | — | Banco | — | — |
 | `application*.yml`, `HortoApplication` e teste, `BaseIntegracao`, `CodigoErro`, `comum/` | — | Backend base | — | — |
