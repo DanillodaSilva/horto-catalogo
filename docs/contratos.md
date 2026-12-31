@@ -1334,7 +1334,7 @@ FROM (SELECT d.id, IF(DAYOFMONTH(d.dia) > 28, LAST_DAY(d.dia) + INTERVAL 1 DAY, 
 **Bloqueios do fechamento** (fica `ATRASADA` e tenta na rodada seguinte):
 - o aviso do dia 4 não foi criado em dia anterior (servidor parado, cópia restaurada, cobrança recém-ligada);
 - cobrança automática `AUTORIZADA` e o MP não foi consultado com sucesso hoje;
-- cobrança com `VALOR_DIFERENTE`, até o dono resolver.
+- cobrança aberta (`ABERTA` ou `FALHOU`) com `VALOR_DIFERENTE`, até o dono resolver.
 
 **Dias.** Exemplo: horto criado em 05/01/2027.
 
@@ -1349,7 +1349,7 @@ FROM (SELECT d.id, IF(DAYOFMONTH(d.dia) > 28, LAST_DAY(d.dia) + INTERVAL 1 DAY, 
 | 5 | 09/02, 00:00 | `FECHADA` na primeira rodada, até 00:05 |
 
 - Mesma tabela para fim de cortesia, cobrança recusada e cobrança automática desligada.
-- E-mail sai a partir das 9h. Só vale a etapa mais recente: servidor parado do dia -3 ao 2 manda apenas a do dia 2. Chave `mensalidade:{cobrancaId}:{etapa}`; vence no começo da etapa seguinte.
+- E-mail sai a partir das 9h. Só vale a etapa mais recente: servidor parado do dia -3 ao 2 manda apenas a do dia 2. Chave `mensalidade:{cobrancaId}:{etapa}`; vence no começo da etapa seguinte. Com `VALOR_DIFERENTE` na cobrança aberta, não cria e-mail e descarta os pendentes dela.
 - **Dias 29 a 31:** `ajustar(d)` = d até o dia 28; senão, dia 1 do mês seguinte. Horto criado em 30/12/2026: 30 dias depois é 29/01, vence em 01/02 e a cortesia vai até 31/01. Próximo vencimento = `ajustar(vencimento + 1 mês)`; como nunca passa de 28, o dia não muda. `competencia` = mês do vencimento.
 
 **Cobrança**
@@ -1371,7 +1371,7 @@ FROM (SELECT d.id, IF(DAYOFMONTH(d.dia) > 28, LAST_DAY(d.dia) + INTERVAL 1 DAY, 
 **Transações**
 1. Consultar o MP **fora** da transação.
 2. `READ_COMMITTED`; primeiro comando: `SELECT ... FROM assinatura WHERE loja_id = ? FOR UPDATE`. Ordem fixa das travas: `assinatura`, `cobranca`, `loja`. Pedido só trava `loja`; não há ciclo.
-3. `mp_pagamento_id` já gravado: fim, sem mudar nada. Senão, reavaliar tudo com os dados lidos **depois** da trava.
+3. `mp_pagamento_id` já gravado: fim, sem mudar nada, salvo `VALOR_DIFERENTE` com `devolvido` verdadeiro: limpa `alerta`, `mp_pagamento_id` e `recebido_centavos` e reavalia. Pagamento já devolvido nunca marca `VALOR_DIFERENTE`. Senão, reavaliar tudo com os dados lidos **depois** da trava.
 4. No mesmo commit: cobrança, assinatura, `loja.fechada_em` e fila de e-mail.
 
 | Caso | Resultado |
@@ -1380,14 +1380,14 @@ FROM (SELECT d.id, IF(DAYOFMONTH(d.dia) > 28, LAST_DAY(d.dia) + INTERVAL 1 DAY, 
 | Aviso perdido | `conferencia-mp`, a cada 5 min, acha o pagamento |
 | Pagamento chega depois de fechar | paga, recomeça o ciclo e reabre na hora |
 | Resposta perdida ao criar a assinatura no MP | nenhum dinheiro saiu: sem o link, ninguém autoriza. O próximo toque cria outra |
-| Dois toques em "Autorizar" | gravar só se não houver outra; quem perdeu cancela a sua no MP e devolve o link da gravada |
+| Dois toques em "Autorizar" | gravar só se `mp_assinatura_id` ainda for o lido no começo; quem perdeu cancela a sua no MP e devolve o link da gravada |
 | Assinatura cancelada ou pausada no MP | não fecha na hora; o painel mostra "Cobrança automática desligada" e segue a tabela de dias |
 | À mão e automático juntos | os dois contam: o segundo paga o mês seguinte. Nada é devolvido sozinho |
 | Cortesia com cobrança automática ligada | o MP continua cobrando; o valor paga o mês depois da cortesia. O admin avisa |
 | Preço novo | grava em `assinatura` na hora; cobrança já aberta não muda. O `PUT` no MP sai quando `mp_valor_centavos` é diferente e não há cobrança aberta |
 | `mp_situacao` fora de ordem | `PENDENTE` nunca troca `AUTORIZADA`; `CANCELADA` é final para aquele id |
 
-**Troca de cartão:** com cobrança em atraso, "Autorizar" cancela a assinatura anterior no MP, **confirma por GET** e só então cria outra. Pagamento atrasado da antiga ainda é aceito: o horto é achado por `external_reference` = `mensalidade-{lojaId}`, em recurso lido com o token do dono.
+**Troca de cartão:** se `podeAutorizar` e houver assinatura anterior não `CANCELADA` (`PENDENTE`, `PAUSADA` ou `AUTORIZADA`), "Autorizar" cancela a anterior, **confirma por GET** e só então cria outra. Se a `PENDENTE` já virou `AUTORIZADA`: 409 `COBRANCA_JA_LIGADA`. Pagamento atrasado da antiga ainda é aceito: o horto é achado por `external_reference` = `mensalidade-{lojaId}`, em recurso lido com o token do dono.
 
 **Loja fechada (RN28, RN29)**
 - `fechada_em` só muda por `Lojas.fechar` e `reabrir`, chamados por `planos.mensalidade`. Os dois publicam `LojaMudou`: o cache cai no commit; no pior caso, 30 s. A coluna fica `updatable = false`, como `status`.
@@ -1400,7 +1400,7 @@ FROM (SELECT d.id, IF(DAYOFMONTH(d.dia) > 28, LAST_DAY(d.dia) + INTERVAL 1 DAY, 
 | Nome | Intervalo | Prazo | Faz |
 |---|---|---|---|
 | `mensalidade` | 5 min | 5 min | cria a linha que falta, abre cobrança, avalia status, enfileira e-mail. Sem rede |
-| `conferencia-mp` | 5 min | 10 min | até 50 por rodada, a mais antiga em `mp_conferida_em` antes: atrasadas, vencidas hoje, `PENDENTE` e preço a atualizar |
+| `conferencia-mp` | 5 min | 10 min | até 50 por rodada, a mais antiga em `mp_conferida_em` antes: atrasadas, vencidas hoje, `PENDENTE`, `VALOR_DIFERENTE` e preço a atualizar |
 | `avisos-mp` | 5 s | 5 min | processa `notificacao_mp`; falha espera 1, 5, 15 e 60 min; na 10ª para e registra. Apaga os processados com mais de 90 dias |
 | `emails` | 15 s | 5 min | envia até 20 por rodada |
 
@@ -1446,7 +1446,7 @@ interface PlanosAdmin { cobrancaAtiva: boolean; planos: PlanoAdmin[]
 - `previsto` = cobranças que vencem no mês, menos as `CANCELADA`, mais o preço de quem vence no mês e ainda não tem cobrança. `recebido` = `recebidoCentavos` das `PAGA` com `pagoEm` no mês (SP).
 - `HortosAdmin.resumo.noAr` deixa de contar loja fechada.
 - Mudar o preço de um plano vale para contratos novos; quem já assina mantém o preço combinado, que muda em cada horto.
-- `podeAutorizar` = cobrança ligada no servidor, plano disponível, status diferente de `CANCELADA` e: cobrança automática que não está `LIGADA`, ou `LIGADA` com cobrança `FALHOU` ou `dias >= 1` (troca de cartão). O `POST` confere a mesma regra.
+- `podeAutorizar` = cobrança ligada no servidor, plano disponível, status diferente de `CANCELADA`, `valorEmConferencia` falso e: cobrança automática que não está `LIGADA`, ou `LIGADA` com cobrança `FALHOU` ou `dias >= 1` (troca de cartão). O `POST` confere a mesma regra; `CANCELADA` ou em conferência: 409 `COBRANCA_DESLIGADA`.
 - `valorEmConferencia` = a cobrança aberta tem `VALOR_DIFERENTE`. O painel não mostra "em atraso" a quem pagou.
 - `ADIANTADA` é um alerta informativo: a API só o mostra até a cobrança seguinte abrir. `VALOR_DIFERENTE` some quando o dono aceita o valor ou quando a consulta ao MP mostra que aquele pagamento não está mais aprovado (o dono devolveu por lá); a conferência inclui essas cobranças.
 - `PUT` da assinatura: `cortesiaAte` aceita `null`, que não muda a cortesia (única exceção ao `@NotNull`). Salvar o horto sem trocar de plano é permitido mesmo em plano "em breve"; trocar para um deles é 409.
@@ -1510,6 +1510,7 @@ public interface MensalidadeNoMercadoPago {
   AssinaturaMp cancelar(String id);
   List<CobrancaMp> cobrancas(String assinaturaId);
   CobrancaMp cobranca(String id);
+  boolean devolvido(String pagamentoId); // GET /v1/payments/{id}: refunded, cancelled ou charged_back. Não achou ou falhou = exceção, nada muda
 }
 public record NovaAssinaturaMp(long lojaId, String email, String motivo, long centavos, Instant inicio, String volta) {}
 public record AssinaturaMp(String id, Long lojaId, SituacaoMp situacao, long centavos, String linkDeAutorizacao) {} // lojaId null = não é nossa
@@ -1529,7 +1530,7 @@ public enum TipoDeEmail { MENSALIDADE_3_DIAS, MENSALIDADE_DIA_0, MENSALIDADE_DIA
 - `planos.mensalidade` implementa os processadores de `subscription_preapproval` e `subscription_authorized_payment`. A release 2 soma outros sem editar `pagamentos.avisos`.
 - Rota do painel sem `@ExigeRecurso` é do Básico. Um teste lista as rotas do painel e falha quando surge uma nova fora da lista e sem anotação. A RN01 é provada com um controller só de teste.
 - `RestClient`: 5 s para conectar, 15 s para responder, sem seguir redirecionamento, sem log de corpo nem de cabeçalho. Só GET repete sozinho, uma vez. Centavos viram decimal com `BigDecimal`, nunca `double`; valor com fração de centavo é recusado.
-- `POST /preapproval`: `reason` até 60 letras ("Horto - plano Básico"), `external_reference`, `payer_email`, `back_url` = `https://painel.{base}/minha-assinatura`, `status: pending`, `auto_recurring` mensal em BRL e `start_date` = vencimento às 09:00 -03:00 (em atraso: agora + 10 min). Valor = o da cobrança aberta, se houver; senão, o combinado. A volta à tela não prova nada: vale a consulta.
+- `POST /preapproval`: `reason` até 60 letras ("Horto - plano Básico"), `external_reference`, `payer_email`, `back_url` = `https://painel.{base}/minha-assinatura`, `status: pending`, `auto_recurring` mensal em BRL e `start_date` = o maior entre vencimento às 09:00 -03:00 e agora + 10 min. Valor = o da cobrança aberta, se houver; senão, o combinado. A volta à tela não prova nada: vale a consulta.
 - **E-mail:** gravar `ENVIANDO` e confirmar **antes** de enviar. Recusa do servidor de e-mail volta à fila (1, 5, 30, 120 e 360 min; depois, `FALHOU`). `ENVIANDO` há mais de 10 min vira `FALHOU`, sem repetir: melhor perder um aviso que mandar dois. Passou de `vence_em`: `DESCARTADO`.
 
 **Simulador** (`pagamentos.mercadopago.simulador`)
