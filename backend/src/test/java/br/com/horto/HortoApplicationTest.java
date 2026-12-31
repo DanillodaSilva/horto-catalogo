@@ -87,7 +87,8 @@ class HortoApplicationTest extends BaseIntegracao {
         assertThat(jdbc.queryForList("select concat(preco_centavos, ' ', versao) from plano order by codigo",
                 String.class)).containsExactly("9900 0", "19900 0", "34900 0");
         assertThat(jdbc.queryForObject("select count(*) from trava_tarefa where dono is null and ate < now()",
-                Integer.class)).isEqualTo(4);
+                Integer.class)).isPositive()
+                .isEqualTo(jdbc.queryForObject("select count(*) from trava_tarefa", Integer.class));
     }
 
     @Test
@@ -143,18 +144,37 @@ class HortoApplicationTest extends BaseIntegracao {
     void modoDoMercadoPagoDesconhecidoNaoSobe() {
         assertThatThrownBy(() -> HortoApplication.conferirAmbiente(completo().withProperty("MP_MODO", "LIGADO")))
                 .hasMessage("MP_MODO precisa ser DESLIGADO, SIMULADO ou REAL.");
-        for (String modo : new String[] {"", "DESLIGADO", "SIMULADO"}) {
+        for (String modo : new String[] {"", "DESLIGADO"}) {
             assertThatCode(() -> HortoApplication.conferirAmbiente(completo().withProperty("MP_MODO", modo)))
                     .as(modo).doesNotThrowAnyException();
         }
     }
 
     @Test
-    void prodNaoSobeComSimulador() {
+    void simuladorSoSobeComOPerfilDev() {
         for (String modo : new String[] {"SIMULADO", " simulado "}) {
-            assertThatThrownBy(() -> HortoApplication.conferirAmbiente(producao().withProperty("MP_MODO", modo)))
-                    .hasMessageContaining("SIMULADO");
+            for (String perfis : new String[] {"", "demo", "prod"}) {
+                assertThatThrownBy(() -> HortoApplication.conferirAmbiente(simulando(modo, perfis)))
+                        .as(perfis).hasMessageContaining("MP_MODO=SIMULADO");
+            }
+            for (String perfis : new String[] {"dev", "dev,demo"}) {
+                assertThatCode(() -> HortoApplication.conferirAmbiente(simulando(modo, perfis)))
+                        .as(perfis).doesNotThrowAnyException();
+            }
         }
+        assertThatThrownBy(() -> HortoApplication.conferirAmbiente(simulando("SIMULADO", "prod,dev")))
+                .hasMessageContaining("prod");
+    }
+
+    @Test
+    void prodComCobrancaRecusaSegredoCurtoSemMostrarOValor() {
+        for (String curto : new String[] {"s".repeat(31), " " + "s".repeat(31) + " "}) {
+            assertThatThrownBy(() -> HortoApplication.conferirAmbiente(
+                    cobrando(producao()).withProperty("MP_WEBHOOK_SEGREDO", curto)))
+                    .hasMessageContaining("MP_WEBHOOK_SEGREDO").hasMessageNotContaining("sss");
+        }
+        assertThatCode(() -> HortoApplication.conferirAmbiente(
+                cobrando(producao()).withProperty("MP_WEBHOOK_SEGREDO", "s".repeat(32)))).doesNotThrowAnyException();
     }
 
     @ParameterizedTest
@@ -221,6 +241,13 @@ class HortoApplicationTest extends BaseIntegracao {
                 "EMAIL_USUARIO", "EMAIL_SENHA", "EMAIL_REMETENTE"}) {
             ambiente.setProperty(nome, "valor-falso");
         }
+        ambiente.setProperty("MP_WEBHOOK_SEGREDO", "valor-falso-com-mais-de-trinta-e-duas-letras");
+        return ambiente;
+    }
+
+    private static MockEnvironment simulando(String modo, String perfis) {
+        MockEnvironment ambiente = producao().withProperty("MP_MODO", modo).withProperty("DEMO_SENHA", "x");
+        ambiente.setActiveProfiles(perfis.isEmpty() ? new String[0] : perfis.split(","));
         return ambiente;
     }
 

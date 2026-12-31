@@ -27,6 +27,7 @@ import org.springframework.core.env.Profiles;
 public class HortoApplication {
 
     static final int SENHA_MINIMA_EM_PROD = 20;
+    static final int SEGREDO_MINIMO_EM_PROD = 32;
 
     private static final List<String> DO_BANCO = List.of("DB_URL", "DB_USUARIO", "DB_SENHA");
     private static final Pattern DOMINIO = Pattern.compile(
@@ -78,8 +79,8 @@ public class HortoApplication {
         if (!List.of("", "DESLIGADO", "SIMULADO", "REAL").contains(modo)) {
             throw new IllegalStateException("MP_MODO precisa ser DESLIGADO, SIMULADO ou REAL.");
         }
-        if (prod && modo.equals("SIMULADO")) {
-            throw new IllegalStateException("O perfil prod não pode subir com MP_MODO=SIMULADO.");
+        if (modo.equals("SIMULADO") && !ambiente.acceptsProfiles(Profiles.of("dev & !prod"))) {
+            throw new IllegalStateException("MP_MODO=SIMULADO só vale com o perfil dev, nunca em prod.");
         }
         boolean real = modo.equals("REAL");
         String url = ambiente.getProperty("MP_URL", "").strip();
@@ -95,6 +96,11 @@ public class HortoApplication {
                 obrigatorias.addAll(DO_EMAIL);
             }
             exigir(ambiente, obrigatorias);
+            // Quem adivinhasse o segredo assinaria avisos falsos.
+            if (prod && ambiente.getProperty("MP_WEBHOOK_SEGREDO", "").strip().length() < SEGREDO_MINIMO_EM_PROD) {
+                throw new IllegalStateException("No perfil prod, use pelo menos " + SEGREDO_MINIMO_EM_PROD
+                        + " caracteres em: MP_WEBHOOK_SEGREDO.");
+            }
         }
     }
 
