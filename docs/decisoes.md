@@ -66,3 +66,31 @@ O que foi decidido, por quê e o que isso causa.
 | Consulta de pedidos novos corta em 8 s e repete uma vez | Uma consulta presa atrasava o aviso até 49 s | No pior caso com uma falha, o aviso sai em cerca de 28 s |
 | Com dois hortos abertos no mesmo navegador, a aba antiga passa para o horto novo | O cookie é um só para o painel | Se a rede falhar bem na troca, ela pode mostrar o anterior até a consulta responder. Fechar de vez exige o servidor conferir o `id` do pedido |
 | Nome de 50 letras chega a 3 linhas entre 600 e 767 px em PETALA e CORES | Caber em 2 pediria outra composição | Nada fica cortado; 1440, 768 e 390 ficam em até 2 |
+
+## Vendas (31/12/2026)
+
+| Decisão | Motivo | Consequência |
+|---|---|---|
+| Vencimento sempre do dia 1 ao 28; 29, 30 e 31 passam para o dia 1 seguinte | O Mercado Pago só aceita dia fixo de 1 a 28, e assim o dia nunca muda | A primeira cortesia pode ter até 3 dias a mais |
+| Horto novo também começa no Básico com 30 dias de cortesia | Mesma regra dos que já existem | O dono pode mudar em cada horto |
+| Pagou com a loja fechada: o mês recomeça no dia do pagamento | Não cobrar pelo tempo em que a loja ficou fechada | O dia de vencimento muda |
+| Pagamento a mais conta para o mês seguinte | Nenhum dinheiro some nem é devolvido sozinho | O dono vê "Adiantada" e decide se devolve |
+| Valor diferente do combinado não fecha a loja | O Mercado Pago não diz quando o preço novo passa a valer | O dono precisa resolver na administração |
+| Só fecha depois do aviso do dia 4 e, com cobrança automática, de consultar o Mercado Pago no dia | Não fechar quem pagou nem quem não foi avisado | Com o Mercado Pago fora do ar, o fechamento atrasa |
+| Loja fechada fica em `loja.fechada_em`, separada da pausa | Pagar não desfaz a pausa do dono, e o pedido confere tudo na mesma trava | `planos` avisa `endereco` ao fechar e reabrir |
+| Status `CANCELADA` = contrato encerrado pelo dono | Pausar a loja não para a cobrança no cartão | "Encerrar" cancela no Mercado Pago, fecha a loja e para os avisos |
+| Cancelar no Mercado Pago não fecha a loja na hora | O mês pago vale até o fim | Segue os mesmos avisos e os 5 dias |
+| Mudar o preço de um plano não muda quem já assina | O preço combinado é de cada horto | Reajuste é feito horto por horto |
+| Vendas e Completo ficam "em breve" em configuração do código, sem variável | Ninguém cobra por função que não existe | Liberar exige PR |
+| `MP_MODO=DESLIGADO` é o padrão, também em produção | Ainda não há chaves; o ensaio do CI continua igual | Sem cobrança, aviso ou fechamento; a cortesia se estica até ligar |
+| Trava das tarefas por tabela, não `GET_LOCK` | `GET_LOCK` prende uma conexão durante chamadas externas | Tarefa nova precisa de uma linha em migration |
+| Aviso por e-mail é único por `chave`, não por pedido e tipo | A mensalidade não tem pedido, e nulo não conta como repetido no MySQL | Cada aviso monta a própria chave |
+| Na dúvida, o e-mail não é repetido | Cada aviso sai uma vez só | Uma queda no meio do envio pode perder um aviso |
+| `forma` da cobrança é `MERCADO_PAGO` ou `MANUAL`, não `CARTAO` e `PIX` | O pagamento pode sair do cartão ou do saldo, e Pix não entra | A tela não mostra o meio usado |
+| O horto informa o e-mail da conta do Mercado Pago | Eles recusam se não corresponder | Usado na hora, sem gravar |
+| Assinatura de flores continua pelo WhatsApp (RN35) | A documentação não confirma cobrança recorrente em nome do vendedor | Sem tabela, rota ou tela de cobrança |
+| Vendas no site atrás de interface, com Orders ou Payments | Orders com a conta do vendedor não está escrito na documentação | A escolha é feita depois do teste |
+| Thymeleaf puro, só para e-mail | O starter ligaria páginas do Spring MVC sem necessidade | Modelos em `resources/email/` |
+| Faixa "vence hoje" no dia 0, sem e-mail quando a loja fecha ou reabre | O aviso do dia 4 já diz que fecha no dia seguinte | O horto vê a reabertura no painel |
+| Para recusar um pagamento de valor diferente, o dono devolve no Mercado Pago | Evita uma segunda forma de devolver dinheiro na release 1 | O alerta some na conferência seguinte |
+| PR pequeno roda segredos, backend e frontend | Economiza tempo do CI | e2e, imagem e ensaio só no PR para a `main` |
