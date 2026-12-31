@@ -1,5 +1,6 @@
 package br.com.horto;
 
+import br.com.horto.comum.PropriedadesMercadoPago;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -34,6 +35,12 @@ public class HortoApplication {
     private static final Pattern FINAL_LOCAL = Pattern.compile(
             ".*\\.(localhost|localdomain|local|lan|home|internal|intranet|test|invalid|arpa)");
 
+    private static final List<String> DO_MERCADO_PAGO = List.of("MP_ACCESS_TOKEN", "MP_WEBHOOK_SEGREDO");
+    private static final List<String> DO_EMAIL = List.of(
+            "EMAIL_HOST", "EMAIL_PORTA", "EMAIL_USUARIO", "EMAIL_SENHA", "EMAIL_REMETENTE");
+    private static final Pattern URL_LOCAL = Pattern.compile(
+            "https?://(127\\.0\\.0\\.1|localhost|\\[::1])(:\\d{1,5})?");
+
     public static void main(String[] args) {
         // "migrar" aplica as migrations e termina; "pendentes" só lista. Não sobem o site.
         if (args.length > 0 && List.of("migrar", "pendentes").contains(args[0])) {
@@ -62,13 +69,36 @@ public class HortoApplication {
             obrigatorias.add("DEMO_SENHA");
         }
         conferir(ambiente, obrigatorias);
+        conferirMercadoPago(ambiente);
     }
 
-    private static void conferir(Environment ambiente, List<String> obrigatorias) {
+    private static void conferirMercadoPago(Environment ambiente) {
         boolean prod = ambiente.acceptsProfiles(Profiles.of("prod"));
-        if (prod && ambiente.acceptsProfiles(Profiles.of("dev | demo"))) {
-            throw new IllegalStateException("O perfil prod não pode subir junto com dev ou demo.");
+        String modo = ambiente.getProperty("MP_MODO", "").strip().toUpperCase(Locale.ROOT);
+        if (!List.of("", "DESLIGADO", "SIMULADO", "REAL").contains(modo)) {
+            throw new IllegalStateException("MP_MODO precisa ser DESLIGADO, SIMULADO ou REAL.");
         }
+        if (prod && modo.equals("SIMULADO")) {
+            throw new IllegalStateException("O perfil prod não pode subir com MP_MODO=SIMULADO.");
+        }
+        boolean real = modo.equals("REAL");
+        String url = ambiente.getProperty("MP_URL", "").strip();
+        boolean oficial = url.isEmpty() || url.equals(PropriedadesMercadoPago.URL_OFICIAL);
+        // O token do dono vai em toda chamada: outro endereço o entregaria a estranhos.
+        if (!oficial && (prod || real && !URL_LOCAL.matcher(url).matches())) {
+            throw new IllegalStateException("MP_URL precisa ser o endereço oficial do Mercado Pago"
+                    + (prod ? "." : " ou um deste computador."));
+        }
+        if (real) {
+            List<String> obrigatorias = new ArrayList<>(DO_MERCADO_PAGO);
+            if (prod) {
+                obrigatorias.addAll(DO_EMAIL);
+            }
+            exigir(ambiente, obrigatorias);
+        }
+    }
+
+    private static void exigir(Environment ambiente, List<String> obrigatorias) {
         List<String> faltando = obrigatorias.stream()
                 .filter(nome -> ambiente.getProperty(nome, "").isBlank())
                 .toList();
@@ -76,6 +106,14 @@ public class HortoApplication {
             throw new IllegalStateException("Variáveis de ambiente obrigatórias sem valor: "
                     + String.join(", ", faltando) + ". Veja .env.example.");
         }
+    }
+
+    private static void conferir(Environment ambiente, List<String> obrigatorias) {
+        boolean prod = ambiente.acceptsProfiles(Profiles.of("prod"));
+        if (prod && ambiente.acceptsProfiles(Profiles.of("dev | demo"))) {
+            throw new IllegalStateException("O perfil prod não pode subir junto com dev ou demo.");
+        }
+        exigir(ambiente, obrigatorias);
         if (prod) {
             conferirProducao(ambiente, obrigatorias);
         }

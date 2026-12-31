@@ -45,6 +45,24 @@ spring:
       filter:
         # Leria para a memória, antes do login, o formulário de qualquer PUT, PATCH ou DELETE.
         enabled: false
+  mail:
+    # Sem EMAIL_HOST nada é enviado: os avisos vencem na fila.
+    host: ${EMAIL_HOST:}
+    port: ${EMAIL_PORTA:}
+    username: ${EMAIL_USUARIO:}
+    password: ${EMAIL_SENHA:}
+    properties:
+      mail.smtp:
+        # Sem limite, um servidor de e-mail mudo prenderia a tarefa para sempre.
+        connectiontimeout: 5000
+        timeout: 10000
+        writetimeout: 10000
+        starttls.enable: true
+  task:
+    scheduling:
+      pool:
+        # Com uma só, a tarefa lenta seguraria todas as outras.
+        size: 3
   servlet:
     multipart:
       max-file-size: 5MB
@@ -79,6 +97,10 @@ server:
       enabled: false
 
 management:
+  health:
+    mail:
+      # E-mail fora do ar não pode derrubar a saúde nem a publicação.
+      enabled: false
   server:
     port: 9090
     address: 127.0.0.1
@@ -108,3 +130,19 @@ app:
   # Só usados na partida em que ainda não existe administrador.
   admin-email: ${ADMIN_EMAIL}
   admin-senha-inicial: ${ADMIN_SENHA_INICIAL}
+  mercado-pago:
+    # DESLIGADO, SIMULADO (só dev) ou REAL. HortoApplication recusa combinação perigosa.
+    modo: ${MP_MODO:DESLIGADO}
+    access-token: ${MP_ACCESS_TOKEN:}
+    webhook-segredo: ${MP_WEBHOOK_SEGREDO:}
+    # Vazio vale o endereço oficial.
+    url: ${MP_URL:}
+  email:
+    host: ${EMAIL_HOST:}
+    remetente: ${EMAIL_REMETENTE:}
+  planos:
+    # Igual em todo perfil e sem variável: plano fora daqui é "em breve", e liberar exige PR.
+    disponiveis: BASICO
+  tarefas:
+    # Falso só nos testes, que chamam cada tarefa direto.
+    ligadas: true
