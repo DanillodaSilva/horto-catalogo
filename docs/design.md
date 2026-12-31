@@ -1357,8 +1357,8 @@ O `{data}` e o `{valor}` são os da cobrança aberta; sem ela, `proximoVenciment
 |---|---|---|
 | `DESLIGADA` | "Desligada" | o formulário. Se já houve cobrança paga pelo Mercado Pago: "A cobrança automática está desligada." antes dele |
 | `PENDENTE` | "Aguardando" | "A autorização ainda não foi confirmada." e, se `podeAutorizar`, o formulário com botão "Abrir o Mercado Pago de novo" |
-| `LIGADA` | "Ligada" | "O Mercado Pago cobra em cada vencimento." |
-| `LIGADA`, `ATRASADA` e `podeAutorizar` | "Ligada" | "A última cobrança não passou. Você pode trocar o cartão ou a conta." e o formulário com "Trocar forma de pagamento" |
+| `LIGADA`, sem `podeAutorizar` | "Ligada" | "O Mercado Pago cobra em cada vencimento." |
+| `LIGADA` e `podeAutorizar` | "Ligada" | "A última cobrança ainda não foi confirmada. Você pode trocar o cartão ou a conta." e o formulário com "Trocar forma de pagamento" |
 | `cobrancaAtiva` falso | sem selo | "A cobrança automática não está disponível agora. Fale com o suporte." |
 | Plano em breve | sem selo | "Este plano ainda não está disponível. Nada é cobrado." |
 | `CANCELADA` | sem selo | "Contrato encerrado. Fale com o suporte para voltar." |
@@ -1437,7 +1437,7 @@ No painel restrito, a release 3 acrescenta "Reembolsos".
 ### 12.8 Decidido depois deste guia
 As regras estão no V3 do contrato. O que muda nas telas:
 1. A faixa "vence hoje" do dia 0 vale.
-2. `valorEmConferencia` verdadeiro: a faixa e o aviso do 12.4 viram "Recebemos um pagamento com valor diferente do combinado. O suporte está conferindo e a loja continua no ar." e o selo vira "Em conferência" (`neutro`).
+2. `valorEmConferencia` verdadeiro: a faixa e o aviso do 12.4 viram "Recebemos um pagamento com valor diferente do combinado. O suporte está conferindo e a loja continua no ar." e o selo vira "Em conferência" (`neutro`). Só fora de `FECHADA`. Em `FECHADA`, o selo continua "Loja fechada" e o aviso é "Recebemos um pagamento com valor diferente do combinado. O suporte está conferindo. A loja reabre quando ele for confirmado." Em conferência, a caixa "Cobrança automática" não mostra formulário nem "Fale com o suporte".
 3. `PAINEL_RESTRITO` tem mensagem neutra; o motivo vem do status, como no 12.5.
 4. `podeAutorizar` tem regra única no contrato; a tela só obedece.
 5. "Cortesia até" pode ficar vazio, e aí não muda.
