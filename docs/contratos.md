@@ -1366,7 +1366,7 @@ FROM (SELECT d.id, IF(DAYOFMONTH(d.dia) > 28, LAST_DAY(d.dia) + INTERVAL 1 DAY, 
 
 - `processed` no MP não é aprovado: vale `payment.status`. `approved` paga; `rejected` e `cancelled` falham; o resto não muda nada. Recusa só vale se a data do débito for a partir de 3 dias antes do vencimento da cobrança aberta.
 - Pagamento com `dias < -3` cria a cobrança já `PAGA`, com alerta `ADIANTADA`.
-- **Pagou com a loja `FECHADA` ou `CANCELADA`:** o ciclo recomeça no dia do pagamento: `ajustar(hoje + 1 mês)`. Nos outros casos, o vencimento não muda de dia.
+- **Pagou com a loja `FECHADA` ou `CANCELADA`:** se `proximo_vencimento <= hoje`, o ciclo recomeça no dia do pagamento: `ajustar(hoje + 1 mês)`. Se ainda é futuro (só em `CANCELADA`), avança um mês como nos outros casos: não perde o que já pagou nem repete a competência (vence em 04/04, encerrado e pago em 12/03: próximo em 04/05). Nos demais, o vencimento não muda de dia.
 
 **Transações**
 1. Consultar o MP **fora** da transação.
@@ -1531,7 +1531,7 @@ public enum TipoDeEmail { MENSALIDADE_3_DIAS, MENSALIDADE_DIA_0, MENSALIDADE_DIA
 - Rota do painel sem `@ExigeRecurso` é do Básico. Um teste lista as rotas do painel e falha quando surge uma nova fora da lista e sem anotação. A RN01 é provada com um controller só de teste.
 - `RestClient`: 5 s para conectar, 15 s para responder, sem seguir redirecionamento, sem log de corpo nem de cabeçalho. Só GET repete sozinho, uma vez. Centavos viram decimal com `BigDecimal`, nunca `double`; valor com fração de centavo é recusado.
 - `POST /preapproval`: `reason` até 60 letras ("Horto - plano Básico"), `external_reference`, `payer_email`, `back_url` = `https://painel.{base}/minha-assinatura`, `status: pending`, `auto_recurring` mensal em BRL e `start_date` = o maior entre vencimento às 09:00 -03:00 e agora + 10 min. Valor = o da cobrança aberta, se houver; senão, o combinado. A volta à tela não prova nada: vale a consulta.
-- **E-mail:** gravar `ENVIANDO` e confirmar **antes** de enviar. Recusa do servidor de e-mail volta à fila (1, 5, 30, 120 e 360 min; depois, `FALHOU`). `ENVIANDO` há mais de 10 min vira `FALHOU`, sem repetir: melhor perder um aviso que mandar dois. Passou de `vence_em`: `DESCARTADO`.
+- **E-mail:** gravar `ENVIANDO` e confirmar **antes** de enviar. Recusa do servidor de e-mail volta à fila (1, 5, 30, 120 e 360 min; depois, `FALHOU`). Marcar um e-mail por vez, logo antes de enviar: `status = ENVIANDO`, `tentativas + 1` e `proxima_em = agora + 10 min`. `ENVIANDO` com `proxima_em` vencida vira `FALHOU` e apaga `destino` e `dados`, sem reenviar: melhor perder um aviso que mandar dois. O resultado só é gravado com `WHERE id = ? AND status = 'ENVIANDO'`. Só volta à fila conexão que não abriu ou recusa explícita do servidor; tempo esgotado depois de começar a enviar é `FALHOU`. Limites do SMTP: 10 s para conectar, 15 s para ler e para escrever (o padrão é esperar sem fim). Passou de `vence_em`: `DESCARTADO`.
 
 **Simulador** (`pagamentos.mercadopago.simulador`)
 - `MP_MODO=SIMULADO`. As classes têm `@Profile("dev & !prod")`, e `HortoApplication` recusa `prod` com `SIMULADO`: são duas barreiras, com teste de cada.
