@@ -73,16 +73,17 @@ class ConfiguracaoSeguranca {
                 .build();
     }
 
-    /** Site dos hortos e o resto: sem sessão, então o visitante não recebe cookie nenhum. */
+    /** Site dos hortos, aviso do Mercado Pago e o resto: sem sessão, então ninguém recebe cookie. */
     @Bean
     @Order(2)
     SecurityFilterChain cadeiaPublica(HttpSecurity http, EscritorDeErro escritor) throws Exception {
         RequestMatcher api = grupo("/api");
+        RequestMatcher avisoMp = Caminho::ehAvisoMp;
         return semRecursosProntos(http)
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(regras -> regras
-                        .requestMatchers(grupo("/api/publico"), grupo("/api/versao")).permitAll()
+                        .requestMatchers(grupo("/api/publico"), grupo("/api/versao"), avisoMp).permitAll()
                         .requestMatchers(api).denyAll()
                         .anyRequest().permitAll())
                 .exceptionHandling(erros -> erros.authenticationEntryPoint((requisicao, resposta, e) ->
@@ -104,6 +105,7 @@ class ConfiguracaoSeguranca {
         String caminho = Caminho.de(requisicao);
         return (contexto instanceof ContextoEndereco.Admin || contexto instanceof ContextoEndereco.Painel)
                 && !caminho.equals("/api/versao")
+                && !Caminho.ehAvisoMp(requisicao)
                 && (Caminho.dentroDe(caminho, "/api") || Caminho.dentroDe(caminho, "/midia"));
     }
 

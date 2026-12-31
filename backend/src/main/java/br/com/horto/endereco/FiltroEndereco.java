@@ -41,6 +41,7 @@ class FiltroEndereco extends OncePerRequestFilter {
         Resolucao resolucao = resolvedor.resolver(host(requisicao));
         ContextoEndereco contexto = resolucao.contexto();
         ContextoAtual.definir(requisicao, contexto);
+        Caminho.marcarAvisoMp(requisicao, contexto instanceof ContextoEndereco.Painel);
 
         String caminho = Caminho.de(requisicao);
         boolean versao = caminho.equals("/api/versao");
@@ -50,7 +51,8 @@ class FiltroEndereco extends OncePerRequestFilter {
             resposta.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         }
 
-        if (restrito && gruposDe(contexto).stream().noneMatch(grupo -> Caminho.dentroDe(caminho, grupo))) {
+        if (restrito && !Caminho.ehAvisoMp(requisicao) && gruposDe(contexto).stream()
+                .noneMatch(grupo -> Caminho.dentroDe(caminho, grupo))) {
             escritor.escrever(resposta, CodigoErro.NAO_ENCONTRADO);
         } else if (resolucao.redirecionarPara() != null && ehPagina(requisicao, caminho)) {
             redirecionar(requisicao, resposta, resolucao.redirecionarPara());

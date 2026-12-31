@@ -1,14 +1,18 @@
 package br.com.horto.endereco;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.com.horto.comum.BaseApi;
 import br.com.horto.comum.Navegador;
+import br.com.horto.comum.web.Caminho;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpMethod;
+import org.springframework.test.web.servlet.MvcResult;
 
 class GruposPorEnderecoTest extends BaseApi {
 
@@ -49,6 +53,48 @@ class GruposPorEnderecoTest extends BaseApi {
         Navegador painel = painel(criarHorto(admin));
         painel.copiarPara("admin.localhost").get("/api/admin/hortos").andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.codigo").value("NAO_AUTENTICADO"));
+    }
+
+    @Test
+    void avisoDoMercadoPagoPassaSemSessaoNemCsrf() throws Exception {
+        MvcResult resposta = em("painel.localhost").post(Caminho.AVISO_MP + "?data.id=1", Map.of()).andReturn();
+        assertThat(chegouAoSistema(resposta)).isTrue();
+        assertThat(resposta.getResponse().getHeaders("Set-Cookie")).isEmpty();
+        assertThat(resposta.getRequest().getSession(false)).isNull();
+    }
+
+    @Test
+    void avisoDoMercadoPagoSoExisteNoPainel() throws Exception {
+        Horto horto = criarHorto(admin());
+        jdbc.update("insert into loja_dominio (loja_id, dominio, status) values (?, ?, 'ATIVO')", horto.id(),
+                horto.slug() + ".exemplo.com");
+        for (String host : new String[] {horto.host(), horto.slug() + ".exemplo.com", "admin.localhost", "localhost",
+                "www.localhost", "naoexiste.localhost", "painel.exemplo.com", "127.0.0.1"}) {
+            recusado(host, HttpMethod.POST, Caminho.AVISO_MP);
+        }
+    }
+
+    @Test
+    void avisoDoMercadoPagoNaoAbreOutraRota() throws Exception {
+        for (String metodo : new String[] {"GET", "HEAD", "PUT", "PATCH", "DELETE", "OPTIONS"}) {
+            recusado("painel.localhost", HttpMethod.valueOf(metodo), Caminho.AVISO_MP);
+        }
+        for (String caminho : new String[] {"/api/avisos", "/api/avisos/", "/api/avisos/outro",
+                Caminho.AVISO_MP + "/", Caminho.AVISO_MP + "/x", Caminho.AVISO_MP + "s", "/api/avisos/MercadoPago"}) {
+            recusado("painel.localhost", HttpMethod.POST, caminho);
+        }
+        em("painel.localhost").post("/api/painel/produtos", Map.of()).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("CSRF_INVALIDO"));
+    }
+
+    /** Nenhum filtro barrou: quem respondeu foi um controller, ou a falta dele. */
+    private static boolean chegouAoSistema(MvcResult resposta) {
+        return resposta.getHandler() != null || resposta.getResolvedException() != null;
+    }
+
+    private void recusado(String host, HttpMethod metodo, String caminho) throws Exception {
+        MvcResult resposta = em(host).pedir(metodo, caminho, Map.of()).andExpect(status().isNotFound()).andReturn();
+        assertThat(chegouAoSistema(resposta)).as(metodo + " " + host + caminho).isFalse();
     }
 
     @Test

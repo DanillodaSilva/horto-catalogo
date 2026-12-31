@@ -20,12 +20,13 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Limita o corpo a 32 KB. Só o envio de foto passa disso, com o limite próprio do multipart. */
+/** Limita o corpo a 32 KB, ou 64 KB no aviso do Mercado Pago. A foto tem o limite próprio do multipart. */
 @Component
 @Order(Integer.MIN_VALUE + 20)
 class FiltroCorpo extends OncePerRequestFilter {
 
     static final int MAXIMO = 32 * 1024;
+    static final int MAXIMO_DO_AVISO = 64 * 1024;
     private static final Pattern ROTA_DE_FOTO = Pattern.compile("/api/(painel|admin/hortos/\\d{1,19})/midia");
 
     private final EscritorDeErro escritor;
@@ -37,15 +38,16 @@ class FiltroCorpo extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest requisicao, HttpServletResponse resposta, FilterChain cadeia)
             throws ServletException, IOException {
+        int maximo = Caminho.ehAvisoMp(requisicao) ? MAXIMO_DO_AVISO : MAXIMO;
         if (ehEnvioDeFoto(requisicao)) {
             cadeia.doFilter(requisicao, resposta);
-        } else if (requisicao.getContentLengthLong() > MAXIMO) {
+        } else if (requisicao.getContentLengthLong() > maximo) {
             escritor.escrever(resposta, CodigoErro.CORPO_GRANDE);
         } else if (ehFormulario(requisicao)) {
             // O servidor lê formulários por conta própria, sem passar pela contagem abaixo.
             escritor.escrever(resposta, CodigoErro.REQUISICAO_INVALIDA);
         } else {
-            cadeia.doFilter(new CorpoContado(requisicao), resposta);
+            cadeia.doFilter(new CorpoContado(requisicao, maximo), resposta);
         }
     }
 
@@ -68,16 +70,18 @@ class FiltroCorpo extends OncePerRequestFilter {
 
     private static class CorpoContado extends HttpServletRequestWrapper {
 
+        private final int maximo;
         private ServletInputStream entrada;
 
-        CorpoContado(HttpServletRequest requisicao) {
+        CorpoContado(HttpServletRequest requisicao, int maximo) {
             super(requisicao);
+            this.maximo = maximo;
         }
 
         @Override
         public ServletInputStream getInputStream() throws IOException {
             if (entrada == null) {
-                entrada = new EntradaContada(super.getInputStream());
+                entrada = new EntradaContada(super.getInputStream(), maximo);
             }
             return entrada;
         }
@@ -91,10 +95,12 @@ class FiltroCorpo extends OncePerRequestFilter {
     private static class EntradaContada extends ServletInputStream {
 
         private final ServletInputStream origem;
+        private final int maximo;
         private long lidos;
 
-        EntradaContada(ServletInputStream origem) {
+        EntradaContada(ServletInputStream origem, int maximo) {
             this.origem = origem;
+            this.maximo = maximo;
         }
 
         @Override
@@ -113,7 +119,7 @@ class FiltroCorpo extends OncePerRequestFilter {
 
         private void contar(int quantidade) throws CorpoGrandeException {
             lidos += quantidade;
-            if (lidos > MAXIMO) {
+            if (lidos > maximo) {
                 throw new CorpoGrandeException();
             }
         }

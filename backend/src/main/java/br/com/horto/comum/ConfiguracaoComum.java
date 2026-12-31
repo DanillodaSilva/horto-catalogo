@@ -1,6 +1,7 @@
 package br.com.horto.comum;
 
 import java.time.Clock;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,8 +10,13 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.cfg.EnumFeature;
 
 @Configuration(proxyBeanMethods = false)
-@EnableScheduling
 class ConfiguracaoComum {
+
+    /** Sem isto, nenhum {@code @Scheduled} roda. Desligado nos testes, que chamam cada tarefa direto. */
+    @Configuration(proxyBeanMethods = false)
+    @EnableScheduling
+    @ConditionalOnProperty(name = "app.tarefas.ligadas", matchIfMissing = true)
+    static class Tarefas {}
 
     @Bean
     Clock clock() {

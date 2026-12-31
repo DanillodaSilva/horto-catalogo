@@ -2,6 +2,10 @@ spring:
   flyway:
     # O serviço "migrar" liga com SPRING_FLYWAY_ENABLED=true e termina sozinho.
     enabled: false
+  mail:
+    properties:
+      # Sem conexão protegida o envio falha, em vez de mandar a senha aberta.
+      mail.smtp.starttls.required: true
 
 server:
   request:
