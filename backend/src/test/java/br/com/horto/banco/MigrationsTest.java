@@ -45,12 +45,13 @@ class MigrationsTest extends BaseIntegracao {
         assertThat(jdbc.queryForList(
                         "SELECT version FROM flyway_schema_history WHERE success = 1 AND version IS NOT NULL",
                         String.class))
-                .contains("1", "2", "3", "4", "5", "6", "7");
+                .contains("1", "2", "3", "4", "5", "6", "7", "8");
         assertThat(jdbc.queryForList(
                         "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()",
                         String.class))
                 .contains("loja", "midia", "loja_visual", "usuario", "loja_dominio", "produto", "pedido",
-                        "pedido_item", "clube", "clube_tamanho", "SPRING_SESSION", "SPRING_SESSION_ATTRIBUTES");
+                        "pedido_item", "clube", "clube_tamanho", "plano", "assinatura", "cobranca", "notificacao_mp",
+                        "aviso_email", "trava_tarefa", "SPRING_SESSION", "SPRING_SESSION_ATTRIBUTES");
     }
 
     @Test
@@ -223,7 +224,7 @@ class MigrationsTest extends BaseIntegracao {
 
     @Test
     void v6PreservaOsDadosDoMvp() {
-        var banco = outroBanco("antes_da_v6");
+        var banco = outroBanco(ambiente, "antes_da_v6");
         var mvp = new JdbcTemplate(banco);
         migrar(banco, "5");
         List<String> antigos = List.of("CAPA", "VITRINE", "REVISTA");
@@ -259,7 +260,7 @@ class MigrationsTest extends BaseIntegracao {
 
     @Test
     void v7DeixaOsPedidosAntigosVistosEOsSeguintesNovos() {
-        var banco = outroBanco("antes_da_v7");
+        var banco = outroBanco(ambiente, "antes_da_v7");
         var antes = new JdbcTemplate(banco);
         migrar(banco, "6");
         antes.update("INSERT INTO loja (id, slug, nome, whatsapp, criada_em) "
@@ -328,7 +329,7 @@ class MigrationsTest extends BaseIntegracao {
     }
 
     /** Só o administrador do contêiner cria outro banco; no Testcontainers a senha dele é a mesma do usuário. */
-    private DriverManagerDataSource outroBanco(String nome) {
+    static DriverManagerDataSource outroBanco(Environment ambiente, String nome) {
         String url = ambiente.getProperty("DB_URL");
         String senha = ambiente.getProperty("DB_SENHA");
         new JdbcTemplate(new DriverManagerDataSource(url, "root", senha)).execute("CREATE DATABASE " + nome);
@@ -339,7 +340,7 @@ class MigrationsTest extends BaseIntegracao {
         Flyway.configure().dataSource(banco).locations("classpath:db/migration").target(versao).load().migrate();
     }
 
-    private static void recusa(String restricao, ThrowingCallable comando) {
+    static void recusa(String restricao, ThrowingCallable comando) {
         assertThatThrownBy(comando).isInstanceOf(DataAccessException.class).hasMessageContaining(restricao);
     }
 
