@@ -15,9 +15,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.dao.QueryTimeoutException;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.support.TransactionTemplate;
 
+@RecordApplicationEvents
 class LojasTest extends BaseApi {
 
     @Autowired
@@ -28,6 +31,15 @@ class LojasTest extends BaseApi {
 
     @Autowired
     private TransactionTemplate transacao;
+
+    /** Quem ouve na hora está dentro da transação: a assinatura nasce com a loja. */
+    @Test
+    void lojaNovaAvisaUmaVez(@Autowired ApplicationEvents eventos) throws Exception {
+        long id = criarHorto(admin()).id();
+        assertThat(eventos.stream(LojaCriada.class)).containsExactly(new LojaCriada(id));
+        lojas.alterarStatus(id, StatusLoja.PAUSADA);
+        assertThat(eventos.stream(LojaCriada.class)).hasSize(1);
+    }
 
     @Test
     void lojaNovaGravaELeTudo() throws Exception {

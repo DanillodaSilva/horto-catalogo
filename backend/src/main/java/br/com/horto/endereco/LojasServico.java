@@ -86,6 +86,7 @@ class LojasServico implements Lojas {
             throw slugEmUso();
         }
         visuais.saveAndFlush(new LojaVisual(loja.id(), nova.modelo(), nova.cores()));
+        eventos.publishEvent(new LojaCriada(loja.id()));
         eventos.publishEvent(new LojaMudou(loja.id()));
         return loja.dados();
     }
