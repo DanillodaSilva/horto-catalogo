@@ -1,4 +1,5 @@
 # Só desenvolvimento. As senhas vêm do .env, criado por scripts/criar-env.ps1.
+# As portas mudam por faixa (scripts/iniciar.ps1 -Faixa k), que também troca o nome do projeto.
 name: horto-dev
 
 services:
@@ -17,7 +18,7 @@ services:
       MYSQL_PASSWORD: ${DB_SENHA:?defina DB_SENHA no .env (rode scripts/criar-env.ps1)}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_SENHA:?defina DB_ROOT_SENHA no .env (rode scripts/criar-env.ps1)}
     ports:
-      - "127.0.0.1:3311:3306"
+      - "127.0.0.1:${MYSQL_PORTA:-3311}:3306"
     volumes:
       - mysql-dados:/var/lib/mysql
     mem_limit: 512m
@@ -28,6 +29,15 @@ services:
       timeout: 5s
       retries: 24
       start_period: 30s
+
+  # Recebe os e-mails do desenvolvimento sem entregar a ninguém. Só com o perfil "email".
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    profiles: [email]
+    ports:
+      - "127.0.0.1:${MAILPIT_PORTA_SMTP:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_PORTA_WEB:-8025}:8025"
+    mem_limit: 64m
 
 volumes:
   mysql-dados:
