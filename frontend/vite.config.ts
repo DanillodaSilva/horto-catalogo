@@ -4,7 +4,10 @@ import type { Plugin, ProxyOptions } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 // O Host original precisa chegar ao backend: é ele que escolhe o horto.
-const backend: ProxyOptions = { target: 'http://127.0.0.1:8091', changeOrigin: false }
+// scripts/iniciar.ps1 -Faixa troca as duas portas por variável de ambiente.
+const portaSite = Number(process.env.HORTO_PORTA_SITE ?? 5181)
+const portaApi = Number(process.env.HORTO_PORTA_API ?? 8091)
+const backend: ProxyOptions = { target: `http://127.0.0.1:${portaApi}`, changeOrigin: false }
 
 // No celular, /_dev/{admin|painel|slug} grava o cookie dev_host. O proxy o copia para o
 // cabeçalho porque <img> não consegue mandar cabeçalho próprio.
@@ -56,7 +59,7 @@ export default defineConfig({
   server: {
     // scripts/iniciar.ps1 -Celular troca por 0.0.0.0. Endereço por IP o Vite já aceita.
     host: '127.0.0.1',
-    port: 5181,
+    port: portaSite,
     strictPort: true,
     allowedHosts: ['.localhost'],
     proxy: {
