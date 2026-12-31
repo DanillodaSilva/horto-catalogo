@@ -46,9 +46,16 @@ public class TarefaUnica {
         }
         try {
             tarefa.run();
-        } finally {
-            soltar(nome, dono);
+        } catch (Throwable falha) {
+            try {
+                soltar(nome, dono);
+            } catch (RuntimeException aoSoltar) {
+                // A causa é a falha da tarefa; a trava se solta sozinha no fim do prazo.
+                falha.addSuppressed(aoSoltar);
+            }
+            throw falha;
         }
+        soltar(nome, dono);
         return true;
     }
 

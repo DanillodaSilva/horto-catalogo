@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.horto.BaseIntegracao;
+import br.com.horto.comum.tempo.Relogio;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +19,7 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -28,6 +30,9 @@ class TarefaUnicaTest extends BaseIntegracao {
 
     @Autowired
     private TarefaUnica tarefas;
+
+    @Autowired
+    private Relogio relogio;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -110,6 +115,26 @@ class TarefaUnicaTest extends BaseIntegracao {
             throw falha;
         })).isSameAs(falha);
         assertThat(roda("emails")).isTrue();
+    }
+
+    @Test
+    void falhaAoSoltarNaoEscondeADaTarefa() {
+        DataAccessResourceFailureException queda = new DataAccessResourceFailureException("queda de teste");
+        TarefaUnica semSoltar = new TarefaUnica(new JdbcTemplate(banco) {
+            @Override
+            public int update(String sql, Object... valores) {
+                if (sql.startsWith("update trava_tarefa set ate")) {
+                    throw queda;
+                }
+                return super.update(sql, valores);
+            }
+        }, relogio);
+        IllegalStateException falha = new IllegalStateException("falha de teste");
+
+        assertThatThrownBy(() -> semSoltar.rodar("emails", PRAZO, () -> {
+            throw falha;
+        })).isSameAs(falha).hasSuppressedException(queda);
+        assertThatThrownBy(() -> semSoltar.rodar("mensalidade", PRAZO, () -> { })).isSameAs(queda);
     }
 
     @Test
