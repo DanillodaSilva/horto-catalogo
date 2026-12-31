@@ -1,6 +1,6 @@
 import { Flower2 } from 'lucide-react'
 import { useState } from 'react'
-import { urlFoto } from '../api/foto'
+import { larguras, urlFoto } from '../api/foto'
 import { classes } from './estilos'
 import { Icone } from './Icone'
 
@@ -8,7 +8,7 @@ interface Props {
   id: string | null
   /** Nome do produto. */
   alt: string
-  /** `pequena`: grade e linhas. `grande`: página do produto e capa. */
+  /** `grande` escolhe entre 480, 800 e 1.200, conforme `sizes`. */
   tamanho: 'pequena' | 'grande'
   /** Só com `grande`: largura ocupada na tela, para o navegador escolher o arquivo. */
   sizes?: string
@@ -33,14 +33,14 @@ export function Foto({ id, alt, tamanho, sizes, prioridade, apagada, className }
           sizes={tamanho === 'grande' ? sizes : undefined}
           srcSet={
             tamanho === 'grande'
-              ? `${urlFoto(id, 'pequena')} 480w, ${urlFoto(id, 'grande')} 1200w`
+              ? larguras(id)
               : undefined
           }
           src={urlFoto(id, tamanho)}
           alt={alt}
           width={480}
           height={480}
-          className={classes('size-full object-cover', apagada && 'opacity-45 grayscale-60')}
+          className={classes('size-full object-cover', apagada && 'opacity-55 grayscale')}
           onError={() => setQuebrada(id)}
         />
       ) : (

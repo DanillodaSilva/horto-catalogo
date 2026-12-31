@@ -268,8 +268,8 @@ entrar "$admin" admin@example.com "$(da_senha ADMIN_SENHA_INICIAL)" > "$pasta/sa
 confere "o administrador entra, por HTTPS" tem '.email or .papel or .nome'
 criar_horto() { # <endereço> <nome>
   chamar "$admin" POST /api/admin/hortos "${json[@]}" "$(jq -n --arg s "$1" --arg n "$2" '{nome: $n, cidade: "Centro",
-    whatsapp: "5500900000001", email: ($s + "@example.com"), slug: $s, modelo: "CAPA", cores: {fundo: "#faf5e6",
-    papel: "#fffdf6", faixa: "#e1ebd3", botao: "#c3d8ae", preco: "#4d693b", texto: "#463729", contorno: "#b58e62"}}')"
+    whatsapp: "5500900000001", email: ($s + "@example.com"), slug: $s, modelo: "PETALA", cores: {fundo: "#faf5e6",
+    papel: "#fffdf6", faixa: "#e1ebd3", botao: "#c3d8ae", preco: "#4d693b", texto: "#463729", contorno: "#b58e62", abertura: "#463729"}}')"
 }
 criar_horto primeiro "Horto Primeiro" > "$pasta/primeiro.json"
 criar_horto segundo "Horto Segundo" > "$pasta/segundo.json"
@@ -283,7 +283,8 @@ foto="$(chamar "$painel" POST /api/painel/midia -F "arquivo=@$raiz/backend/src/m
 confere "foto enviada pelo proxy, com sistema só leitura" test "${#foto}" -eq 22
 criar_produto() { # <nome> <foto>
   chamar "$painel" POST /api/painel/produtos "${json[@]}" "$(jq -n --arg n "$1" --arg f "$2" '{nome: $n, categoria: "VASOS",
-    precoCentavos: 3990, descricao: null, tamanho: null, cuidados: null, fotoId: $f, versao: null}')"
+    precoCentavos: 3990, descricao: null, tamanho: null, cuidados: null, fotoId: $f,
+    ocasioes: [], luz: [], cor: null, versao: null}')"
 }
 criar_produto "Rosas do ensaio" "$foto" > "$pasta/saida"
 confere "produto criado" tem .id
@@ -379,7 +380,7 @@ copia="$(find "$externo" -mindepth 1 -maxdepth 1 -name '*-diario' -printf '%f\n'
 confere "a cópia não tem conteúdo aberto" test -z "$(find "$externo/$copia" -name '*.gz')"
 confere "o banco está criptografado" igual "$(head -c 18 "$externo/$copia/banco.sql.gz.age")" age-encryption.org
 confere "as contagens são as do banco" grep -qx 'produto|1' "$externo/$copia/contagens.txt"
-confere "a cópia tem as fotos" test "$(age -d -i "$pasta/chave.txt" "$externo/$copia/fotos.tar.gz.age" | tar -tz | grep -c "$foto-")" -eq 2
+confere "a cópia tem as fotos" test "$(age -d -i "$pasta/chave.txt" "$externo/$copia/fotos.tar.gz.age" | tar -tz | grep -c "$foto-")" -eq 3
 confere "na VPS ficam no máximo 3 cópias" test "$(find "$horto/backups" -mindepth 1 -maxdepth 1 | wc -l)" -le 3
 touch -d '3 days ago' "$horto/estado/backup-ok"
 docker stop "$nome-guarda" > /dev/null

@@ -13,7 +13,7 @@ O que foi decidido, por quê e o que isso causa.
 | Domínio com registro `AAAA` é recusado | Um registro sobrando levaria parte das visitas a outro servidor | O dono do domínio precisa apagar o `AAAA` |
 | Domínio ativo é conferido todo dia | Um domínio vencido pode ser registrado por outra pessoa | Após 3 dias seguidos com outro destino, volta a pendente |
 | Domínio de demonstração é `ateliepetala.test` | Um `.com.br` poderia ser de alguém | Ele fica sempre pendente |
-| Demonstração carregada por Java, não por SQL | A senha vem do `.env` e as fotos passam pelo mesmo tratamento das reais | Só roda em banco sem lojas e não sobe junto com produção |
+| Demonstração carregada por Java, não por SQL | A senha vem do `.env` e as fotos passam pelo mesmo tratamento das reais | Cria só as lojas que faltam, pelo endereço; não sobe junto com produção |
 | CSP permite estilo escrito na página (`style-src 'unsafe-inline'`) | Os componentes de aviso e de janela criam estilos ao rodar | A exceção é só para estilo; script continua bloqueado |
 | Caddy geral, com certificado sob demanda (`on_demand`) | Um proxy atende vários projetos e os domínios dos hortos | O Horto responde quais nomes são dele antes de o certificado ser pedido |
 | Permissões do banco por tabela | O site só precisa ler e gravar, não mexer na estrutura nem no histórico das migrations | Tabela nova precisa receber a permissão (`infra/banco/permissoes.sh`) |
@@ -25,3 +25,44 @@ O que foi decidido, por quê e o que isso causa.
 | Site com limite de 960 MB e 37% para o heap, no lugar de 640 MB e 65%; VPS de 4 GB | Medido: com 640 MB, dois envios das fotos mais pesadas derrubavam o site | VPS maior; contar a memória do JPEG progressivo na trava de fotos talvez permita baixar, medindo de novo |
 | JPEG com mais de 64 varreduras é recusado | Um arquivo preparado prendia o tratamento de fotos | Fotos comuns usam cerca de 10 |
 | Se "Sair" falhar sem rede, o painel continua logado | A sessão segue aberta no servidor; dizer que saiu seria falso | A pessoa precisa tentar de novo, principalmente em aparelho de outra pessoa |
+
+## Lojas vivas (30/12/2026)
+
+| Decisão | Motivo | Consequência |
+|---|---|---|
+| O pedido leva `clube.vistoCentavos` | Sem ele o servidor não separa "o preço mudou" de "a assinatura mudou" | O front manda o valor mensal que estava na tela |
+| `/p/{id}` continua sendo o endereço do produto; `/produto/{id}` é apelido | Os links já enviados e o mapa do site usam `/p/{id}` | Os dois abrem a mesma janela |
+| A migration V6 não funciona com o site do MVP | Nada foi publicado: a primeira publicação aplica V1 a V6 juntas | Depois da V6, voltar ao MVP só pelo backup. Daqui em diante, ampliar em uma publicação e remover na seguinte |
+| Campo desconhecido no JSON é recusado em toda a API | Impede que nome, telefone ou endereço cheguem ao servidor por engano | Cada corpo é montado campo a campo |
+| Contraste mínimo de 4,5 em todos os pares de cor | As mesmas cores servem a título e a texto comum | O editor recusa mais combinações |
+| `campoExtra` diz ao painel qual marcação pedir no produto | O horto precisa marcar momento, luz ou cor | Dá para deduzir a seção da loja, que o próprio horto já vê no site público; modelo, letra e cores não são enviados |
+| Trocar o estilo não apaga as marcações dos produtos | Permite voltar atrás | Marcações antigas ficam guardadas |
+| Recarregar a página depois do pedido perde o texto da mensagem | Ele traz endereço e fica só na memória | A tela avisa antes; o pedido continua no painel |
+| Cantos da loja RODA ficam em 26, não 34 | É o máximo aceito no banco | A forma maior fica no desenho do estilo |
+| A loja TRACO desenha com `stroke-dashoffset` | O traço é a ideia aprovada do estilo e não existe só com `transform` | Exceção única: uma vez por desenho, nunca em repetição, e só fica se passar no `npm run ritmo` |
+| Busca e "Ver mais" a partir de 12 produtos | A simulação tem poucos produtos; um horto pode ter 300 | Lojas pequenas ficam iguais à simulação |
+| Na loja NOITE, o letreiro é o nome da loja | O cadastro não tem um texto próprio para ele | A frase aparece em "Sobre" |
+| Foto `media` de 800 px, com qualidade 0,72 | A capa abrir rápido no celular sem baixar a de 1200 | Foto antiga sem `media` usa a grande; não há conversão retroativa |
+| Foto da primeira tela, letra da loja, Nunito e código do estilo começam a descer antes da loja desenhar | Medido com o processador 4 vezes mais lento: sem a letra pronta, o primeiro desenho custava de 430 a 840 ms; com ela, 89 ms | Mais pedidos logo no começo. Se um falhar, a loja pede de novo |
+| A foto escolhida em `primeiraFoto` é a mesma que o estilo mostra, com o mesmo `sizes` | Diferente, o navegador baixa duas | Mudou a primeira tela de um estilo, mude `primeiraFoto`; há teste para os seis |
+| O cartão da mensagem mantém as quebras de linha | A pessoa escreve o recado do jeito que quer que chegue | Outros caracteres de controle são tratados antes do envio |
+| A página de privacidade diz que o texto passa ao WhatsApp e pode ficar no histórico do navegador | O texto vai dentro do link aberto | O site não grava os dados, mas não promete que nada fica no aparelho |
+| Adiar o desenho da grade foi medido e descartado | Não houve ganho | A grade continua desenhada junto |
+| Avisos do `gate.mjs` (skill de design) que contrariam a simulação aprovada não foram seguidos | A simulação é a fonte do visual | O resultado dessa verificação não é tratado como aprovação |
+
+## Ajustes do teste (30/12/2026)
+
+| Decisão | Motivo | Consequência |
+|---|---|---|
+| O desenho dos seis rodapés é ideia do gerador de prompts, feita sem o dono ver antes | Ele autorizou assim | Cada rodapé fica isolado no CSS e no enfeite do próprio estilo, fácil de trocar |
+| Até 600 px, o enfeite de TRACO e RODA vai para a direita | À esquerda ficaria atrás do texto, que é alinhado à esquerda no celular | No computador, a flor da RODA continua saindo do canto esquerdo |
+| Na seção de luz da loja MATA, o texto escuro é `#020402` e troca na posição 1,6 | Branco e o verde-escuro anterior empatavam em 3,9 de contraste no meio do caminho | Mínimo calculado de 4,52; os quatro fundos não mudaram |
+| "Ligar animações" toca o enfeite do rodapé uma vez | Mostra na hora que o botão funcionou | A abertura da loja não se repete |
+| "Visto" é do horto, não de cada aparelho | Quem atende é um só: vendo no celular, não precisa ver de novo no computador | Dois atendentes dividem a mesma marca |
+| Trocar a senha recomeça os 7 dias da sessão | A senha acabou de ser digitada | Vale também para o administrador |
+| O `id` do pedido passa a sair na API do painel | Marcar vários como vistos de uma vez | O número segue a contagem de todo o sistema; na tela e no endereço, continua o `numero` do horto |
+| As folhas da loja MATA começam a entrar com a ponta à vista (34%, antes 70%) | Escondidas, só contavam como desenhadas no fim da animação, 1,5 s depois | A entrada fica um pouco mais curta do que na simulação aprovada; o dono pode pedir a antiga |
+| A MATA abre com pouca folga | Mediana final de 2,40 s, mas medições anteriores da mesma versão foram até 2,57 s | A meta de 2,5 s não foi baixada; o próximo ganho exige diminuir o JavaScript comum das lojas |
+| Consulta de pedidos novos corta em 8 s e repete uma vez | Uma consulta presa atrasava o aviso até 49 s | No pior caso com uma falha, o aviso sai em cerca de 28 s |
+| Com dois hortos abertos no mesmo navegador, a aba antiga passa para o horto novo | O cookie é um só para o painel | Se a rede falhar bem na troca, ela pode mostrar o anterior até a consulta responder. Fechar de vez exige o servidor conferir o `id` do pedido |
+| Nome de 50 letras chega a 3 linhas entre 600 e 767 px em PETALA e CORES | Caber em 2 pediria outra composição | Nada fica cortado; 1440, 768 e 390 ficam em até 2 |

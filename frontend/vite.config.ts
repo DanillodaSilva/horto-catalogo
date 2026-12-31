@@ -1,6 +1,6 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import type { ProxyOptions } from 'vite'
+import type { Plugin, ProxyOptions } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 // O Host original precisa chegar ao backend: é ele que escolhe o horto.
@@ -18,8 +18,41 @@ const backendComDevHost: ProxyOptions = {
   },
 }
 
+/**
+ * Toda parte usa o React e a Nunito: descem junto com o HTML, sem esperar main.tsx ou o CSS pedir.
+ * Sem a letra pronta, o primeiro desenho procura uma do sistema e atrasa a primeira tela.
+ */
+const adiantarOComum: Plugin = {
+  name: 'adiantar-o-comum',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(_, { bundle }) {
+      const pedacos = Object.values(bundle ?? {}).filter((saida) => saida.type === 'chunk')
+      const montar = pedacos.find(({ facadeModuleId }) => facadeModuleId?.endsWith('/config/montar.tsx'))
+      if (!montar) throw new Error('config/montar.tsx não virou um arquivo separado.')
+      const letras = Object.keys(bundle ?? {}).filter((nome) =>
+        /\/nunito-latin-\d+-normal-[\w-]+\.woff2$/.test(nome),
+      )
+      if (letras.length !== 3) throw new Error('A Nunito mudou de nome ou de pesos.')
+      return [
+        ...[montar.fileName, ...montar.imports].map((arquivo) => ({
+          tag: 'link',
+          attrs: { rel: 'modulepreload', crossorigin: true, href: `/${arquivo}` },
+          injectTo: 'head' as const,
+        })),
+        ...letras.map((arquivo) => ({
+          tag: 'link',
+          attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: true, href: `/${arquivo}` },
+          injectTo: 'head' as const,
+        })),
+      ]
+    },
+  },
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), adiantarOComum],
   server: {
     // scripts/iniciar.ps1 -Celular troca por 0.0.0.0. Endereço por IP o Vite já aceita.
     host: '127.0.0.1',

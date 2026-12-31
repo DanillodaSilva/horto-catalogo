@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarClienteDeConsultas } from '../api/consultas'
 import * as foto from '../api/foto'
 import type { Eu, HortoDetalhe, HortoResumo, VisualAdmin } from '../api/tipos'
-import { JARDIM } from '../tema/combinacoes'
+import { ESTILOS } from '../tema/estilos'
 import * as copia from '../util/copiar'
 import { Aplicacao } from '../gestao/Aplicacao'
 import { rotas } from './rotas'
@@ -19,8 +19,8 @@ const EU: Eu = { papel: 'ADMIN', email: 'dono@exemplo.com', trocarSenha: false, 
 const PROVISORIA = 'abcd-0000-exemplo'
 
 const VISUAL: VisualAdmin = {
-  modelo: 'CAPA',
-  cores: JARDIM.cores,
+  modelo: 'PETALA',
+  cores: ESTILOS.PETALA.cores,
   letra: 'GILDA',
   cantos: 14,
   capaId: null,
@@ -68,16 +68,18 @@ const resumo = (id: number, nome: string, mais: Partial<HortoResumo> = {}): Hort
   visual: VISUAL,
   produtos: 1,
   pedidos: 0,
+  pedidosNoMes: 0,
+  vendasNoMes: 0,
   ...mais,
 })
 const lista = (hortos: HortoResumo[]) => ({
-  resumo: { noAr: hortos.length, pausados: 0, pedidosRecebidos: 4 },
+  resumo: { noAr: hortos.length, pausados: 0, pedidosRecebidos: 4, pedidosNoMes: 0, vendasNoMes: 0 },
   hortos,
 })
 
 type Resposta = [status: number, corpo?: unknown] | 'SEM_REDE'
 /** Respostas por "MÉTODO /caminho", sem o /api. */
-let servidor: Record<string, Resposta>
+let servidor: Record<string, Resposta | (() => Resposta)>
 let envios: { rota: string; corpo: unknown }[]
 
 const recusa = (status: number, codigo: string, mensagem: string, campos = {}): Resposta => [
@@ -99,7 +101,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (caminho: string, { method, body }: RequestInit) => {
     const rota = `${method} ${caminho.replace('/api', '')}`
     envios.push({ rota, corpo: typeof body === 'string' ? JSON.parse(body) : body })
-    const resposta = servidor[rota]
+    const regra = servidor[rota]
+    const resposta = typeof regra === 'function' ? regra() : regra
     if (!resposta) throw new Error(`Sem resposta para ${rota}`)
     if (resposta === 'SEM_REDE') throw new TypeError('Failed to fetch')
     return new Response(resposta[1] === undefined ? null : JSON.stringify(resposta[1]), {
@@ -138,7 +141,7 @@ describe('sessão', () => {
     await userEvent.type(await screen.findByLabelText('E-mail'), EU.email)
     await userEvent.type(screen.getByLabelText('Senha'), 'uma-senha-qualquer')
     await clicar('Entrar')
-    expect(await titulo('Meus hortos')).toBeInTheDocument()
+    expect(await titulo('Cada horto, uma cara')).toBeInTheDocument()
     expect(rota()).toBe('/')
   })
 
@@ -155,7 +158,10 @@ describe('sessão', () => {
   })
 
   it('sessão vencida explica e limpa o cache', async () => {
-    servidor['GET /admin/hortos'] = recusa(401, 'NAO_AUTENTICADO', 'x')
+    servidor['GET /admin/hortos'] = () => {
+      servidor['GET /acesso/eu'] = recusa(401, 'NAO_AUTENTICADO', 'x')
+      return recusa(401, 'NAO_AUTENTICADO', 'x')
+    }
     const { rota } = abrir('/')
     expect(await screen.findByText('Sua sessão terminou. Entre de novo.')).toBeInTheDocument()
     expect(rota()).toBe('/entrar')
@@ -174,7 +180,7 @@ describe('sessão', () => {
   })
 })
 
-describe('meus hortos', () => {
+describe('hortos', () => {
   it('pausa só depois de confirmar e acerta os números', async () => {
     servidor['PUT /admin/hortos/7/status'] = 'SEM_REDE'
     abrir('/')
@@ -185,11 +191,36 @@ describe('meus hortos', () => {
 
     servidor['PUT /admin/hortos/7/status'] = [200, resumo(7, HORTO.nome, { status: 'PAUSADA' })]
     await noDialogo('Pausar')
-    expect(await screen.findByText('Flor de Exemplo foi pausado')).toBeInTheDocument()
+    expect(await screen.findByText('Flor de Exemplo está pausada')).toBeInTheDocument()
     expect(corposDe('PUT /admin/hortos/7/status').at(-1)).toEqual({ status: 'PAUSADA' })
-    expect(screen.getByText('Pausado')).toBeInTheDocument()
-    expect(screen.getByText('pausados').nextSibling).toHaveTextContent('1')
+    expect(screen.getByText('Pausada')).toBeInTheDocument()
+    expect(screen.getByText('loja no ar').nextSibling).toHaveTextContent('1')
     expect(await botao('Reativar: Flor de Exemplo')).toBeInTheDocument()
+  })
+
+  it('soma o mês e desenha cada loja com a frase e a capa dela', async () => {
+    const visual = { ...VISUAL, frase: 'Só flores do dia', capaId: 'capa-7' }
+    servidor['GET /admin/hortos'] = [
+      200,
+      {
+        resumo: { noAr: 1, pausados: 1, pedidosRecebidos: 90, pedidosNoMes: 31, vendasNoMes: 18 },
+        hortos: [
+          resumo(7, HORTO.nome, { visual, pedidosNoMes: 30, vendasNoMes: 1 }),
+          resumo(8, 'Horto do Vale', { status: 'PAUSADA', pedidosNoMes: 1 }),
+        ],
+      },
+    ]
+    abrir('/')
+    const cartao = (await screen.findByRole('heading', { level: 2, name: HORTO.nome })).closest('li')
+    expect(cartao).toHaveTextContent('Só flores do dia')
+    expect(cartao?.querySelector('img')).toHaveAttribute('src', '/midia/capa-7/media')
+    expect(cartao).toHaveTextContent('30 pedidos1 venda')
+    expect(screen.getByText('loja no ar').nextSibling).toHaveTextContent('1')
+    expect(screen.getByText('pedidos no mês').nextSibling).toHaveTextContent('31')
+    expect(screen.getByText('vendas confirmadas').nextSibling).toHaveTextContent('18')
+    // Sem a capa, entra o desenho.
+    fireEvent.error(cartao?.querySelector('img') as Element)
+    expect(cartao?.querySelector('img')).toBeNull()
   })
 
   it('busca aparece com mais de 6, sem acento nem maiúscula', async () => {
@@ -270,28 +301,43 @@ describe('novo horto e acesso', () => {
         cidade: null,
         whatsapp: '5500900000009',
         slug: 'hortodasacacias',
-        modelo: 'CAPA',
-        cores: JARDIM.cores,
+        modelo: 'PETALA',
+        cores: ESTILOS.PETALA.cores,
       }),
     ])
+    expect(Object.keys(corposDe('POST /admin/hortos')[0] as object).sort()).toEqual(
+      ['cidade', 'cores', 'email', 'modelo', 'nome', 'slug', 'whatsapp'],
+    )
     expect(rota()).toBe('/hortos/7/criado')
     expect(screen.getByText(PROVISORIA)).toBeInTheDocument()
     expect(JSON.stringify(estado())).not.toContain(PROVISORIA)
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain(PROVISORIA)
 
-    await userEvent.click(screen.getByRole('link', { name: 'Meus hortos' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Hortos' }))
     expect(await screen.findByText('Você já guardou a senha?')).toBeInTheDocument()
     await noDialogo('Voltar')
     expect(rota()).toBe('/hortos/7/criado')
-    await userEvent.click(screen.getByRole('link', { name: 'Meus hortos' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Hortos' }))
     await noDialogo('Já guardei')
-    await titulo('Meus hortos')
+    await titulo('Cada horto, uma cara')
     const guardado = JSON.stringify(cliente.getQueryCache().getAll().map(({ state }) => state.data))
     expect(guardado).not.toContain(PROVISORIA)
 
     await ir('/hortos/7/criado')
     expect(await screen.findByText(/A senha não aparece de novo/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Dados e acesso' })).toHaveAttribute('href', '/hortos/7/dados')
+  })
+
+  it('escolhe entre os seis estilos, e a loja nasce com as cores dele', async () => {
+    servidor['POST /admin/hortos'] = [201, { horto: HORTO, senhaProvisoria: PROVISORIA }]
+    abrir('/hortos/novo')
+    const estilos = within(await screen.findByRole('group', { name: 'Estilo' }))
+    expect(estilos.getAllByRole('radio')).toHaveLength(6)
+    await userEvent.click(estilos.getByRole('radio', { name: 'Divertido' }))
+    await preencher()
+    await clicar('Criar horto')
+    await titulo('Flor de Exemplo está criado')
+    expect(corposDe('POST /admin/hortos')).toMatchObject([{ modelo: 'RODA', cores: ESTILOS.RODA.cores }])
   })
 
   it('depois de copiar o acesso, sai sem perguntar', async () => {
@@ -310,8 +356,8 @@ describe('novo horto e acesso', () => {
         'No primeiro acesso, o sistema pede uma senha nova.',
       ].join('\n'),
     )
-    await userEvent.click(screen.getByRole('link', { name: 'Meus hortos' }))
-    await titulo('Meus hortos')
+    await userEvent.click(screen.getByRole('link', { name: 'Hortos' }))
+    await titulo('Cada horto, uma cara')
     expect(rota()).toBe('/')
   })
 
@@ -336,31 +382,34 @@ describe('novo horto e acesso', () => {
     expect(corposDe('POST /admin/hortos/7/senha')).toEqual([])
     await noDialogo('Gerar senha')
     expect(await screen.findByText(PROVISORIA)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('link', { name: 'Meus hortos' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Hortos' }))
     expect(await screen.findByText('Você já guardou a senha?')).toBeInTheDocument()
   })
 })
 
 describe('visual', () => {
-  const previa = () => screen.getByRole('region', { name: 'Prévia do site' })
+  /** A página dentro do quadro da prévia. */
+  const previa = () => {
+    const quadro = screen.getByTitle<HTMLIFrameElement>('Prévia da loja').contentDocument
+    return quadro?.documentElement as HTMLElement
+  }
 
   it('a prévia acompanha, salva com a versão e fica na tela', async () => {
     abrir('/hortos/7/visual')
-    const frase = await screen.findByLabelText('Frase de abertura')
-    expect(screen.getByText('Prévia ao vivo, com produtos de exemplo')).toBeInTheDocument()
-    expect(within(previa()).getByText('Rosas com mosquitinho')).toBeInTheDocument()
+    const frase = await screen.findByLabelText('Frase da abertura')
+    expect(screen.getByText('Com produtos de exemplo')).toBeInTheDocument()
+    await waitFor(() => expect(previa()).toHaveTextContent('Rosas com mosquitinho'))
     const salvar = await botao('Salvar visual')
     expect(salvar).toBeDisabled()
 
     await userEvent.clear(frase)
     await userEvent.type(frase, 'Buquês do dia')
-    expect(within(previa()).getByText('Buquês do dia')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('radio', { name: 'Mata' }))
-    await userEvent.selectOptions(screen.getByLabelText('Letra dos títulos'), 'Quicksand')
-    fireEvent.change(screen.getByLabelText('Cantos arredondados'), { target: { value: '4' } })
-    const tema = previa().firstElementChild as HTMLElement
-    expect(tema.style.getPropertyValue('--botao')).toBe('#35573c')
-    expect(tema.style.getPropertyValue('--cantos')).toBe('4px')
+    expect(previa()).toHaveTextContent('Buquês do dia')
+    await clicar('Mata')
+    await userEvent.click(screen.getByRole('radio', { name: 'Quicksand' }))
+    fireEvent.change(screen.getByLabelText('Cantos'), { target: { value: '4' } })
+    expect(previa().style.getPropertyValue('--botao')).toBe(ESTILOS.MATA.cores.botao)
+    expect(previa().style.getPropertyValue('--cantos')).toBe('4px')
 
     servidor['PUT /admin/hortos/7/visual'] = 'SEM_REDE'
     await userEvent.click(salvar)
@@ -383,36 +432,64 @@ describe('visual', () => {
     expect(salvar).toBeDisabled()
   })
 
-  it('contraste: avisa abaixo de 4,5 e não deixa salvar abaixo de 3', async () => {
+  it('trocar o estilo pergunta; "Manter as minhas" só troca o estilo', async () => {
+    servidor['PUT /admin/hortos/7/visual'] = [200, { ...VISUAL, modelo: 'MATA', versao: 4 }]
     abrir('/hortos/7/visual')
-    const precos = await screen.findByLabelText('Preços')
-    expect(screen.getByText('Leitura boa em textos, botões e preços.')).toBeInTheDocument()
-    fireEvent.change(precos, { target: { value: '#808080' } })
-    expect(screen.getByText(/preços\. Deixe uma das cores mais escura/)).toBeInTheDocument()
-    expect(await botao('Salvar visual')).toBeEnabled()
-    expect(screen.getByRole('radio', { name: 'Jardim' })).not.toBeChecked()
+    await userEvent.click(await screen.findByRole('radio', { name: 'Mata e plantas' }))
+    expect(await screen.findByText('Usar as cores e a letra deste estilo?')).toBeInTheDocument()
+    await noDialogo('Manter as minhas')
+    await clicar('Salvar visual')
+    await screen.findByText('Visual salvo')
+    const { versao, ...resto } = VISUAL
+    expect(corposDe('PUT /admin/hortos/7/visual')).toEqual([{ ...resto, modelo: 'MATA', versao }])
+  })
 
-    fireEvent.change(precos, { target: { value: '#dddddd' } })
-    expect(screen.getByText(/preços quase não aparecem\. Escureça Preços\./)).toBeInTheDocument()
+  it('"Usar as do estilo" traz cores, letra e cantos', async () => {
+    abrir('/hortos/7/visual')
+    await userEvent.click(await screen.findByRole('radio', { name: 'Noite e neon' }))
+    await noDialogo('Usar as do estilo')
+    expect(screen.getByRole('button', { name: 'Noite' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('radio', { name: 'Tilt Neon' })).toBeChecked()
+    expect(screen.getByLabelText('Cantos')).toHaveValue(String(ESTILOS.NOITE.cantos))
+    expect(screen.getByText(/o letreiro mostra o nome da loja/)).toBeInTheDocument()
+  })
+
+  it('a prévia troca entre celular e computador', async () => {
+    abrir('/hortos/7/visual')
+    const largura = () => screen.getByTitle('Prévia da loja').style.width
+    expect(await botao('Celular')).toHaveAttribute('aria-pressed', 'true')
+    expect(largura()).toBe('390px')
+    await clicar('Computador')
+    expect(largura()).toBe('1280px')
+    await waitFor(() => expect(previa()).toHaveTextContent('Rosas com mosquitinho'))
+  })
+
+  it('contraste: abaixo de 4,5 avisa e não deixa salvar', async () => {
+    abrir('/hortos/7/visual')
+    const precos = await screen.findByLabelText('Botão com o mouse')
+    expect(screen.getByText('Leitura boa em textos, botões e títulos.')).toBeInTheDocument()
+    fireEvent.change(precos, { target: { value: '#8a8a8a' } })
+    expect(screen.getByText(/os links nos cartões ficam difíceis de ler\. Mude "Botão com o mouse"\./)).toBeInTheDocument()
     expect(await botao('Salvar visual')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Vinho' })).toHaveAttribute('aria-pressed', 'false')
 
-    fireEvent.change(precos, { target: { value: JARDIM.cores.preco } })
-    expect(screen.getByRole('radio', { name: 'Jardim' })).toBeChecked()
+    fireEvent.change(precos, { target: { value: ESTILOS.PETALA.cores.preco } })
+    expect(screen.getByRole('button', { name: 'Vinho' })).toHaveAttribute('aria-pressed', 'true')
     expect(await botao('Descartar')).toBeDisabled()
   })
 
   it('Descartar volta ao salvo; sair com mudança pergunta', async () => {
     const { rota } = abrir('/hortos/7/visual')
-    const frase = await screen.findByLabelText('Frase de abertura')
+    const frase = await screen.findByLabelText('Frase da abertura')
     await userEvent.type(frase, '!')
-    await userEvent.click(screen.getByRole('link', { name: 'Meus hortos' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Hortos' }))
     expect(await screen.findByText('Sair sem salvar?')).toBeInTheDocument()
     await noDialogo('Voltar')
     expect(rota()).toBe('/hortos/7/visual')
     await clicar('Descartar')
     expect(frase).toHaveValue(VISUAL.frase)
-    await userEvent.click(screen.getByRole('link', { name: 'Meus hortos' }))
-    expect(await titulo('Meus hortos')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Hortos' }))
+    expect(await titulo('Cada horto, uma cara')).toBeInTheDocument()
   })
 
   it('capa enviada entra na prévia e pode ser tirada', async () => {
@@ -425,7 +502,7 @@ describe('visual', () => {
       new File(['x'], 'capa.jpg', { type: 'image/jpeg' }),
     )
     await waitFor(() =>
-      expect(previa().querySelector('img[src="/midia/nova-capa/grande"]')).not.toBeNull(),
+      expect(previa().querySelector('img[src="/midia/nova-capa/pequena"]')).not.toBeNull(),
     )
     await clicar('Tirar capa')
     expect(previa().querySelector('img')).toBeNull()
@@ -433,7 +510,7 @@ describe('visual', () => {
 
   it('domínio: salva sem perder o rascunho, verifica e remove', async () => {
     abrir('/hortos/7/visual')
-    await userEvent.type(await screen.findByLabelText('Frase de abertura'), '!')
+    await userEvent.type(await screen.findByLabelText('Frase da abertura'), '!')
     servidor['PUT /admin/hortos/7/dominio'] = recusa(400, 'VALIDACAO', 'x', {
       dominio: 'Outro horto já usa este domínio.',
     })
@@ -446,7 +523,7 @@ describe('visual', () => {
     await clicar('Salvar domínio')
     expect(await screen.findByText('Pendente')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Copiar 192.0.2.10' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Frase de abertura')).toHaveValue(`${VISUAL.frase}!`)
+    expect(screen.getByLabelText('Frase da abertura')).toHaveValue(`${VISUAL.frase}!`)
 
     servidor['POST /admin/hortos/7/dominio/verificar'] = [
       200,

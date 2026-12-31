@@ -1,6 +1,7 @@
 #!/bin/bash
 # Roda dentro do contêiner do MySQL. Lista os arquivos de foto que o banco diz existir.
 # Uso: fotos.sh <banco> <opções do mysql...>
+# A "media" fica de fora: foto antiga não tem esse arquivo e o site usa a "grande" no lugar.
 set -euo pipefail
 banco="$1"
 shift

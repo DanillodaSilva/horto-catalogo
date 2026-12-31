@@ -1,0 +1,608 @@
+/* PETALA (docs/design.md, 4.1). Romântico e escuro: vinho, foto que se abre em círculo e bilhete. */
+
+[data-estilo='petala'] {
+  --clube-fundo: var(--faixa);
+  --clube-texto: var(--texto-faixa);
+  --favorita: var(--botao);
+
+  .cartao-foto {
+    border-radius: var(--cantos);
+  }
+
+  /* ---------- a frase que sobe, usada também por CORES ---------- */
+
+  .palavra {
+    display: inline-block;
+    max-width: 100%;
+    margin-bottom: -0.1em;
+    padding-bottom: 0.12em;
+    overflow: hidden;
+    vertical-align: top;
+  }
+
+  .palavra > span {
+    display: block;
+    animation: petala-sobe 1000ms var(--sai) calc(var(--linha-da-frase, 0) * 100ms) backwards var(--entrada, running);
+  }
+
+  /* A página já está pronta por baixo: espera a abertura para entrar junto com ela. */
+  /* Só .inicio aqui: com `.inicio *`, qualquer mudança em .loja refaria o estilo da página toda. */
+  &:has(> .abertura[data-pronta='false']) .inicio {
+    --entrada: paused;
+  }
+
+  /* A faixa clara do estilo como texto. Com outras cores no cadastro, ela pode sumir no fundo. */
+  :is(.inicio, .ocasioes) {
+    --apagada: var(--faixa);
+  }
+
+  :is(.inicio, .ocasioes)[data-faixa-some] {
+    --apagada: currentColor;
+  }
+
+  /* ---------- primeira tela ---------- */
+
+  .inicio {
+    --foco: var(--texto-abertura);
+
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-height: 100svh;
+    padding: 110px var(--g) 60px;
+    overflow: hidden;
+    background: var(--abertura);
+    color: var(--texto-abertura);
+  }
+
+  .inicio .capa {
+    position: absolute;
+    inset: 0 0 0 42%;
+  }
+
+  .inicio .capa::after {
+    position: absolute;
+    inset: 0 0 0 -2px;
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--abertura) 80%, transparent), transparent 24%),
+      linear-gradient(
+        90deg,
+        var(--abertura) 2%,
+        color-mix(in srgb, var(--abertura) 25%, transparent) 38%,
+        transparent 65%
+      );
+    content: '';
+  }
+
+  .inicio .capa > .foto-cheia {
+    object-position: 50% 45%;
+    transform: scale(1.02);
+    animation: petala-chega 2400ms var(--sai) backwards var(--entrada, running);
+  }
+
+  .inicio-texto {
+    position: relative;
+    /* Até onde o véu ainda segura a leitura com a foto mais clara. */
+    max-width: min(700px, 55.5vw - var(--g));
+  }
+
+  .inicio h1 {
+    font-size: calc(clamp(54px, 8.6vw, 124px) * var(--menor, 1));
+    line-height: 0.94;
+  }
+
+  .inicio h1[data-letras='medias'] {
+    --menor: 0.78;
+  }
+
+  .inicio h1[data-letras='muitas'] {
+    --menor: 0.62;
+  }
+
+  .inicio p {
+    max-width: 34ch;
+    margin: 26px 0 32px;
+    color: var(--apagada);
+    font-size: 19px;
+    animation: petala-surge 700ms 500ms backwards var(--entrada, running);
+  }
+
+  .inicio-botoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    animation: petala-surge 700ms 620ms backwards var(--entrada, running);
+  }
+
+  .inicio h1 + .inicio-botoes {
+    margin-top: 32px;
+  }
+
+  /* ---------- "As flores são para" ---------- */
+
+  .ocasioes {
+    --foco: currentColor;
+
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    min-height: min(100svh, 860px);
+    background: color-mix(in srgb, var(--botao) 14%, var(--abertura));
+    color: var(--texto-abertura);
+  }
+
+  .ocasioes-escolha {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 90px 40px 70px var(--g);
+  }
+
+  .ocasioes h2 {
+    margin-bottom: 18px;
+    color: var(--apagada);
+    font-family: Nunito, system-ui, sans-serif;
+    font-size: 26px;
+    font-weight: 600;
+  }
+
+  .ocasioes li button {
+    color: var(--apagada);
+    font-family: var(--letra-titulo), Georgia, serif;
+    font-size: clamp(40px, 5.6vw, 78px);
+    font-weight: var(--peso-titulo);
+    line-height: 1.12;
+    text-align: left;
+    overflow-wrap: anywhere;
+    opacity: 0.6;
+    transition:
+      opacity 250ms,
+      transform 450ms var(--sai);
+  }
+
+  .ocasioes ul[data-nomes] button {
+    min-height: 44px;
+    padding-block: 8px;
+    font-size: clamp(28px, 3.4vw, 46px);
+    opacity: 0.8;
+  }
+
+  .ocasioes li button:is([aria-pressed='true'], :focus-visible) {
+    opacity: 1;
+  }
+
+  .ocasioes li button[aria-pressed='true'] {
+    color: inherit;
+    transform: translateX(18px);
+  }
+
+  @media (hover: hover) {
+    .ocasioes li button:hover {
+      opacity: 1;
+    }
+  }
+
+  .ocasioes-palco {
+    position: relative;
+    min-height: 480px;
+    overflow: hidden;
+  }
+
+  .foto-que-troca {
+    position: absolute;
+    inset: 0;
+  }
+
+  .foto-que-troca[data-espera] {
+    opacity: 0;
+  }
+
+  .ocasioes-sugestao {
+    --foco: var(--texto);
+
+    position: absolute;
+    inset: auto 20px 20px;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 18px 18px 24px;
+    border-radius: 22px;
+    background: var(--papel);
+    color: var(--texto);
+  }
+
+  .ocasioes-sugestao p {
+    flex: 1 1 190px;
+  }
+
+  .ocasioes-sugestao strong {
+    display: block;
+    font-family: var(--letra-titulo), Georgia, serif;
+    font-size: 25px;
+    font-weight: var(--peso-titulo);
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------- o cartão ---------- */
+
+  .bilhete-secao {
+    --foco: currentColor;
+
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 60px;
+    padding: 90px var(--g);
+    background: var(--botao);
+    color: var(--texto-botao);
+  }
+
+  .bilhete-secao p {
+    max-width: 42ch;
+    margin: 18px 0 22px;
+    font-size: 18px;
+  }
+
+  .bilhete-secao label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  .bilhete-secao textarea {
+    display: block;
+    width: 100%;
+    min-height: 110px;
+    padding: 16px 18px;
+    border-radius: 18px;
+    background: var(--papel);
+    color: var(--texto);
+    font-size: 17px;
+    resize: vertical;
+  }
+
+  .bilhete-ideias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .bilhete-ideias button {
+    position: relative;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1.5px solid color-mix(in srgb, currentColor 60%, transparent);
+    border-radius: 99px;
+    font-weight: 600;
+    transition: transform 160ms ease-out;
+  }
+
+  .bilhete-ideias button:active {
+    transform: scale(0.96);
+  }
+
+  @media (hover: hover) {
+    .bilhete-ideias button:hover {
+      border-color: currentColor;
+    }
+  }
+
+  .bilhete-mesa {
+    position: relative;
+    justify-self: end;
+    width: 100%;
+    max-width: 560px;
+    aspect-ratio: 1;
+  }
+
+  .bilhete-foto {
+    height: 100%;
+    overflow: hidden;
+    border-radius: 22px;
+  }
+
+  .bilhete-secao[data-visto] .bilhete {
+    font-family: Caveat, cursive;
+  }
+
+  .bilhete {
+    position: absolute;
+    bottom: 7%;
+    left: -6%;
+    display: grid;
+    place-content: center;
+    width: 68%;
+    min-height: 42%;
+    padding: 26px 24px;
+    border-radius: 4px;
+    background: #fffdf9;
+    box-shadow: 0 18px 40px rgb(43 12 26 / 0.35);
+    color: #3b1524;
+    font-size: clamp(23px, 2.3vw, 31px);
+    font-weight: 500;
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    rotate: -4deg;
+    transition:
+      rotate 500ms var(--sai),
+      scale 500ms var(--sai);
+  }
+
+  .bilhete[data-cheio] {
+    font-size: 23px;
+  }
+
+  .bilhete-secao:focus-within .bilhete {
+    rotate: 0deg;
+    scale: 1.04;
+  }
+
+  /* ---------- abertura ---------- */
+
+  .petala-abertura {
+    height: 100%;
+  }
+
+  .petala-abertura i {
+    --volta: calc(var(--n, 0) * 60deg);
+
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 110vmax;
+    height: 110vmax;
+    margin: -110vmax 0 0 -55vmax;
+    border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+    background: linear-gradient(#ffb3b8, var(--preco) 80%);
+    transform: rotate(var(--volta));
+    transform-origin: 50% 100%;
+    animation: petala-solta 1350ms 600ms cubic-bezier(0.7, 0, 0.3, 1) both;
+  }
+
+  .petala-abertura i:nth-child(2) {
+    --n: 1;
+  }
+
+  .petala-abertura i:nth-child(3) {
+    --n: 2;
+  }
+
+  .petala-abertura i:nth-child(4) {
+    --n: 3;
+  }
+
+  .petala-abertura i:nth-child(5) {
+    --n: 4;
+  }
+
+  .petala-abertura i:nth-child(6) {
+    --n: 5;
+  }
+
+  .petala-abertura b {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    color: var(--texto-preco);
+    font-family: var(--letra-titulo), Georgia, serif;
+    font-size: clamp(44px, 9vw, 120px);
+    font-weight: var(--peso-marca);
+    line-height: 1;
+    text-align: center;
+    overflow-wrap: anywhere;
+    animation:
+      petala-surge 500ms backwards,
+      petala-some 400ms 700ms forwards;
+  }
+
+  .petala-abertura b[data-longo] {
+    font-size: clamp(27px, 5.4vw, 72px);
+  }
+
+  /* ---------- tamanhos ---------- */
+
+  @media (max-width: 900px) {
+    .grade .cartao[data-largo] .cartao-foto {
+      aspect-ratio: 1;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .ocasioes {
+      grid-template-columns: 1fr;
+    }
+
+    .ocasioes-escolha {
+      padding: 64px 20px 30px;
+    }
+
+    .ocasioes-palco {
+      min-height: min(120vw, 560px);
+    }
+
+    .ocasioes-sugestao .botao {
+      flex: 1 1 100%;
+    }
+
+    .bilhete-secao {
+      grid-template-columns: 1fr;
+      gap: 36px;
+      padding-block: 64px;
+    }
+
+    .bilhete-mesa {
+      justify-self: center;
+    }
+
+    .bilhete {
+      left: 4%;
+      width: 78%;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .inicio {
+      align-items: end;
+      padding-bottom: 36px;
+    }
+
+    .inicio .capa {
+      inset: 0 0 22%;
+    }
+
+    .inicio .capa::after {
+      background:
+        linear-gradient(180deg, color-mix(in srgb, var(--abertura) 50%, transparent), transparent 24%),
+        linear-gradient(
+          0deg,
+          var(--abertura) 4%,
+          color-mix(in srgb, var(--abertura) 35%, transparent) 55%,
+          color-mix(in srgb, var(--abertura) 45%, transparent)
+        );
+    }
+
+    .inicio-texto {
+      max-width: none;
+    }
+
+    .inicio p {
+      margin: 16px 0 22px;
+      font-size: 17px;
+    }
+  }
+}
+
+[data-movimento='leve'] [data-estilo='petala'] .inicio .capa > .foto-cheia {
+  animation: none;
+}
+
+@keyframes petala-sobe {
+  from {
+    transform: translateY(112%);
+  }
+}
+
+@keyframes petala-surge {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes petala-chega {
+  from {
+    transform: scale(1.28);
+  }
+}
+
+@keyframes petala-solta {
+  to {
+    transform: rotate(calc(var(--volta) + 50deg)) translateY(-120vmax) scale(0.6);
+  }
+}
+
+@keyframes petala-some {
+  to {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+/* ---------- rodapé: borda de pétalas ---------- */
+
+[data-estilo='petala'] {
+  .rodape {
+    --nome: 30px;
+  }
+
+  /* Para fora, sobre o fim da seção anterior: ali nunca há texto. */
+  .rodape-enfeite {
+    --petala: 160px;
+
+    inset: auto 0 100%;
+    height: 44px;
+  }
+
+  .rodape-enfeite i {
+    position: absolute;
+    inset: 0;
+    background: var(--rf);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 44' preserveAspectRatio='none'%3E%3Cpath d='M0 44C6 14 44 0 80 0C116 0 154 14 160 44Z'/%3E%3C/svg%3E")
+      50% 100% / var(--petala) 100% repeat-x;
+  }
+
+  .rodape-enfeite i:first-child {
+    top: 8px;
+    background: color-mix(in srgb, var(--abertura) 58%, var(--botao));
+    mask-position: calc(50% + var(--petala) / 2) 100%;
+  }
+
+  .rodape[data-enfeite] i {
+    animation: petala-rodape 700ms var(--sai) backwards paused;
+  }
+
+  .rodape[data-enfeite] i:first-child {
+    animation-delay: 90ms;
+  }
+
+  .rodape[data-enfeite='pronto'] i {
+    animation-play-state: running;
+  }
+
+  @media (min-width: 601px) {
+    .rodape {
+      --cima: 24px;
+
+      grid-template: 'nome contato' auto 'dados contato' auto 'fim contato' auto / 1fr auto;
+      column-gap: 32px;
+    }
+
+    .rodape-nome {
+      grid-area: nome;
+    }
+
+    .rodape-dados {
+      grid-area: dados;
+    }
+
+    .rodape-contato {
+      grid-area: contato;
+      align-self: center;
+      margin: 0;
+    }
+
+    .rodape-fim {
+      grid-area: fim;
+      margin-top: 8px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .rodape-enfeite {
+      --petala: 132px;
+
+      height: 36px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .rodape-enfeite {
+      --petala: 98px;
+
+      height: 27px;
+    }
+  }
+}
+
+@keyframes petala-rodape {
+  from {
+    transform: translateY(12px);
+  }
+}

@@ -17,7 +17,13 @@
   --color-preco: var(--preco);
   --color-texto: var(--texto);
   --color-contorno: var(--contorno);
+  --color-abertura: var(--abertura);
   --color-texto-botao: var(--texto-botao);
+  --color-texto-faixa: var(--texto-faixa);
+  --color-texto-abertura: var(--texto-abertura);
+  --color-sol: var(--sol);
+  --color-rosa: var(--rosa);
+  --color-texto-rosa: var(--texto-rosa);
   --color-suave: var(--suave);
   --color-linha: var(--linha);
   --color-erro: var(--erro);
@@ -32,10 +38,6 @@
 
   --text-h1: clamp(31px, 4.4cqi, 46px);
   --text-h1--line-height: 1.15;
-  --text-h1-revista: clamp(36px, 5.5cqi, 62px);
-  --text-h1-revista--line-height: 1.15;
-  --text-h1-vitrine: clamp(25px, 3.5cqi, 34px);
-  --text-h1-vitrine--line-height: 1.15;
   --text-h2: 27px;
   --text-h2--line-height: 1.15;
   --text-h3: 21px;
@@ -60,7 +62,7 @@
 @utility font-titulo {
   font-family: var(--letra-titulo), Georgia, serif;
   font-size-adjust: 0.47;
-  font-weight: 400;
+  font-weight: var(--peso-titulo);
 }
 
 @utility px-margem {

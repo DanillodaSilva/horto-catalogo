@@ -1,0 +1,278 @@
+/* Painel e administração (docs/design.md, 5.1). Vale com a classe "gestao" no <html>, que
+   Aplicacao põe: assim a folha não muda a loja desenhada na prévia. Classes com "g-". */
+
+html.gestao {
+  --linha: #e2dccd;
+  --sai: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --menu-embaixo: 0px;
+  --margem: max(
+    clamp(20px, 3.4vw, 52px),
+    env(safe-area-inset-left, 0px),
+    env(safe-area-inset-right, 0px)
+  );
+  scroll-padding-block: 24px calc(var(--menu-embaixo) + 24px);
+}
+
+@layer base {
+  .gestao body {
+    line-height: 1.5;
+  }
+
+  .gestao h1 {
+    font-size: clamp(34px, 4vw, 52px);
+    line-height: 1.08;
+  }
+
+  .gestao h2 {
+    font-size: 29px;
+    line-height: 1.12;
+  }
+
+  .gestao h3 {
+    font-size: 22px;
+  }
+}
+
+@layer components {
+  .g-quadro {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    min-height: 100dvh;
+  }
+
+  .g-menu {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 100dvh;
+    padding: 26px 16px;
+    overflow-y: auto;
+    background: var(--botao);
+    color: var(--texto-botao);
+  }
+
+  .g-menu :focus-visible {
+    outline-color: #fff;
+    outline-offset: -3px;
+  }
+
+  .g-menu [aria-current]:focus-visible {
+    outline-color: var(--texto);
+  }
+
+  .g-nome {
+    display: -webkit-box;
+    flex: none;
+    margin: 0 12px 20px;
+    overflow: hidden;
+    font: 400 26px/1.15 var(--letra-titulo), Georgia, serif;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .g-menu ul {
+    display: grid;
+    gap: 6px;
+  }
+
+  .g-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 50px;
+    padding: 4px 16px;
+    border-radius: 16px;
+    color: #d8e6d3;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  .g-item[aria-current] {
+    background: var(--sol);
+    color: var(--texto);
+  }
+
+  .g-contador {
+    min-width: 28px;
+    padding: 1px 8px;
+    border-radius: 99px;
+    background: var(--rosa);
+    color: var(--texto-rosa);
+    text-align: center;
+  }
+
+  .g-sair {
+    margin-top: auto;
+    padding-top: 6px;
+  }
+
+  .g-conteudo {
+    width: 100%;
+    max-width: 1500px;
+    padding: 36px var(--margem) calc(80px + var(--menu-embaixo));
+  }
+
+  /* Menu com sino: a coluna é a mesma, com o nome e o sino em uma barra à parte. */
+  .g-barra {
+    background: var(--botao);
+    color: var(--texto-botao);
+  }
+
+  .g-barra :focus-visible {
+    outline-color: #fff;
+    outline-offset: -3px;
+  }
+
+  @media not (max-width: 820px) {
+    .g-coluna {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow-y: auto;
+      background: var(--botao);
+    }
+
+    .g-barra {
+      flex: none;
+      padding: 26px 16px 0;
+    }
+
+    .g-coluna .g-menu {
+      position: static;
+      flex: 1 0 auto;
+      height: auto;
+      padding-top: 14px;
+      overflow: visible;
+    }
+  }
+
+  .g-cabeca {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    align-items: end;
+    justify-content: space-between;
+    margin-bottom: 26px;
+  }
+
+  .g-entra {
+    animation: g-entra 350ms var(--sai);
+  }
+
+  @keyframes g-entra {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+
+  @media (hover: hover) {
+    .g-item:not([aria-current]):hover {
+      background: rgb(255 255 255 / 0.09);
+    }
+  }
+}
+
+@media (max-width: 820px) {
+  html.gestao {
+    --menu-embaixo: calc(66px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html.gestao:has(.g-barra) {
+    scroll-padding-top: 72px;
+  }
+
+  @layer components {
+    .g-quadro {
+      display: block;
+    }
+
+    .g-menu {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 8;
+      flex-direction: row;
+      height: auto;
+      /* Com a letra muito aumentada, os itens rolam para o lado em vez de sumir. */
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+      overflow: auto hidden;
+      scrollbar-width: none;
+    }
+
+    .g-nome,
+    .g-so-na-coluna {
+      display: none;
+    }
+
+    /* Sem caixa própria: a barra fica presa no alto e o menu, embaixo. */
+    .g-coluna {
+      display: contents;
+    }
+
+    .g-barra {
+      position: sticky;
+      top: 0;
+      z-index: 7;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      padding-inline: var(--margem);
+    }
+
+    .g-barra .g-nome {
+      display: block;
+      flex: 0 1 auto;
+      margin: 0;
+      font-size: 22px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .g-menu nav {
+      flex: 1 0 auto;
+    }
+
+    .g-menu ul {
+      display: flex;
+      gap: 4px;
+    }
+
+    .g-menu li,
+    .g-sair {
+      flex: 1 0 auto;
+      margin: 0;
+      padding: 0;
+    }
+
+    .g-item {
+      justify-content: center;
+      padding: 4px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .g-item .g-contador {
+      position: absolute;
+      top: -4px;
+      right: -2px;
+      min-width: 20px;
+      padding: 0 5px;
+      font-size: 12px;
+      line-height: 20px;
+    }
+
+    .g-conteudo {
+      padding-top: 24px;
+    }
+  }
+}

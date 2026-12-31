@@ -27,12 +27,22 @@ interface ProdutoRepositorio extends JpaRepository<Produto, Long> {
             + "and p.midiaId is not null order by p.criadoEm desc, p.id desc")
     List<String> fotos(long lojaId, Limit limite);
 
+    @Query("select p.id as id, p.midiaId as midiaId from Produto p where p.lojaId = :lojaId and p.id in :ids "
+            + "and p.excluidoEm is null and p.midiaId is not null")
+    List<FotoAtual> fotosDe(long lojaId, Collection<Long> ids);
+
     @Query("select p.midiaId from Produto p where p.midiaId in :midiaIds")
     Set<String> fotosEmUso(Collection<String> midiaIds);
 
     @Query("select p.lojaId as lojaId, count(p) as quantidade from Produto p "
             + "where p.lojaId in :lojaIds and p.excluidoEm is null group by p.lojaId")
     List<PorLoja> contar(Collection<Long> lojaIds);
+
+    interface FotoAtual {
+        Long getId();
+
+        String getMidiaId();
+    }
 
     interface PorLoja {
         Long getLojaId();

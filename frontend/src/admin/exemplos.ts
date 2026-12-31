@@ -1,4 +1,14 @@
-import type { Categoria, ProdutoPublico } from '../api/tipos'
+import type { Categoria, Modelo, ProdutoPublico } from '../api/tipos'
+
+/** Nome e frase das miniaturas da escolha de estilo. A frase é a que a loja nova recebe. */
+export const LOJA_DE_EXEMPLO: Record<Modelo, { nome: string; frase: string }> = {
+  PETALA: { nome: 'Ateliê Pétala', frase: 'Dê flores que ninguém esquece' },
+  MATA: { nome: 'Horto do Vale', frase: 'Traga o mato para casa' },
+  CORES: { nome: 'Flor de Exemplo', frase: 'Que cor tem o seu dia?' },
+  TRACO: { nome: 'Linha & Caule', frase: 'Pouca flor, muito gesto' },
+  NOITE: { nome: 'Jasmim da Noite', frase: 'Flores para depois do sol' },
+  RODA: { nome: 'Dona Gira', frase: 'Gira a flor, sai um buquê' },
+}
 
 /** Só para a prévia de um horto sem produtos. Sem foto: a de outra loja não abriria aqui. */
 export const PRODUTOS_DE_EXEMPLO: readonly ProdutoPublico[] = (
@@ -20,4 +30,7 @@ export const PRODUTOS_DE_EXEMPLO: readonly ProdutoPublico[] = (
   cuidados: null,
   fotoId: null,
   emFalta: false,
+  ocasioes: [],
+  luz: [],
+  cor: null,
 }))

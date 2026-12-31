@@ -1,8 +1,15 @@
-import type { Categoria, DiaSemana, LojaPublica, ProdutoPublico, Visual } from '../api/tipos'
+import type {
+  Categoria,
+  ClubePublico,
+  DiaSemana,
+  LojaPublica,
+  ProdutoPublico,
+  Visual,
+} from '../api/tipos'
 import { CATEGORIAS } from '../util/categorias'
 import { normalizar } from '../util/texto'
 
-/** O que a página inicial precisa. Serve para a LojaPublica e para o horto do admin. */
+/** O que a página da loja precisa. Serve para a LojaPublica e para o horto do admin. */
 export interface LojaDaPagina {
   nome: string
   cidade: string | null
@@ -10,10 +17,12 @@ export interface LojaDaPagina {
   diasSemana: readonly DiaSemana[]
   visual: Visual
   produtos: readonly ProdutoPublico[]
+  clube: ClubePublico | null
 }
 
 export function paraPagina(loja: LojaPublica): LojaDaPagina {
-  return { ...loja, diasSemana: loja.datas.diasSemana }
+  const { nome, cidade, whatsapp, visual, produtos, clube } = loja
+  return { nome, cidade, whatsapp, visual, produtos, clube, diasSemana: loja.datas.diasSemana }
 }
 
 export interface Filtro {

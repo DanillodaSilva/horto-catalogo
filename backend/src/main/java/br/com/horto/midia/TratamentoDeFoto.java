@@ -42,6 +42,8 @@ class TratamentoDeFoto {
     /** Um JPEG progressivo comum tem perto de 10. */
     private static final int MAXIMO_DE_VARREDURAS = 64;
     private static final double QUALIDADE = 0.82;
+    /** Só a tela densa de celular escolhe esta, e nela a diferença não aparece: a capa abre antes. */
+    private static final double QUALIDADE_DA_MEDIA = 0.72;
 
     /** Uma foto pesada por vez: duas abertas juntas não caberiam com folga na memória do servidor. */
     private final ReentrantLock pesadas = new ReentrantLock(true);
@@ -82,7 +84,7 @@ class TratamentoDeFoto {
                 } else {
                     imagem = Thumbnails.of(imagem).size(lado, lado).asBufferedImage();
                 }
-                versoes.put(tamanho, gravar(imagem, formato));
+                versoes.put(tamanho, gravar(imagem, formato, tamanho));
             }
             return new FotoTratada(formato, largura, altura, versoes);
         } catch (IOException | RuntimeException e) {
@@ -207,12 +209,14 @@ class TratamentoDeFoto {
         return pronta;
     }
 
-    private static byte[] gravar(BufferedImage imagem, FormatoMidia formato) throws IOException {
+    private static byte[] gravar(BufferedImage imagem, FormatoMidia formato, TamanhoFoto tamanho)
+            throws IOException {
         ByteArrayOutputStream saida = new ByteArrayOutputStream();
         if (formato == FormatoMidia.PNG) {
             ImageIO.write(imagem, "png", saida);
         } else {
-            Thumbnails.of(imagem).scale(1).outputFormat("jpg").outputQuality(QUALIDADE).toOutputStream(saida);
+            double qualidade = tamanho == TamanhoFoto.MEDIA ? QUALIDADE_DA_MEDIA : QUALIDADE;
+            Thumbnails.of(imagem).scale(1).outputFormat("jpg").outputQuality(qualidade).toOutputStream(saida);
         }
         return saida.toByteArray();
     }

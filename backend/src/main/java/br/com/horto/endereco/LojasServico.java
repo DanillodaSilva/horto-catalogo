@@ -67,6 +67,12 @@ class LojasServico implements Lojas {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public CampoExtra campoExtra(long lojaId) {
+        return visuais.findById(lojaId).orElseThrow(LojasServico::naoEncontrada).modelo().campoExtra();
+    }
+
+    @Override
     @Transactional
     public LojaDados criar(NovaLoja nova) {
         Slug.conferir(nova.slug());

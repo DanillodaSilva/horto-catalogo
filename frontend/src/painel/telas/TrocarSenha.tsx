@@ -1,6 +1,6 @@
 import { Navigate } from 'react-router'
 import { caixa, classes } from '../../componentes/estilos'
-import { BotaoSair } from '../Estrutura'
+import { BotaoSair } from '../../gestao/BotaoSair'
 import { FormularioDeSenha } from '../FormularioDeSenha'
 import { useEu } from '../../gestao/sessao'
 import { useTituloDoPainel } from '../useTituloDoPainel'

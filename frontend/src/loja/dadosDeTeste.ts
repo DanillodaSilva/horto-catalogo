@@ -1,5 +1,5 @@
-import type { LojaPublica, ProdutoPublico } from '../api/tipos'
-import { TEMA_PADRAO } from '../tema/combinacoes'
+import type { ClubePublico, LojaPublica, ProdutoPublico } from '../api/tipos'
+import { ESTILOS } from '../tema/estilos'
 
 export function produtoDeTeste(id: number, mudancas: Partial<ProdutoPublico> = {}): ProdutoPublico {
   return {
@@ -12,6 +12,9 @@ export function produtoDeTeste(id: number, mudancas: Partial<ProdutoPublico> = {
     cuidados: null,
     fotoId: null,
     emFalta: false,
+    ocasioes: [],
+    luz: [],
+    cor: null,
     ...mudancas,
   }
 }
@@ -23,6 +26,16 @@ export const VASO = produtoDeTeste(31, {
   precoCentavos: 3990,
 })
 
+/** Média, toda semana: 107,10 por entrega e 428,40 por mês. */
+export const CLUBE: ClubePublico = {
+  tamanhos: [
+    { tamanho: 'P', nome: 'Pequena', apoio: 'Para a mesa', precoCentavos: 7900 },
+    { tamanho: 'M', nome: 'Média', apoio: null, precoCentavos: 11900 },
+  ],
+  descontoSemanal: 10,
+  descontoQuinzenal: 5,
+}
+
 /** 12/01/2027 é uma terça. */
 export function lojaDeTeste(mudancas: Partial<LojaPublica> = {}): LojaPublica {
   return {
@@ -31,8 +44,10 @@ export function lojaDeTeste(mudancas: Partial<LojaPublica> = {}): LojaPublica {
     whatsapp: '5500900000001',
     endereco: 'https://flordeexemplo.exemplo.com',
     visual: {
-      ...TEMA_PADRAO,
-      modelo: 'CAPA',
+      modelo: 'PETALA',
+      cores: ESTILOS.PETALA.cores,
+      letra: ESTILOS.PETALA.letra,
+      cantos: ESTILOS.PETALA.cantos,
       capaId: null,
       logoId: null,
       frase: 'Flores para alegrar o dia',
@@ -48,6 +63,7 @@ export function lojaDeTeste(mudancas: Partial<LojaPublica> = {}): LojaPublica {
       diasSemana: ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'],
     },
     produtos: [PEONIAS, VASO],
+    clube: null,
     ...mudancas,
   }
 }

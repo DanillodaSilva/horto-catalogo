@@ -58,8 +58,48 @@ it('/_dev/{alvo} guarda a escolha e volta para o começo', async () => {
   expect(document.cookie).toContain('dev_host=flordeexemplo')
 })
 
-it('a loja começa sem as cores da Jardim', async () => {
+it('a loja começa sem as cores da gestão', async () => {
   await abrirEm('flordeexemplo.localhost')
   await screen.findByRole('heading', { name: 'Loja' })
   expect(document.documentElement.style.getPropertyValue('--fundo')).toBe('#ffffff')
+})
+
+it.each([
+  [true, 'folha-esquerda-em-pe.webp', 'folha-direita-em-pe.webp'],
+  [false, 'folha-esquerda.webp', 'folha-direita.webp'],
+])('a MATA adianta só as folhas da tela (em pé: %s), e só na primeira tela', async (emPe, ...folhas) => {
+  const responder = (modelo: string) => {
+    const corpo = JSON.stringify({ visual: { modelo, letra: 'QUICKSAND', capaId: 'capa-1' }, produtos: [] })
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(corpo))))
+    vi.stubGlobal('matchMedia', (consulta: string) => ({ matches: consulta === '(max-aspect-ratio: 4/5)' && emPe }))
+  }
+  const adiantadas = () =>
+    [...document.head.querySelectorAll<HTMLLinkElement>('link[rel="preload"]')]
+      .map(({ href }) => href.split('/').at(-1))
+      .filter((nome) => nome?.includes('folha'))
+  const daFoto = () =>
+    [...document.head.querySelectorAll('link')].find(({ imageSrcset }) => imageSrcset?.includes('capa-1'))
+
+  responder('MATA')
+  await abrirEm('flordeexemplo.localhost')
+  await vi.waitFor(() => expect(daFoto()).toBeDefined())
+  expect(adiantadas()).toEqual(folhas)
+
+  for (const [modelo, caminho] of [['TRACO', '/'], ['MATA', '/privacidade']] as const) {
+    document.head.innerHTML = ''
+    vi.resetModules()
+    responder(modelo)
+    await abrirEm('flordeexemplo.localhost', caminho)
+    if (caminho === '/') await vi.waitFor(() => expect(daFoto()).toBeDefined())
+    else await new Promise((pronto) => setTimeout(pronto, 50))
+    expect(adiantadas()).toEqual([])
+  }
+})
+
+it('a foto da primeira tela começa a descer antes da loja', async () => {
+  const corpo = JSON.stringify({ visual: { modelo: 'TRACO', letra: 'POIRET', capaId: 'capa-1' }, produtos: [] })
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(corpo))))
+  await abrirEm('flordeexemplo.localhost')
+  await vi.waitFor(() => expect(document.head.querySelector('link[rel="preload"]')).not.toBeNull())
+  expect(fetch).toHaveBeenCalledOnce()
 })

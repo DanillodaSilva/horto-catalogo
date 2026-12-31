@@ -1,6 +1,6 @@
 import { estiloDoChip, fileiraDeChips } from './estilos'
 
-/** Filtro. Abas do painel são links: usar estiloDoChip com aria-current="page". */
+/** Filtro. */
 export function Chips<T extends string>({
   rotulo,
   opcoes,

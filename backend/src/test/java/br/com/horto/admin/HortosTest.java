@@ -44,8 +44,9 @@ class HortosTest extends BaseApi {
                 .andExpect(jsonPath("$.enderecoIncluso").value("http://" + horto.host() + ":5181"))
                 .andExpect(jsonPath("$.endereco").value("http://" + horto.host() + ":5181"))
                 .andExpect(jsonPath("$.diasSemana.length()").value(6))
-                .andExpect(jsonPath("$.visual.frase").value("Flores para alegrar o dia"))
-                .andExpect(jsonPath("$.visual.letra").value("GILDA"))
+                .andExpect(jsonPath("$.visual.frase").value("Dê flores que ninguém esquece"))
+                .andExpect(jsonPath("$.visual.letra").value("ITALIANA"))
+                .andExpect(jsonPath("$.visual.cores.abertura").value("#2c3a22"))
                 .andExpect(jsonPath("$.visual.cores.fundo").value("#faf5e6"))
                 .andExpect(jsonPath("$.visual.versao").value(0))
                 .andExpect(jsonPath("$.dominio").isEmpty())
@@ -119,7 +120,7 @@ class HortosTest extends BaseApi {
         visual.put("sobre", "Primeira linha\r\nSegunda linha");
         salvarVisual(horto, visual).andExpect(status().isOk())
                 .andExpect(jsonPath("$.versao").value(1))
-                .andExpect(jsonPath("$.modelo").value("VITRINE"))
+                .andExpect(jsonPath("$.modelo").value("CORES"))
                 .andExpect(jsonPath("$.sobre").value("Primeira linha\nSegunda linha"))
                 .andExpect(jsonPath("$.apoio").isEmpty());
         salvarVisual(horto, visual).andExpect(status().isConflict());
@@ -130,15 +131,23 @@ class HortosTest extends BaseApi {
     @Test
     void visualRecusaCorContrasteLetraEModelo() throws Exception {
         Horto horto = criarHorto(admin);
-        for (String cor : new String[] {"red", "#fff", "#12345g", "url(http://x)", "#123456;"}) {
+        for (String cor : new String[] {"red", "#fff", "#12345g", "url(http://x)", "#123456;",
+                // O MySQL cortaria a quebra e aceitaria a cor.
+                "#123456\n", "#123456\r\n", "\n#123456", "#12345\n"}) {
             salvarVisual(horto, com(visual(0), "cores", comCor("faixa", cor))).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.campos['cores.faixa']").value("Escolha uma cor válida."));
         }
         salvarVisual(horto, com(visual(0), "cores", comCor("texto", "#f0ead8"))).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campos['cores.texto']").exists());
         salvarVisual(horto, com(visual(0), "cores", comCor("preco", "#eeeeee"))).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campos['cores.preco']").exists());
-        for (Object fora : new Object[] {"COMIC", 0, "gilda"}) {
+                .andExpect(jsonPath("$.campos['cores.preco']").value("Esta cor deixa o texto difícil de ler."));
+        salvarVisual(horto, com(visual(0), "cores", comCor("botao", "#808080"))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos['cores.botao']").exists());
+        Map<String, String> semAbertura = new LinkedHashMap<>(JARDIM);
+        semAbertura.remove("abertura");
+        salvarVisual(horto, com(visual(0), "cores", semAbertura)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos['cores.abertura']").value("Escolha uma cor válida."));
+        for (Object fora : new Object[] {"COMIC", 0, "gilda", "CAPA", "VITRINE", "REVISTA"}) {
             salvarVisual(horto, com(visual(0), "letra", fora)).andExpect(status().isBadRequest());
             salvarVisual(horto, com(visual(0), "modelo", fora)).andExpect(status().isBadRequest());
         }
@@ -149,6 +158,22 @@ class HortosTest extends BaseApi {
         salvarVisual(horto, com(visual(0), "apoio", "a\u0000b")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campos.apoio").exists());
         admin.get(HORTOS + "/" + horto.id()).andExpect(jsonPath("$.visual.versao").value(0));
+    }
+
+    /** Cada estilo nasce com o que é dele, e o painel recebe só a marcação que o formulário mostra. */
+    @ParameterizedTest
+    @CsvSource(nullValues = "-", value = {"PETALA,ITALIANA,18,OCASIOES", "MATA,QUICKSAND,26,LUZ",
+            "CORES,GILDA,18,COR", "TRACO,POIRET,26,-", "NOITE,TILTNEON,10,-", "RODA,SHRIKHAND,26,-"})
+    void osSeisEstilosTemPadraoECampoExtra(String modelo, String letra, int cantos, String extra) throws Exception {
+        Horto horto = criarHorto(admin, Map.of("modelo", modelo));
+        admin.get(HORTOS + "/" + horto.id()).andExpect(jsonPath("$.visual.modelo").value(modelo))
+                .andExpect(jsonPath("$.visual.letra").value(letra))
+                .andExpect(jsonPath("$.visual.cantos").value(cantos))
+                .andExpect(jsonPath("$.visual.frase").isNotEmpty())
+                .andExpect(jsonPath("$.visual.apoio").isNotEmpty());
+        assertThat(ler(painel(horto).get("/api/painel/produtos")).get("campoExtra").asString(null)).isEqualTo(extra);
+        salvarVisual(horto, com(com(visual(0), "modelo", modelo), "letra", letra)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.modelo").value(modelo)).andExpect(jsonPath("$.letra").value(letra));
     }
 
     @Test
@@ -236,8 +261,7 @@ class HortosTest extends BaseApi {
         painel(a).get("/api/painel/link?lojaId=" + b.id()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.endereco").value("http://" + a.host() + ":5181"))
                 .andExpect(jsonPath("$.nome").value("Horto " + a.slug()))
-                .andExpect(jsonPath("$.frase").value("Flores para alegrar o dia"))
-                .andExpect(jsonPath("$.visual.versao").doesNotExist())
+                .andExpect(jsonPath("$.length()").value(4))
                 .andExpect(jsonPath("$.fotos").isArray());
     }
 

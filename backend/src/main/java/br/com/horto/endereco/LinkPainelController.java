@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class LinkPainelController {
 
-    private static final int FOTOS_DO_EXEMPLO = 3;
+    private static final int FOTOS_DO_EXEMPLO = 6;
 
     private final Lojas lojas;
     private final Enderecos enderecos;
@@ -26,13 +26,10 @@ class LinkPainelController {
     @GetMapping("/api/painel/link")
     LinkPainel link(@AuthenticationPrincipal UsuarioSessao usuario) {
         LojaDados loja = lojas.exigir(usuario.lojaId());
-        Visual visual = lojas.visual(loja.id()).semVersao();
         ProdutosDaLoja porta = produtos.getIfAvailable();
         List<String> fotos = porta == null ? List.of() : porta.primeirasFotos(loja.id(), FOTOS_DO_EXEMPLO);
-        return new LinkPainel(enderecos.oficial(loja.id()), loja.nome(), loja.cidade(), visual.frase(), visual,
-                fotos);
+        return new LinkPainel(enderecos.oficial(loja.id()), loja.nome(), loja.cidade(), fotos);
     }
 
-    record LinkPainel(String endereco, String nome, String cidade, String frase, Visual visual,
-            List<String> fotos) {}
+    record LinkPainel(String endereco, String nome, String cidade, List<String> fotos) {}
 }

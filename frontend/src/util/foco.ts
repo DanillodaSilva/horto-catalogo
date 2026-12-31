@@ -3,16 +3,18 @@ import { useLocation } from 'react-router'
 
 /**
  * Ao trocar de tela, volta ao alto e foca o h1, para o leitor de tela anunciar onde está.
- * Usar uma vez por parte, no componente que envolve as rotas.
+ * Usar uma vez por parte, no componente que envolve as rotas. Rotas com a mesma `chave` são a
+ * mesma tela: abrir uma janela por cima não rola nem muda o foco.
  */
-export function useFocoNoTitulo() {
+export function useFocoNoTitulo(chave?: string) {
   const { pathname } = useLocation()
-  const anterior = useRef(pathname)
+  const tela = chave ?? pathname
+  const anterior = useRef(tela)
 
   useEffect(() => {
-    if (anterior.current === pathname) return
-    anterior.current = pathname
-    window.scrollTo(0, 0)
+    if (anterior.current === tela) return
+    anterior.current = tela
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
 
     const focar = () => {
       const titulo = document.querySelector('h1')
@@ -32,5 +34,5 @@ export function useFocoNoTitulo() {
     })
     observador.observe(document.body, { childList: true, subtree: true })
     return () => observador.disconnect()
-  }, [pathname])
+  }, [tela])
 }

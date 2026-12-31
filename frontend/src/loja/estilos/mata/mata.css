@@ -1,0 +1,600 @@
+/* MATA (docs/design.md, 4.2). Samambaias que se abrem com a rolagem e o controle de luz. */
+
+[data-estilo='mata'] {
+  --topo-texto: #fff;
+  --clube-fundo: var(--botao);
+  --clube-texto: var(--texto-botao);
+  --favorita: #c2224f;
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+
+  .cartao-foto {
+    border-radius: var(--cantos);
+  }
+
+  /* Acento do estilo, com o próprio par de texto. */
+  :is(.inicio, .clube) .botao {
+    background: #e9f56b;
+    color: #132a1b;
+  }
+
+  :is(.inicio, .clube) .bolha {
+    background: #fff;
+  }
+
+  @media (hover: hover) {
+    :is(.inicio, .clube) .botao:hover:not(:disabled) {
+      color: #132a1b;
+    }
+  }
+
+  /* ---------- primeira tela ---------- */
+
+  .inicio {
+    --foco: #fff;
+
+    height: 190svh;
+    background: var(--abertura);
+    color: #fff;
+  }
+
+  .inicio-cena {
+    position: sticky;
+    top: 0;
+    display: grid;
+    place-items: center;
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  .inicio .capa {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* O texto é branco com qualquer foto: escurece tudo e mais um pouco atrás dele e do menu. */
+  .inicio .capa::after {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(rgb(12 36 23 / 0.5), transparent 22%),
+      radial-gradient(
+        ellipse 60% 46% at 50% 50%,
+        rgb(12 36 23 / 0.42) 45%,
+        transparent
+      ),
+      rgb(0 0 0 / 0.38);
+    content: '';
+  }
+
+  .folhas {
+    position: absolute;
+    inset: 0;
+  }
+
+  .folhas .folha {
+    position: absolute;
+    top: -6%;
+    bottom: -6%;
+    width: 62%;
+    transform: translateX(calc(var(--sentido) * 54.6%)) rotate(calc(var(--sentido) * 5.6deg));
+  }
+
+  .folha.esquerda {
+    --sentido: -1;
+
+    left: -4%;
+    transform-origin: 0 100%;
+  }
+
+  .folha.direita {
+    --sentido: 1;
+
+    right: -4%;
+    transform-origin: 100% 100%;
+  }
+
+  .folhas[data-a-vista] .folha {
+    will-change: transform;
+  }
+
+  .folha > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    /* O lado que se desfaz fica sempre inteiro na tela. */
+    object-position: 100% 50%;
+  }
+
+  .folha.direita > img {
+    object-position: 0 50%;
+  }
+
+  .folha > img {
+    animation: mata-folha-entra 1500ms var(--sai) backwards;
+  }
+
+  .folha.esquerda > img {
+    transform-origin: 0 100%;
+  }
+
+  .folha.direita > img {
+    transform-origin: 100% 100%;
+  }
+
+  .inicio-texto {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    max-width: min(1240px, 100%);
+    padding: 71px 20px;
+    text-align: center;
+    text-shadow: 0 2px 30px rgb(12 36 23 / 0.7);
+  }
+
+  .inicio h1 {
+    font-size: calc(clamp(52px, 10vw, 150px) * var(--menor, 1));
+    line-height: 0.9;
+    /* Sem sumir antes: é o maior texto da primeira tela, e conta como o que a pessoa espera ver. */
+    animation: mata-sobe 900ms var(--sai) backwards;
+  }
+
+  .inicio h1[data-letras='medias'] {
+    --menor: 0.78;
+  }
+
+  .inicio h1[data-letras='muitas'] {
+    --menor: 0.62;
+  }
+
+  .inicio p {
+    max-width: 32ch;
+    margin-top: 24px;
+    text-wrap: balance;
+    font-size: 20px;
+    animation: mata-surge 800ms 450ms backwards;
+  }
+
+  .inicio .botao {
+    margin-top: 28px;
+    text-shadow: none;
+    animation: mata-surge 800ms 550ms backwards;
+  }
+
+  /* ---------- "Quanta luz tem o seu cantinho?" ---------- */
+
+  .luz {
+    --foco: currentColor;
+
+    position: relative;
+    isolation: isolate;
+    padding: 100px var(--g) 90px;
+    overflow: hidden;
+    /* bola.ts troca o texto, a opacidade de cada fundo e a bola, conforme a posição. */
+    color: #fff;
+  }
+
+  /* Com #132a1b, o ponto em que os dois textos empatam ficaria abaixo de 4,5. */
+  .luz[data-clara] {
+    color: #020402;
+  }
+
+  .luz-fundos span {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: #0c2417;
+    opacity: 0;
+  }
+
+  .luz-fundos span:nth-child(1) {
+    opacity: 1;
+  }
+
+  .luz-fundos span:nth-child(2) {
+    background: #475431;
+  }
+
+  .luz-fundos span:nth-child(3) {
+    background: #949453;
+  }
+
+  .luz-fundos span:nth-child(4) {
+    background: #f3e27a;
+  }
+
+  .luz-topo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+    gap: 30px 70px;
+    margin-bottom: 44px;
+  }
+
+  .luz-rotulo {
+    margin-bottom: 14px;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .luz-controle {
+    position: relative;
+    height: 56px;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .luz-controle[data-agarrada] {
+    cursor: grabbing;
+  }
+
+  /* Do primeiro ao último centro da bola. O que anda com ela sai do zero deste trilho. */
+  .luz-trilho {
+    position: absolute;
+    inset: 50% 23px auto;
+    height: 0;
+  }
+
+  .luz-trilho > * {
+    position: absolute;
+  }
+
+  .luz-brilho {
+    top: -60px;
+    left: -60px;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, #ffd400 26%, transparent);
+  }
+
+  .luz-brilho.frio {
+    background: radial-gradient(closest-side, #bcd3ff 26%, transparent);
+  }
+
+  .luz-linha {
+    position: absolute;
+    inset: calc(50% - 1.5px) 0 auto;
+    height: 3px;
+    border-radius: 3px;
+    background: currentColor;
+  }
+
+  .luz-raios {
+    top: -40px;
+    left: -40px;
+    width: 80px;
+    height: 80px;
+    stroke: #a84600;
+    stroke-linecap: round;
+    stroke-width: 3.5;
+  }
+
+  .luz-bola {
+    top: -23px;
+    left: -23px;
+    width: 46px;
+    height: 46px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #3b4a66;
+    box-shadow: 0 0 0 2px #132a1b;
+  }
+
+  /* Por dentro, acima da lua e do sol. */
+  .luz-bola::after {
+    position: absolute;
+    inset: 0;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    content: '';
+  }
+
+  .luz-lua,
+  .luz-sol,
+  .luz-sol > span {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+  }
+
+  .luz-lua {
+    background: #e9edf2;
+  }
+
+  .luz-lua > svg {
+    display: block;
+    fill: #c9d1da;
+  }
+
+  .luz-lua::after {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle 37px at 30% 42%,
+      rgb(12 36 23 / 0) 50%,
+      rgb(12 36 23 / 0.82) 78%
+    );
+    content: '';
+  }
+
+  .luz-sol {
+    background: #ff9d3c;
+  }
+
+  .luz-sol > span {
+    background: #ffe45c;
+  }
+
+  /* De verdade, para teclado e leitor de tela. O toque é da caixa toda, em bola.ts. */
+  .luz-controle input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 56px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .luz-controle:not([data-pela-mao]):has(input:focus-visible) .luz-bola {
+    outline: 3px solid var(--foco);
+    outline-offset: 5px;
+  }
+
+  .luz-pontas {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    margin-top: 14px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .luz-plantas {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .luz-plantas button {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    border-radius: 26px;
+    text-align: left;
+  }
+
+  .luz-cortina,
+  .luz-planta {
+    display: block;
+    height: 100%;
+  }
+
+  .luz-cortina {
+    overflow: hidden;
+    animation: mata-brota 700ms var(--sai) var(--atraso) backwards;
+  }
+
+  .luz-planta {
+    position: relative;
+    animation: mata-brota-foto 700ms var(--sai) var(--atraso) backwards;
+  }
+
+  .luz-planta .foto-cheia {
+    transition: transform 900ms var(--sai);
+  }
+
+  @media (hover: hover) {
+    .luz-plantas button:hover .foto-cheia {
+      transform: scale(1.06);
+    }
+  }
+
+  /* O escuro sobe junto com o texto: nome comprido continua legível. */
+  .luz-texto {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 110px 24px 22px;
+    background: linear-gradient(transparent, rgb(8 26 16 / 0.64) 110px, rgb(8 26 16 / 0.86));
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .luz-texto strong {
+    display: block;
+    font-family: var(--letra-titulo), Georgia, serif;
+    font-size: 28px;
+    font-weight: var(--peso-titulo);
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------- tamanhos ---------- */
+
+  @media (max-width: 900px) {
+    .grade .cartao[data-largo] .cartao-foto {
+      aspect-ratio: 1;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .luz {
+      padding-block: 70px;
+    }
+
+    .luz-topo {
+      grid-template-columns: 1fr;
+    }
+
+    .luz-plantas {
+      display: flex;
+      margin-inline: -20px;
+      padding-inline: 20px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-padding: 20px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+
+    .luz-plantas li {
+      flex: 0 0 76%;
+      scroll-snap-align: start;
+    }
+
+    .luz-plantas button:focus-visible {
+      outline-offset: -5px;
+    }
+  }
+}
+
+/* Sem o laço, as folhas ficam abertas na posição do CSS. */
+[data-movimento='parado'] [data-estilo='mata'] .inicio {
+  height: 100svh;
+}
+
+/* Já começa com a ponta à vista: escondida, a folha só contava como pintada no fim, 1,5 s depois. */
+@keyframes mata-folha-entra {
+  from {
+    transform: translateX(calc(var(--sentido) * 34%)) rotate(calc(var(--sentido) * 8deg));
+  }
+}
+
+@keyframes mata-sobe {
+  from {
+    transform: translateY(26px);
+  }
+}
+
+@keyframes mata-surge {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes mata-brota {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes mata-brota-foto {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+/* ---------- rodapé: samambaia à direita ---------- */
+
+[data-estilo='mata'] {
+  .rodape {
+    --rb: #e9f56b;
+    --rl: #132a1b;
+  }
+
+  .rodape-nome {
+    letter-spacing: -0.02em;
+  }
+
+  .rodape-enfeite {
+    left: auto;
+    width: min(460px, 100vw - 578px);
+  }
+
+  .rodape-enfeite img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    object-position: 0 62%;
+  }
+
+  .rodape-enfeite picture {
+    display: block;
+    height: 100%;
+  }
+
+  .rodape-enfeite::after {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, var(--rf), transparent 45%),
+      linear-gradient(var(--rf), transparent 55%);
+    content: '';
+  }
+
+  .rodape[data-enfeite] img {
+    animation: mata-rodape 1100ms var(--sai) backwards paused;
+  }
+
+  .rodape[data-enfeite='pronto'] img {
+    animation-play-state: running;
+  }
+
+  @media (min-width: 601px) {
+    .rodape {
+      --cima: 30px;
+      --baixo: 30px;
+
+      grid-template: 'nome nome' auto 'dados dados' auto 'contato fim' auto / auto 1fr;
+      column-gap: 28px;
+    }
+
+    .rodape-nome,
+    .rodape-dados {
+      max-width: min(640px, 100% - 210px);
+    }
+
+    .rodape-nome {
+      grid-area: nome;
+    }
+
+    .rodape-dados {
+      grid-area: dados;
+    }
+
+    .rodape-contato {
+      grid-area: contato;
+      margin-top: 16px;
+    }
+
+    .rodape-fim {
+      grid-area: fim;
+      align-self: center;
+      margin-top: 16px;
+    }
+  }
+
+  @media (max-width: 900px) and (max-aspect-ratio: 4/5) {
+    .rodape-enfeite img {
+      object-position: 0 48%;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .rodape-enfeite {
+      top: auto;
+      width: 104px;
+      height: 140px;
+    }
+  }
+}
+
+@keyframes mata-rodape {
+  from {
+    transform: translateY(100%);
+  }
+}

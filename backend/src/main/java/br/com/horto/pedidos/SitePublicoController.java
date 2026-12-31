@@ -1,5 +1,6 @@
 package br.com.horto.pedidos;
 
+import br.com.horto.clube.Clubes;
 import br.com.horto.comum.erro.CodigoErro;
 import br.com.horto.comum.erro.ErroApi;
 import br.com.horto.comum.portas.ProdutosDaLoja;
@@ -29,14 +30,16 @@ class SitePublicoController {
     private final Enderecos enderecos;
     private final ProdutosDaLoja produtos;
     private final Agenda agenda;
+    private final Clubes clubes;
     private final EnvioDePedido envio;
 
     SitePublicoController(Lojas lojas, Enderecos enderecos, ProdutosDaLoja produtos, Agenda agenda,
-            EnvioDePedido envio) {
+            Clubes clubes, EnvioDePedido envio) {
         this.lojas = lojas;
         this.enderecos = enderecos;
         this.produtos = produtos;
         this.agenda = agenda;
+        this.clubes = clubes;
         this.envio = envio;
     }
 
@@ -49,7 +52,7 @@ class SitePublicoController {
         }
         return new LojaPublica(loja.nome(), loja.cidade(), loja.whatsapp(), enderecos.oficial(loja.id()),
                 lojas.visual(loja.id()).semVersao(), loja.fazRetirada(), loja.fazEntrega(), agenda.de(loja),
-                produtos.catalogo(loja.id(), TODOS));
+                produtos.catalogo(loja.id(), TODOS), clubes.publico(loja.id()));
     }
 
     @PostMapping("/pedidos")

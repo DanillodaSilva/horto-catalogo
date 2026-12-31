@@ -1,6 +1,7 @@
 package br.com.horto.admin;
 
 import br.com.horto.comum.PropriedadesApp;
+import br.com.horto.comum.portas.MesDaLoja;
 import br.com.horto.comum.portas.PedidosDaLoja;
 import br.com.horto.comum.portas.ProdutosDaLoja;
 import br.com.horto.endereco.DadosLoja;
@@ -143,10 +144,13 @@ class HortosServico {
         PedidosDaLoja recebidos = pedidos.getIfAvailable();
         Map<Long, Long> qtdProdutos = catalogo == null ? Map.of() : catalogo.contar(ids);
         Map<Long, Long> qtdPedidos = recebidos == null ? Map.of() : recebidos.contar(ids);
-        return escolhidas.stream()
-                .map(loja -> new HortoResumo(loja.id(), loja.slug(), loja.nome(), emails.get(loja.id()),
-                        loja.status(), oficiais.get(loja.id()), visuais.get(loja.id()).semVersao(),
-                        qtdProdutos.getOrDefault(loja.id(), 0L), qtdPedidos.getOrDefault(loja.id(), 0L)))
-                .toList();
+        Map<Long, MesDaLoja> meses = recebidos == null ? Map.of() : recebidos.noMes(ids);
+        return escolhidas.stream().map(loja -> {
+            MesDaLoja mes = meses.getOrDefault(loja.id(), MesDaLoja.VAZIO);
+            return new HortoResumo(loja.id(), loja.slug(), loja.nome(), emails.get(loja.id()), loja.status(),
+                    oficiais.get(loja.id()), visuais.get(loja.id()).semVersao(),
+                    qtdProdutos.getOrDefault(loja.id(), 0L), qtdPedidos.getOrDefault(loja.id(), 0L),
+                    mes.pedidos(), mes.vendas());
+        }).toList();
     }
 }

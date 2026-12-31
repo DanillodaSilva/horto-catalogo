@@ -25,13 +25,18 @@ const camposDaLoja = {
 
 export const esquemaDosDados = z.object(camposDaLoja)
 
+/** Uma a uma: o servidor recusa campo a mais. */
+export function corpoDasCores(cores: Cores): Cores {
+  const { fundo, papel, faixa, botao, preco, texto, contorno, abertura } = cores
+  return { fundo, papel, faixa, botao, preco, texto, contorno, abertura }
+}
+
 export const esquemaDoHortoNovo = z.object({
   ...camposDaLoja,
   slug: z.string().superRefine((slug, contexto) => {
     const message = erroDoSlug(slug)
     if (message) contexto.addIssue({ code: 'custom', message })
   }),
-  cores: z.custom<Cores>(),
   modelo: z.custom<Modelo>(),
 })
 

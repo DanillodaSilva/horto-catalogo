@@ -1,0 +1,212 @@
+/* Aviso de pedido novo (docs/design.md, 11.4). O lugar do sino é da Moldura, em gestao/gestao.css. */
+
+@layer components {
+  .g-sino[data-state="open"] {
+    background: rgb(255 255 255 / 0.09);
+  }
+
+  .g-sino-rotulo {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .g-sino-balanca {
+    transform-origin: 50% 0;
+    animation: g-balanca 600ms ease-in-out;
+  }
+
+  .g-novos {
+    min-width: 22px;
+    padding: 0 6px;
+    border-radius: 99px;
+    background: var(--sol);
+    color: var(--texto);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+  }
+
+  .g-sino-rotulo:has(.g-sino-balanca) + .g-novos {
+    animation: g-numero 240ms var(--sai);
+  }
+
+  @keyframes g-balanca {
+    25% {
+      transform: rotate(12deg);
+    }
+
+    50% {
+      transform: rotate(-10deg);
+    }
+
+    75% {
+      transform: rotate(6deg);
+    }
+  }
+
+  @keyframes g-numero {
+    from {
+      transform: scale(0.6);
+    }
+  }
+
+  .g-balao {
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    width: min(400px, calc(100vw - 24px));
+    max-height: min(600px, calc(100dvh - 96px));
+    border-radius: 24px;
+    overflow: hidden;
+    background: var(--papel);
+    box-shadow: 0 20px 50px rgb(22 48 31 / 0.25);
+    animation: g-balao 180ms var(--sai);
+  }
+
+  .g-balao[data-state="closed"] {
+    animation: g-balao 120ms ease-in reverse forwards;
+  }
+
+  .g-balao h2:focus {
+    outline: none;
+  }
+
+  @keyframes g-balao {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  .g-balao-rola {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .g-balao-pe {
+    display: grid;
+    flex: none;
+    gap: 8px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--linha);
+  }
+
+  .g-aviso {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    align-content: center;
+    width: 100%;
+    min-height: 76px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--linha);
+    text-align: left;
+  }
+
+  .g-aviso:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .g-aviso-resumo {
+    display: -webkit-box;
+    overflow: hidden;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .g-aviso-total {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .g-aviso-quando {
+    grid-column: 1 / -1;
+    color: var(--suave);
+    font-size: 15px;
+  }
+
+  .g-mensagem {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 30;
+    display: flex;
+    gap: 12px;
+    align-items: start;
+    width: 380px;
+    padding: 14px 16px;
+    border-radius: 20px;
+    background: var(--texto);
+    color: var(--papel);
+    animation: g-mensagem 300ms var(--sai);
+  }
+
+  .g-mensagem[data-saindo] {
+    opacity: 0;
+    transition: opacity 160ms;
+  }
+
+  .g-mensagem :focus-visible {
+    outline-color: #fff;
+  }
+
+  .g-mensagem-texto {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  @keyframes g-mensagem {
+    from {
+      opacity: 0;
+      transform: translateY(-16px);
+    }
+  }
+
+  @media (hover: hover) {
+    .g-aviso:hover {
+      background: var(--fundo);
+    }
+  }
+
+  @media (max-width: 820px) {
+    .g-item.g-sino {
+      flex: none;
+      width: 48px;
+      min-height: 48px;
+      /* O desenho, e não a área do toque, alinha com a margem. */
+      margin-right: -12px;
+      padding: 0;
+    }
+
+    .g-sino svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .g-sino-texto {
+      display: none;
+    }
+
+    .g-novos {
+      position: absolute;
+      top: 1px;
+      left: 24px;
+    }
+
+    .g-mensagem {
+      top: 64px;
+      right: 12px;
+      width: min(440px, calc(100vw - 24px));
+    }
+  }
+}

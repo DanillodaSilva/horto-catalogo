@@ -4,6 +4,11 @@ export function urlFoto(id: string, tamanho: TamanhoFoto) {
   return `/midia/${id}/${tamanho}`
 }
 
+/** As larguras de foto, para o navegador escolher. */
+export function larguras(id: string) {
+  return `${urlFoto(id, 'pequena')} 480w, ${urlFoto(id, 'media')} 800w, ${urlFoto(id, 'grande')} 1200w`
+}
+
 /** A foto nem saiu do aparelho. A mensagem já é a da tela. */
 export class ErroFoto extends Error {}
 

@@ -1,8 +1,12 @@
 package br.com.horto.produtos;
 
 import br.com.horto.comum.portas.Categoria;
+import br.com.horto.comum.portas.CorDaFlor;
+import br.com.horto.comum.portas.Luz;
+import br.com.horto.comum.portas.Ocasiao;
 import br.com.horto.comum.portas.ProdutoPublico;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -12,6 +16,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 @Entity
 @Table(name = "produto")
@@ -35,6 +40,16 @@ class Produto {
     private String cuidados;
     private String midiaId;
     private boolean emFalta;
+
+    @Convert(converter = ConversorDeConjunto.DeOcasioes.class)
+    private List<Ocasiao> ocasioes;
+
+    @Convert(converter = ConversorDeConjunto.DeLuz.class)
+    private List<Luz> luz;
+
+    @Enumerated(EnumType.STRING)
+    private CorDaFlor cor;
+
     private Instant excluidoEm;
     private int versao;
 
@@ -63,6 +78,9 @@ class Produto {
         tamanho = entrada.tamanho();
         cuidados = entrada.cuidados();
         midiaId = entrada.fotoId();
+        ocasioes = ConversorDeConjunto.emOrdem(entrada.ocasioes());
+        luz = ConversorDeConjunto.emOrdem(entrada.luz());
+        cor = entrada.cor();
     }
 
     void mudarVenda(boolean aVenda) {
@@ -83,12 +101,12 @@ class Produto {
 
     ProdutoPublico publico() {
         return new ProdutoPublico(id, nome, categoria, precoCentavos, descricao, tamanho, cuidados, midiaId,
-                emFalta);
+                emFalta, ocasioes, luz, cor);
     }
 
     ProdutoPainel painel() {
         return new ProdutoPainel(id, nome, categoria, precoCentavos, descricao, tamanho, cuidados, midiaId,
-                emFalta, versao, criadoEm);
+                emFalta, ocasioes, luz, cor, versao, criadoEm);
     }
 
     ProdutoDoPedido doPedido() {

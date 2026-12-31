@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.ResultActions;
 class FotosTest extends BaseApi {
 
     private static final String ENVIO = "/api/painel/midia";
+    private static final String[] TAMANHOS = {"grande", "media", "pequena"};
 
     @Autowired
     private MidiaRepositorio midias;
@@ -43,11 +44,18 @@ class FotosTest extends BaseApi {
     }
 
     @Test
-    void produtoGanhaDoisTamanhosSemAmpliar() throws Exception {
+    void produtoGanhaTresTamanhosSemAmpliar() throws Exception {
         String id = enviar(ImagensDeTeste.jpeg(1600, 800));
         assertThat(id).matches("[A-Za-z0-9_-]{22}");
         assertThat(medidas(id, "grande")).isEqualTo("1200x600");
+        assertThat(medidas(id, "media")).isEqualTo("800x400");
         assertThat(medidas(id, "pequena")).isEqualTo("480x240");
+        long gravados = 0;
+        for (String tamanho : TAMANHOS) {
+            gravados += Files.size(arquivo(id, tamanho));
+        }
+        // O espaço da loja conta os três.
+        assertThat(jdbc.queryForObject("select bytes from midia where id = ?", Long.class, id)).isEqualTo(gravados);
         Midia midia = midias.findById(id).orElseThrow();
         assertThat(midia.tipo()).isEqualTo(TipoMidia.PRODUTO);
         assertThat(midia.formato()).isEqualTo(FormatoMidia.JPEG);
@@ -55,7 +63,31 @@ class FotosTest extends BaseApi {
 
         String pequena = enviar(ImagensDeTeste.jpeg(300, 200));
         assertThat(medidas(pequena, "grande")).isEqualTo("300x200");
+        assertThat(medidas(pequena, "media")).isEqualTo("300x200");
         assertThat(medidas(pequena, "pequena")).isEqualTo("300x200");
+    }
+
+    @Test
+    void fotoAntigaSemMediaRespondeComAGrande() throws Exception {
+        String capa = ler(admin.enviarFoto(envioAdmin("CAPA"), ImagensDeTeste.jpeg(1600, 800))
+                .andExpect(status().isCreated())).at("/id").asString();
+        assertThat(medidas(capa, "media")).isEqualTo("800x400");
+        Files.delete(arquivo(capa, "media"));
+        String endereco = "/midia/" + capa + "/media";
+        em(horto.host()).get(endereco).andExpect(status().isOk())
+                .andExpect(content().contentType("image/jpeg"))
+                .andExpect(content().bytes(baixar(capa, "grande")))
+                .andExpect(header().string("Cache-Control", "max-age=31536000, public, immutable"));
+        admin.get(endereco).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "max-age=31536000, private, immutable"));
+        em(criarHorto(admin).host()).get(endereco).andExpect(status().isNotFound());
+        em("painel.localhost").get(endereco).andExpect(status().isUnauthorized());
+
+        // Só a média tem substituta, e sem a grande não sobra nada.
+        Files.delete(arquivo(capa, "pequena"));
+        em(horto.host()).get("/midia/" + capa + "/pequena").andExpect(status().isNotFound());
+        Files.delete(arquivo(capa, "grande"));
+        em(horto.host()).get(endereco).andExpect(status().isNotFound());
     }
 
     @Test
@@ -64,8 +96,9 @@ class FotosTest extends BaseApi {
         assertThat(texto(original)).contains("Exif", ImagensDeTeste.LOCAL_ESCONDIDO);
         String id = enviar(original);
         assertThat(medidas(id, "grande")).isEqualTo("400x800");
+        assertThat(medidas(id, "media")).isEqualTo("400x800");
         assertThat(medidas(id, "pequena")).isEqualTo("240x480");
-        for (String tamanho : new String[] {"grande", "pequena"}) {
+        for (String tamanho : TAMANHOS) {
             assertThat(texto(baixar(id, tamanho))).doesNotContain("Exif", ImagensDeTeste.LOCAL_ESCONDIDO);
         }
     }
@@ -84,7 +117,9 @@ class FotosTest extends BaseApi {
                 .andReturn().getResponse().getContentAsByteArray());
         assertThat(imagem.getWidth() + "x" + imagem.getHeight()).isEqualTo("240x120");
         assertThat(imagem.getRGB(230, 110) >>> 24).isZero();
-        admin.get("/midia/" + logo + "/grande").andExpect(status().isNotFound());
+        for (String tamanho : TAMANHOS) {
+            admin.get("/midia/" + logo + "/" + tamanho).andExpect(status().isNotFound());
+        }
     }
 
     @Test
@@ -170,8 +205,10 @@ class FotosTest extends BaseApi {
         limpeza.limpar();
 
         assertThat(midias.existsById(antiga)).isFalse();
-        assertThat(arquivo(antiga, "grande")).doesNotExist();
-        assertThat(arquivo(antiga, "pequena")).doesNotExist();
+        for (String tamanho : TAMANHOS) {
+            assertThat(arquivo(antiga, tamanho)).doesNotExist();
+            assertThat(arquivo(recente, tamanho)).exists();
+        }
         assertThat(midias.existsById(recente)).isTrue();
         assertThat(midias.existsById(capa)).isTrue();
         assertThat(arquivo(capa, "grande")).exists();

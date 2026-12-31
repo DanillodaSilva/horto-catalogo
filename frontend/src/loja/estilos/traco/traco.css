@@ -1,0 +1,563 @@
+/* TRACO: pouca flor, muito gesto. Fora de @layer: vence as peças comuns. */
+
+[data-estilo='traco'] {
+  /* Só em traço e coração marcado: 3,8 sobre branco, nunca em texto nem em botão. */
+  --traco-coral: #e2502c;
+  --favorita: var(--traco-coral);
+  --topo-texto: var(--texto-abertura);
+  --clube-fundo: var(--faixa);
+  --clube-texto: var(--texto-faixa);
+  --clube-cartao: var(--fundo);
+  --rodape-fundo: var(--texto);
+  --rodape-texto: var(--fundo);
+  --cena-fundo: var(--fundo);
+  --cena-texto: var(--texto);
+}
+
+[data-estilo='traco'] :is(h1, h2) {
+  letter-spacing: -0.02em;
+}
+
+/* O espaço da letra empacotada é mais estreito que o da simulação. */
+[data-estilo='traco'] :is(h1, h2, h3, .marca, .rodape-nome, .traco-varal strong) {
+  word-spacing: 0.1em;
+}
+
+[data-estilo='traco'] .marca {
+  font-size: 29px;
+}
+
+/* ---------- início ---------- */
+
+.traco-inicio {
+  position: relative;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--abertura);
+  color: var(--texto-abertura);
+}
+
+.traco-inicio .capa,
+.traco-inicio .capa::after {
+  position: absolute;
+  inset: 0;
+}
+
+.traco-inicio .foto-cheia {
+  object-position: 50% 100%;
+}
+
+/* O título fica direto sobre a foto, que pode ser escura. */
+.traco-inicio .capa::after {
+  content: '';
+  background: linear-gradient(var(--abertura) 24%, transparent 60%);
+}
+
+.traco-texto {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 40px;
+  min-height: 100svh;
+  padding: 96px var(--g) 40px;
+}
+
+.traco-texto h1 {
+  --letras: 1;
+
+  padding-top: 3vh;
+  font-size: calc(min(8.6vw, 17vh) * var(--letras));
+  line-height: 0.95;
+  text-align: center;
+}
+
+.traco-texto h1[data-letras='medias'] {
+  --letras: 0.78;
+}
+
+.traco-texto h1[data-letras='muitas'] {
+  --letras: 0.62;
+}
+
+.traco-pilula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 40px;
+  padding: 14px 14px 14px 34px;
+  border-radius: 41px;
+  background: var(--fundo);
+  color: var(--texto);
+  font-size: 18px;
+}
+
+.traco-pilula > .botao:only-child {
+  margin-inline: auto;
+}
+
+/* ---------- fila ---------- */
+
+.traco-fila {
+  padding: 110px 0 80px;
+  overflow: hidden;
+}
+
+.traco-fila-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 34px;
+  padding-inline: var(--g);
+}
+
+.traco-setas {
+  display: flex;
+  gap: 8px;
+}
+
+.traco-setas button {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  transition: transform 160ms;
+}
+
+.traco-setas button:active {
+  transform: scale(0.9);
+}
+
+.traco-setas [aria-disabled] {
+  opacity: 0.38;
+}
+
+@media (hover: hover) {
+  .traco-setas button:hover:not([aria-disabled]) {
+    background: var(--texto);
+    color: var(--fundo);
+  }
+}
+
+.traco-trilho {
+  padding: 46px 0 30px;
+  overflow: auto hidden;
+  scroll-padding: var(--g);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.traco-varal {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+  padding-inline: var(--g);
+}
+
+.traco-fio {
+  position: absolute;
+  top: -24px;
+  right: 0;
+  left: 0;
+  height: 1.5px;
+  background: var(--texto);
+  transform-origin: 0 0;
+}
+
+.traco-varal ul {
+  display: flex;
+  align-items: start;
+  gap: 46px;
+}
+
+.traco-varal[data-poucas] ul {
+  width: max-content;
+  margin-inline: auto;
+}
+
+.traco-varal li {
+  position: relative;
+  flex: none;
+  width: min(330px, 72vw);
+  scroll-snap-align: start;
+  transform-origin: 50% -24px;
+  transition: transform 700ms cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+/* A linha de cada flor. */
+.traco-varal li::before {
+  content: '';
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  width: 1.5px;
+  height: 24px;
+  background: var(--texto);
+}
+
+.traco-varal li button {
+  display: block;
+  width: 100%;
+  border-radius: 200px 200px 12px 12px;
+  text-align: left;
+}
+
+.traco-haste {
+  display: block;
+  height: var(--altura);
+  overflow: hidden;
+  border-radius: 200px;
+}
+
+.traco-haste .foto-cheia {
+  transition: transform 600ms var(--sai);
+}
+
+.traco-varal strong {
+  display: block;
+  margin: 16px 0 2px;
+  font-family: var(--letra-titulo), Georgia, serif;
+  font-size: 29px;
+  font-weight: var(--peso-titulo);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- pílulas: grade e assinatura ---------- */
+
+[data-estilo='traco'] .cartao-foto {
+  border-radius: 200px;
+}
+
+[data-estilo='traco'] .cartao[data-largo] .cartao-foto {
+  border-radius: 260px;
+}
+
+[data-estilo='traco'] .cartao .foto-cheia {
+  transition-duration: 600ms;
+}
+
+/* O canto troca de uma vez, e a foto cresce um pouco: animar o canto repinta a cada quadro. */
+@media (hover: hover) {
+  .traco-varal li:hover .traco-haste,
+  [data-estilo='traco'] .cartao:hover .cartao-foto {
+    border-radius: 24px;
+  }
+
+  .traco-varal li:hover .foto-cheia,
+  [data-estilo='traco'] .cartao:hover .foto-cheia {
+    transform: scale(1.04);
+  }
+}
+
+[data-estilo='traco'] .cartao h3 {
+  font-size: 27px;
+}
+
+/* No canto da pílula, onde a foto já acabou. Preso à foto: nome de três linhas não o empurra. */
+[data-estilo='traco'] .cartao > .coracao {
+  position: relative;
+  inset: auto;
+  align-self: flex-end;
+  margin: -32px 0 -14px;
+  border: 1.5px solid var(--contorno);
+}
+
+[data-estilo='traco'] .cartao > .selo-em-falta {
+  top: 24px;
+  left: 50%;
+  translate: -50% 0;
+}
+
+[data-estilo='traco'] .carta {
+  border-radius: 200px;
+}
+
+[data-estilo='traco'] .carta figcaption {
+  padding-bottom: 22px;
+  text-align: center;
+}
+
+[data-estilo='traco'] .sobre-foto .foto-cheia {
+  object-position: 50% 70%;
+}
+
+/* ---------- cena de compra: buquê só em contorno ---------- */
+
+[data-estilo='traco'] .cena .botao:not(.contorno) {
+  background: var(--botao);
+  color: var(--texto-botao);
+}
+
+[data-estilo='traco'] .haste {
+  stroke: var(--texto);
+  stroke-width: 2;
+}
+
+[data-estilo='traco'] :is(.flor ellipse, .miolo) {
+  fill: var(--fundo);
+  stroke: var(--traco-coral);
+  stroke-width: 2;
+}
+
+[data-estilo='traco'] :is(.dobra, .laco) {
+  fill: var(--fundo);
+  stroke: var(--texto);
+  stroke-width: 2;
+}
+
+/* ---------- abertura ---------- */
+
+.traco-abertura {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: var(--fundo);
+  animation: traco-some 400ms 1300ms ease both;
+}
+
+.traco-abertura svg {
+  height: 92vh;
+  margin-top: 8vh;
+  overflow: visible;
+}
+
+/* Exceção registrada em docs/decisoes.md: o traço é desenhado uma vez só. */
+.traco-abertura path {
+  fill: none;
+  stroke: var(--texto);
+  stroke-dasharray: 1;
+  stroke-width: 2;
+  animation: traco-risca 800ms ease-in-out both;
+}
+
+.traco-abertura g path {
+  stroke: var(--traco-coral);
+  animation-delay: 400ms;
+}
+
+/* A página acompanha a abertura só enquanto ela existe: um toque deixa tudo no lugar. */
+[data-estilo='traco']:has(> .abertura[data-pronta='true']:not([data-leve])) {
+  .traco-inicio .capa {
+    animation: traco-floresce 1200ms 1150ms var(--sai) backwards;
+  }
+
+  .traco-texto h1 {
+    animation: traco-surge 700ms 1300ms ease backwards;
+  }
+
+  .traco-pilula {
+    animation: traco-surge 550ms 1450ms ease backwards;
+  }
+}
+
+/* ---------- voo ---------- */
+
+.traco-voo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.traco-voo-flor {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  margin: -30px;
+  overflow: visible;
+}
+
+:is(.traco-voo, .traco-voo-flor) path {
+  fill: none;
+  stroke: var(--traco-coral);
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+/* ---------- tamanhos ---------- */
+
+@media (max-width: 900px) {
+  [data-estilo='traco'] .cartao:not([data-largo]) h3 {
+    font-size: 21px;
+  }
+}
+
+@media (max-width: 760px) {
+  .traco-texto h1 {
+    padding-top: 2vh;
+    font-size: calc(19vw * var(--letras));
+    line-height: 0.86;
+  }
+
+  .traco-pilula {
+    padding: 18px;
+    border-radius: 28px;
+    font-size: 17px;
+  }
+
+  .traco-pilula .botao {
+    width: 100%;
+  }
+
+  .traco-fila {
+    padding-top: 70px;
+  }
+}
+
+@keyframes traco-risca {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes traco-some {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes traco-surge {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes traco-floresce {
+  from {
+    clip-path: circle(0 at 50% 38%);
+  }
+
+  to {
+    clip-path: circle(130% at 50% 38%);
+  }
+}
+
+/* ---------- rodapé: a flor cujo caule vira a divisória ---------- */
+
+[data-estilo='traco'] {
+  .rodape-enfeite {
+    inset: auto var(--g) 50px;
+    height: 132px;
+    overflow: visible;
+  }
+
+  .rodape-enfeite svg {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 120px;
+    height: 132px;
+    fill: none;
+    stroke: var(--traco-coral);
+    stroke-width: 2;
+  }
+
+  .rodape-enfeite i {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 120px;
+    height: 2px;
+    background: var(--traco-coral);
+    transform-origin: 0 50%;
+  }
+
+  .rodape[data-enfeite] :is(path, circle) {
+    stroke-dasharray: 1;
+    animation: traco-rodape 420ms var(--atraso, 0ms) ease-out backwards paused;
+  }
+
+  .rodape[data-enfeite] .caule {
+    animation-duration: 400ms;
+    animation-delay: 350ms;
+  }
+
+  .rodape[data-enfeite] .folhinha {
+    animation-duration: 250ms;
+    animation-delay: 600ms;
+  }
+
+  .rodape[data-enfeite] i {
+    animation: traco-rodape-linha 450ms 750ms var(--sai) backwards paused;
+  }
+
+  .rodape[data-enfeite='pronto'] :is(path, circle, i) {
+    animation-play-state: running;
+  }
+
+  @media (min-width: 601px) {
+    .rodape {
+      --cima: 18px;
+      --baixo: 6px;
+
+      justify-items: center;
+      text-align: center;
+    }
+
+    .rodape-nome,
+    .rodape-dados {
+      max-width: min(640px, 100% - 288px);
+    }
+
+    .rodape-dados {
+      margin-top: 2px;
+    }
+
+    .rodape-contato {
+      margin-top: 12px;
+    }
+
+    .rodape-fim {
+      margin-top: 16px;
+    }
+  }
+
+  /* A flor passa para a direita, longe do texto. */
+  @media (max-width: 600px) {
+    .rodape {
+      --baixo: 8px;
+    }
+
+    .rodape-fim {
+      margin-top: 12px;
+    }
+
+    .rodape-enfeite {
+      bottom: 52px;
+      height: 92px;
+    }
+
+    .rodape-enfeite svg {
+      right: 0;
+      left: auto;
+      width: 84px;
+      height: 92px;
+      stroke-width: 2.9;
+      transform: scaleX(-1);
+    }
+
+    .rodape-enfeite i {
+      right: 84px;
+      left: 0;
+      transform-origin: 100% 50%;
+    }
+  }
+}
+
+@keyframes traco-rodape {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes traco-rodape-linha {
+  from {
+    transform: scaleX(0);
+  }
+}

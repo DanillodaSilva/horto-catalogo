@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { toast } from 'sonner'
 
-const PILULA = 'max-w-[92vw] rounded-full bg-texto px-[22px] py-3 text-center text-papel'
+const PILULA = 'max-w-[92vw] rounded-full bg-texto px-[22px] py-3 text-center font-bold text-papel'
 
 /** Aviso rápido, um de cada vez. Precisa de <Avisos /> na parte. */
 export function avisar(texto: string, duracaoMs = 2200) {

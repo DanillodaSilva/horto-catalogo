@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { type SyntheticEvent, useEffect, useRef, useState } from 'react'
-import { type FieldValues, type Path, useForm } from 'react-hook-form'
+import { type FieldValues, get, type Path, useForm } from 'react-hook-form'
 import { camposDoErro } from '../api/erros'
 import type { z } from '../config/zod'
 
@@ -34,6 +34,8 @@ export function useFormulario<E extends FieldValues, S>({
   const { register, clearErrors, setError, handleSubmit, reset, formState } = formulario
   const { errors, isDirty, isSubmitting, submitCount } = formState
   const [falha, setFalha] = useState<unknown>(null)
+  const erroDe = (nome: Path<E>) =>
+    (get(errors, nome) as { message?: string } | undefined)?.message
   const ref = useRef<HTMLFormElement>(null)
   const versaoNaTela = useRef(versao)
 
@@ -54,11 +56,11 @@ export function useFormulario<E extends FieldValues, S>({
     falha,
     mudou: isDirty,
     ocupado: isSubmitting,
-    erroDe: (nome: Path<E>) => errors[nome]?.message as string | undefined,
+    erroDe,
     /** Liga o campo ao formulário, com a mensagem de erro, que some quando a pessoa digita. */
     campo: (nome: Path<E>) => ({
       ...register(nome, { onChange: () => clearErrors(nome) }),
-      erro: errors[nome]?.message as string | undefined,
+      erro: erroDe(nome),
     }),
     /** Troca tudo pelos dados novos. */
     recomecar: (novos: E, novaVersao?: number) => {

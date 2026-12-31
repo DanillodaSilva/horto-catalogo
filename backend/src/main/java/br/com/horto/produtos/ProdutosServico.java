@@ -10,6 +10,7 @@ import br.com.horto.comum.web.Versoes;
 import br.com.horto.endereco.Lojas;
 import br.com.horto.midia.Midias;
 import br.com.horto.midia.TipoMidia;
+import br.com.horto.produtos.ProdutoRepositorio.FotoAtual;
 import br.com.horto.produtos.ProdutoRepositorio.PorLoja;
 import java.util.Collection;
 import java.util.List;
@@ -38,7 +39,8 @@ class ProdutosServico implements Produtos, ProdutosDaLoja, UsoDeMidia {
     }
 
     ProdutosPainel todos(long lojaId) {
-        return new ProdutosPainel(maisNovos(lojaId, LIMITE).stream().map(Produto::painel).toList(), LIMITE);
+        return new ProdutosPainel(maisNovos(lojaId, LIMITE).stream().map(Produto::painel).toList(), LIMITE,
+                lojas.campoExtra(lojaId));
     }
 
     /** A trava da loja vem primeiro: sem ela, dois cadastros ao mesmo tempo passariam do limite. */
@@ -57,7 +59,7 @@ class ProdutosServico implements Produtos, ProdutosDaLoja, UsoDeMidia {
     ProdutoPainel alterar(long lojaId, long id, ProdutoEntrada entrada) {
         Produto produto = exigir(lojaId, id);
         if (entrada.versao() == null) {
-            throw ErroApi.campo("versao", "Atualize a página.");
+            throw ErroApi.campo("versao", ProdutoEntrada.ATUALIZE);
         }
         Versoes.conferir(entrada.versao(), produto.versao());
         conferirFoto(lojaId, entrada.fotoId());
@@ -66,9 +68,8 @@ class ProdutosServico implements Produtos, ProdutosDaLoja, UsoDeMidia {
     }
 
     /** Vale o último toque, por isso não confere a versão. */
-    @Override
     @Transactional
-    public ProdutoPainel mudarVenda(long lojaId, long id, boolean aVenda) {
+    ProdutoPainel mudarVenda(long lojaId, long id, boolean aVenda) {
         Produto produto = exigir(lojaId, id);
         produto.mudarVenda(aVenda);
         return produto.painel();
@@ -84,6 +85,12 @@ class ProdutosServico implements Produtos, ProdutosDaLoja, UsoDeMidia {
     public List<ProdutoDoPedido> paraPedido(long lojaId, Collection<Long> ids) {
         return produtos.findByLojaIdAndExcluidoEmIsNullAndIdIn(lojaId, ids).stream()
                 .map(Produto::doPedido).toList();
+    }
+
+    @Override
+    public Map<Long, String> fotos(long lojaId, Collection<Long> ids) {
+        return ids.isEmpty() ? Map.of() : produtos.fotosDe(lojaId, ids).stream()
+                .collect(Collectors.toMap(FotoAtual::getId, FotoAtual::getMidiaId));
     }
 
     @Override

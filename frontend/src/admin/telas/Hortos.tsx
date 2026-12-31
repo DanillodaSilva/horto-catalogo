@@ -1,89 +1,72 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { mudarStatusDoHorto } from '../../api/admin'
 import { chaves } from '../../api/chaves'
 import { mensagemDoErro } from '../../api/erros'
-import { urlFoto } from '../../api/foto'
 import type { HortoResumo, HortosAdmin } from '../../api/tipos'
 import { avisar } from '../../componentes/avisar'
 import { Botao } from '../../componentes/Botao'
 import { Busca } from '../../componentes/Campo'
 import { Esqueleto } from '../../componentes/Carregando'
 import { Confirmacao } from '../../componentes/Confirmacao'
-import { estiloDoBotao } from '../../componentes/estilos'
-import { Icone } from '../../componentes/Icone'
-import { Logo } from '../../componentes/Logo'
-import { Numeros } from '../../componentes/Numeros'
+import { classes, estiloDoBotao } from '../../componentes/estilos'
 import { Selo } from '../../componentes/Selo'
-import { Tema } from '../../componentes/Tema'
 import { Vazio } from '../../componentes/Vazio'
 import { contar, normalizar, semHttps } from '../../util/texto'
 import { comHorto, consultaDosHortos } from '../consultas'
 import { Dados } from '../../gestao/Dados'
 import { useTituloDoAdmin } from '../useTituloDoAdmin'
+import { Vitrine } from '../Vitrine'
 
-const GRADE = 'mt-[22px] grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-[18px]'
-
-function Capa({ id }: { id: string | null }) {
-  const [quebrada, setQuebrada] = useState<string | null>(null)
-  if (!id || id === quebrada) return null
+function Numero({ quantos, um, varios }: { quantos: number; um: string; varios: string }) {
   return (
-    <img
-      src={urlFoto(id, 'pequena')}
-      alt=""
-      width={480}
-      height={480}
-      loading="lazy"
-      decoding="async"
-      className="absolute inset-0 size-full object-cover"
-      onError={() => setQuebrada(id)}
-    />
+    <p>
+      <b className="font-titulo block text-[30px]/[1.1]">{quantos}</b> {quantos === 1 ? um : varios}
+    </p>
   )
 }
 
-/** Com as cores, a letra e os cantos do próprio horto. */
 function Cartao({ horto, aoMudarStatus }: { horto: HortoResumo; aoMudarStatus: () => void }) {
-  const { id, nome, email, status, endereco, visual, produtos, pedidos } = horto
+  const { id, nome, status, endereco, visual, pedidosNoMes, vendasNoMes } = horto
   const noAr = status === 'ATIVA'
   return (
-    <li className="grid">
-      <Tema
-        visual={visual}
-        className="flex flex-col overflow-hidden rounded-caixa border border-linha bg-papel!"
-      >
-        <div className="relative flex h-[92px] flex-none items-end bg-faixa px-[18px]">
-          <Capa id={visual.capaId} />
-          <span className="relative translate-y-[22px]">
-            <Logo nome={nome} logoId={visual.logoId} tamanho="cartao" />
-          </span>
+    <li className={classes('g-horto', !noAr && 'g-pausada')}>
+      <div>
+        <Vitrine nome={nome} visual={visual} className="aspect-16/10" />
+        <span className="absolute top-4 left-4">
+          <Selo tom={noAr ? 'claro' : 'ruim'}>{noAr ? 'No ar' : 'Pausada'}</Selo>
+        </span>
+      </div>
+      <div className="px-6 pt-5 pb-6 max-[600px]:px-[18px]">
+        <h2 className="wrap-anywhere">{nome}</h2>
+        <p className="text-suave wrap-anywhere">{semHttps(endereco)}</p>
+        <div className="mt-4 mb-5 flex flex-wrap gap-x-[30px] gap-y-2" role="group" aria-label="Neste mês">
+          <Numero quantos={pedidosNoMes} um="pedido" varios="pedidos" />
+          <Numero quantos={vendasNoMes} um="venda" varios="vendas" />
         </div>
-        <div className="grid flex-1 content-start gap-2.5 px-[18px] pt-8 pb-[18px]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-h3 wrap-anywhere">{nome}</h2>
-            <Selo tom={noAr ? 'normal' : 'ruim'}>{noAr ? 'No ar' : 'Pausado'}</Selo>
-          </div>
-          <p className="font-semibold text-preco wrap-anywhere">{semHttps(endereco)}</p>
-          <p className="text-apoio text-suave wrap-anywhere">
-            {contar(produtos, 'produto', 'produtos')}, {contar(pedidos, 'pedido', 'pedidos')}
-            <br />
-            Login: {email}
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              to={`/hortos/${id}/visual`}
-              aria-label={`Mudar visual: ${nome}`}
-              className={estiloDoBotao()}
-            >
-              Mudar visual
-            </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to={`/hortos/${id}/visual`}
+            aria-label={`Mudar visual: ${nome}`}
+            className={estiloDoBotao()}
+          >
+            Mudar visual
+          </Link>
+          <Botao
+            variante="contorno"
+            aria-label={`${noAr ? 'Pausar' : 'Reativar'}: ${nome}`}
+            onClick={aoMudarStatus}
+          >
+            {noAr ? 'Pausar' : 'Reativar'}
+          </Botao>
+          <span className="flex flex-wrap gap-x-4">
             <a
               href={endereco}
               target="_blank"
               rel="noreferrer"
               aria-label={`Ver o site: ${nome}`}
-              className={estiloDoBotao('contorno')}
+              className={estiloDoBotao('texto')}
             >
               Ver o site
             </a>
@@ -94,17 +77,28 @@ function Cartao({ horto, aoMudarStatus }: { horto: HortoResumo; aoMudarStatus: (
             >
               Dados e acesso
             </Link>
-            <Botao
-              variante="texto"
-              aria-label={`${noAr ? 'Pausar' : 'Reativar'}: ${nome}`}
-              onClick={aoMudarStatus}
-            >
-              {noAr ? 'Pausar' : 'Reativar'}
-            </Botao>
-          </div>
+          </span>
         </div>
-      </Tema>
+      </div>
     </li>
+  )
+}
+
+function Soma({ resumo }: Pick<HortosAdmin, 'resumo'>) {
+  const itens = [
+    { valor: resumo.noAr, rotulo: resumo.noAr === 1 ? 'loja no ar' : 'lojas no ar' },
+    { valor: resumo.pedidosNoMes, rotulo: resumo.pedidosNoMes === 1 ? 'pedido no mês' : 'pedidos no mês' },
+    { valor: resumo.vendasNoMes, rotulo: resumo.vendasNoMes === 1 ? 'venda confirmada' : 'vendas confirmadas' },
+  ]
+  return (
+    <dl className="g-soma">
+      {itens.map(({ valor, rotulo }) => (
+        <div key={rotulo}>
+          <dt>{rotulo}</dt>
+          <dd>{valor}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -117,7 +111,7 @@ function MudarStatus({ horto, aoFechar }: { horto: HortoResumo; aoFechar: () => 
       // Uma leitura no meio do caminho traria o status antigo de volta.
       await cliente.cancelQueries({ queryKey: chaves.hortos })
       cliente.setQueryData<HortosAdmin>(chaves.hortos, (dados) => comHorto(dados, novo))
-      avisar(pausar ? `${horto.nome} foi pausado` : `${horto.nome} voltou ao ar`)
+      avisar(pausar ? `${horto.nome} está pausada` : `${horto.nome} voltou ao ar`)
       aoFechar()
     },
   })
@@ -166,23 +160,17 @@ function Lista({ dados: { resumo, hortos } }: { dados: HortosAdmin }) {
   }
   return (
     <>
-      <Numeros
-        itens={[
-          { valor: resumo.noAr, rotulo: 'no ar' },
-          { valor: resumo.pausados, rotulo: 'pausados' },
-          { valor: resumo.pedidosRecebidos, rotulo: 'pedidos recebidos' },
-        ]}
-      />
+      <Soma resumo={resumo} />
       {temBusca && (
-        <>
+        <div className="mb-6">
           <Busca rotulo="Buscar horto" valor={busca} aoMudar={setBusca} />
           <p className="sr-only" role="status">
             {contar(encontrados.length, 'horto', 'hortos')}
           </p>
-        </>
+        </div>
       )}
       {encontrados.length ? (
-        <ul className={GRADE}>
+        <ul className="g-hortos">
           {encontrados.map((um) => (
             <Cartao key={um.id} horto={um} aoMudarStatus={() => setEscolhido(um.id)} />
           ))}
@@ -196,26 +184,24 @@ function Lista({ dados: { resumo, hortos } }: { dados: HortosAdmin }) {
 }
 
 export function Hortos() {
-  useTituloDoAdmin('Meus hortos')
+  useTituloDoAdmin('Hortos')
   const consulta = useQuery(consultaDosHortos)
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1>Meus hortos</h1>
+      <div className="g-cabeca">
+        <h1>Cada horto, uma cara</h1>
         <Link to="/hortos/novo" className={estiloDoBotao()}>
-          <Icone de={Plus} />
-          Novo horto
+          Criar horto
         </Link>
       </div>
       <Dados
         consulta={consulta}
         esqueleto={
           <>
-            <Esqueleto className="my-[18px] h-[100px]" />
-            <div className={GRADE}>
-              <Esqueleto className="h-[330px]" />
-              <Esqueleto className="h-[330px]" />
-              <Esqueleto className="h-[330px]" />
+            <Esqueleto className="mb-7 h-[130px] rounded-[28px]" />
+            <div className="g-hortos">
+              <Esqueleto className="h-[460px] rounded-[28px]" />
+              <Esqueleto className="h-[460px] rounded-[28px]" />
             </div>
           </>
         }

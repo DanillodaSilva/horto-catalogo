@@ -6,6 +6,7 @@ import br.com.horto.comum.limite.LimiteUso;
 import br.com.horto.comum.tempo.Relogio;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
@@ -77,9 +78,15 @@ class MidiasServico implements Midias {
         Optional<Midia> midia = lojaId == null ? midias.findById(id) : midias.findByIdAndLojaId(id, lojaId);
         return midia
                 .filter(m -> tamanho.isPresent() && TamanhoFoto.de(m.tipo()).contains(tamanho.get()))
-                .map(m -> new FotoGuardada(m.formato(),
-                        new FileSystemResource(arquivos.caminho(m, tamanho.get()))))
+                .map(m -> new FotoGuardada(m.formato(), new FileSystemResource(arquivo(m, tamanho.get()))))
                 .filter(foto -> Files.isRegularFile(foto.arquivo().getFile().toPath()));
+    }
+
+    /** Foto enviada antes de existir a {@code media} não tem esse arquivo: vale a {@code grande}. */
+    private Path arquivo(Midia midia, TamanhoFoto tamanho) {
+        Path arquivo = arquivos.caminho(midia, tamanho);
+        return tamanho == TamanhoFoto.MEDIA && !Files.isRegularFile(arquivo)
+                ? arquivos.caminho(midia, TamanhoFoto.GRANDE) : arquivo;
     }
 
     private FotoTratada tratarNaVez(MultipartFile arquivo, TipoMidia tipo) {

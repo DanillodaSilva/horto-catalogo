@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import java.util.Locale;
 
-/** As 7 cores da loja, sempre como {@code #rrggbb} em minúsculas. */
+/** As 8 cores da loja, sempre como {@code #rrggbb} em minúsculas. */
 public record Cores(
         @NotNull(message = INVALIDA) @Pattern(regexp = FORMATO, message = INVALIDA) String fundo,
         @NotNull(message = INVALIDA) @Pattern(regexp = FORMATO, message = INVALIDA) String papel,
@@ -12,7 +12,8 @@ public record Cores(
         @NotNull(message = INVALIDA) @Pattern(regexp = FORMATO, message = INVALIDA) String botao,
         @NotNull(message = INVALIDA) @Pattern(regexp = FORMATO, message = INVALIDA) String preco,
         @NotNull(message = INVALIDA) @Pattern(regexp = FORMATO, message = INVALIDA) String texto,
-        @NotNull(message = INVALIDA) @Pattern(regexp = FORMATO, message = INVALIDA) String contorno) {
+        @NotNull(message = INVALIDA) @Pattern(regexp = FORMATO, message = INVALIDA) String contorno,
+        @NotNull(message = INVALIDA) @Pattern(regexp = FORMATO, message = INVALIDA) String abertura) {
 
     private static final String FORMATO = "#[0-9a-f]{6}";
     private static final String INVALIDA = "Escolha uma cor válida.";
@@ -25,6 +26,7 @@ public record Cores(
         preco = minusculas(preco);
         texto = minusculas(texto);
         contorno = minusculas(contorno);
+        abertura = minusculas(abertura);
     }
 
     private static String minusculas(String cor) {

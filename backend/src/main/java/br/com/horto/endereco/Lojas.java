@@ -16,6 +16,9 @@ public interface Lojas {
 
     Map<Long, VisualDados> visuais(Collection<Long> lojaIds);
 
+    /** Marcação de produto que o estilo da loja usa; nulo se nenhuma. */
+    CampoExtra campoExtra(long lojaId);
+
     LojaDados criar(NovaLoja nova);
 
     LojaDados alterarDados(long lojaId, DadosLoja dados, int versao);

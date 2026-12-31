@@ -24,7 +24,7 @@ export function ComHorto({
     return (
       <Vazio principal titulo="Este horto não existe">
         <Link to="/" className={estiloDoBotao()}>
-          Meus hortos
+          Hortos
         </Link>
       </Vazio>
     )

@@ -45,6 +45,11 @@ public class Navegador {
         return outro;
     }
 
+    public Navegador sem(String cookie) {
+        cookies.remove(cookie);
+        return this;
+    }
+
     public String cookie(String nome) {
         return cookies.containsKey(nome) ? cookies.get(nome).getValue() : null;
     }

@@ -35,7 +35,13 @@ function DadosDaLoja({
     versao: horto.versao,
     campos: CAMPOS_DA_LOJA,
     enviar: async (dados, versao) => {
-      const salvo = await alterarHorto(horto.id, { ...dados, versao: versao ?? horto.versao })
+      const salvo = await alterarHorto(horto.id, {
+        nome: dados.nome,
+        cidade: dados.cidade,
+        whatsapp: dados.whatsapp,
+        email: dados.email,
+        versao: versao ?? horto.versao,
+      })
       recomecar(valoresDosDados(salvo), salvo.versao)
       mudarHorto(cliente, horto.id, salvo)
       avisar('Dados salvos')
@@ -116,7 +122,7 @@ function Acesso({
       {senha && (
         <div
           role="status"
-          className="grid justify-items-start gap-3.5 rounded-loja bg-faixa p-[18px]"
+          className="grid justify-items-start gap-3.5 rounded-[22px] bg-faixa p-[18px] text-texto-faixa"
         >
           <SenhaProvisoria senha={senha} aoCopiar={aoCopiar} />
           <Botao icone={Copy} onClick={() => void copiarAcesso(senha)}>
@@ -158,10 +164,10 @@ function Conteudo({
   const [copiou, setCopiou] = useState(false)
   const senhaSolta = senha !== null && !copiou
   return (
-    <div className="mx-auto grid max-w-estreita gap-[18px]">
+    <div className="grid max-w-estreita gap-[18px]">
       <div>
-        <Voltar para="/">Meus hortos</Voltar>
-        <h1 className="wrap-anywhere">Dados do {horto.nome}</h1>
+        <Voltar para="/">Hortos</Voltar>
+        <h1 className="wrap-anywhere">Dados de {horto.nome}</h1>
       </div>
       <DadosDaLoja horto={horto} aoMudar={setMudou} />
       <Acesso

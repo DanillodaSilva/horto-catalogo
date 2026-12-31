@@ -79,7 +79,7 @@ class PedidosTest extends BaseApi {
                 .andExpect(jsonPath("$.datas.ultima").value(relogio.hoje().plusDays(60).toString()))
                 .andExpect(jsonPath("$.produtos[0].id").value(vaso))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(corpo).contains("\"logoId\":null", "\"fotoId\":null")
+        assertThat(corpo).contains("\"logoId\":null", "\"fotoId\":null", "\"clube\":null")
                 .doesNotContain(horto.email(), "\"versao\"", "criadoEm");
     }
 
@@ -92,7 +92,9 @@ class PedidosTest extends BaseApi {
                 .andExpect(jsonPath("$.itens[0].subtotalCentavos").value(43800))
                 .andExpect(jsonPath("$.itens[1].precoCentavos").value(3990))
                 .andExpect(jsonPath("$.dataDesejada").value(primeira.toString()))
-                .andExpect(jsonPath("$.modalidade").value("ENTREGA"));
+                .andExpect(jsonPath("$.periodo").value("MANHA"))
+                .andExpect(jsonPath("$.modalidade").value("ENTREGA"))
+                .andExpect(content().string(containsString("\"clube\":null")));
         site.post(PUBLICO, exemplo()).andExpect(jsonPath("$.numero").value(2));
         painel.get(PAINEL).andExpect(jsonPath("$.pedidos[0].numero").value(2))
                 .andExpect(jsonPath("$.pedidos[1].itens[0].nome").value("Peônias com eucalipto"))
@@ -166,8 +168,10 @@ class PedidosTest extends BaseApi {
         invalido("chave", null, "chave");
         invalido("dataDesejada", null, "dataDesejada");
         invalido("modalidade", null, "modalidade");
+        invalido("periodo", null, "periodo");
         invalido("totalVistoCentavos", null, "totalVistoCentavos");
-        for (Object[] caso : new Object[][] {{"dataDesejada", "2027-02-30"}, {"modalidade", "CORREIO"}}) {
+        for (Object[] caso : new Object[][] {{"dataDesejada", "2027-02-30"}, {"modalidade", "CORREIO"},
+                {"periodo", "NOITE"}, {"periodo", 0}}) {
             site.post(PUBLICO, com((String) caso[0], caso[1])).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.codigo").value("REQUISICAO_INVALIDA"));
         }
@@ -219,8 +223,7 @@ class PedidosTest extends BaseApi {
     void pedidoGuardaNomeEPrecoERepeteSemRevalidar() throws Exception {
         Map<String, Object> pedido = exemplo();
         site.post(PUBLICO, pedido).andExpect(status().isCreated());
-        painel.put("/api/painel/produtos/" + peonias, Map.of("nome", "Outro nome", "categoria", "BUQUES",
-                "precoCentavos", 1, "versao", 0)).andExpect(status().isOk());
+        painel.put("/api/painel/produtos/" + peonias, comVersao(novoProduto("Outro nome", 1), 0)).andExpect(status().isOk());
         painel.delete("/api/painel/produtos/" + vaso).andExpect(status().isNoContent());
 
         pedido.put("chave", pedido.get("chave").toString().toUpperCase());
@@ -270,11 +273,18 @@ class PedidosTest extends BaseApi {
         String cartao = "CARTAO-" + UUID.randomUUID();
         String telefone = "5500977776666";
         String ip = "203.0.113.77";
-        Map<String, Object> pedido = com("cartao", cartao);
-        pedido.put("telefone", telefone);
         site.comIp(ip);
-        site.post(PUBLICO, pedido).andExpect(status().isCreated())
-                .andExpect(content().string(not(containsString(cartao))));
+        for (String campo : List.of("cartao", "nome", "telefone", "endereco")) {
+            String valor = campo.equals("telefone") ? telefone : cartao;
+            recusadoSemCitar(com(campo, valor), campo, valor);
+        }
+        // Também dentro do item e da assinatura.
+        recusadoSemCitar(com("itens", List.of(Map.of("produtoId", peonias, "quantidade", 1, "recado", cartao))),
+                "recado", cartao);
+        recusadoSemCitar(com("clube", Map.of("tamanho", "M", "ritmo", "MENSAL", "vistoCentavos", 1, "fone",
+                telefone)), "fone", telefone);
+        assertThat(gravados()).isZero();
+        site.post(PUBLICO, exemplo()).andExpect(status().isCreated());
         site.post(PUBLICO, "{\"cartao\":\"" + cartao + "\", quebrado " + telefone).andExpect(status().isBadRequest());
         site.post(PUBLICO + "?t=" + telefone, com("modalidade", cartao)).andExpect(status().isBadRequest())
                 .andExpect(content().string(not(containsString(cartao))));
@@ -290,6 +300,14 @@ class PedidosTest extends BaseApi {
             }
         }
         assertThat(saida.getAll()).doesNotContain(cartao, telefone, ip);
+    }
+
+    private void recusadoSemCitar(Map<String, Object> pedido, String campo, String valor) throws Exception {
+        site.post(PUBLICO, pedido).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("REQUISICAO_INVALIDA"))
+                .andExpect(jsonPath("$.campos").isEmpty())
+                .andExpect(content().string(not(containsString(valor))))
+                .andExpect(content().string(not(containsString(campo + "\""))));
     }
 
     @Test
@@ -463,8 +481,12 @@ class PedidosTest extends BaseApi {
     }
 
     private long produto(Navegador quem, String nome, long preco) throws Exception {
-        return ler(quem.post("/api/painel/produtos", Map.of("nome", nome, "categoria", "BUQUES", "precoCentavos",
-                preco)).andExpect(status().isCreated())).at("/id").asLong();
+        return ler(quem.post("/api/painel/produtos", novoProduto(nome, preco)).andExpect(status().isCreated())).at("/id").asLong();
+    }
+
+    private static Map<String, Object> comVersao(Map<String, Object> dados, int versao) {
+        dados.put("versao", versao);
+        return dados;
     }
 
     private Map<String, Object> exemplo() {
@@ -476,7 +498,9 @@ class PedidosTest extends BaseApi {
         pedido.put("chave", UUID.randomUUID());
         pedido.put("itens", itens(peonias, 2, vaso, 1));
         pedido.put("dataDesejada", primeira);
+        pedido.put("periodo", "MANHA");
         pedido.put("modalidade", "ENTREGA");
+        pedido.put("clube", null);
         pedido.put("totalVistoCentavos", 47790);
         pedido.put(campo, valor);
         return pedido;

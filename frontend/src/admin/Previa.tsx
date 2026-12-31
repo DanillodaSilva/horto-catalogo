@@ -1,25 +1,34 @@
+import { useState } from 'react'
 import type { HortoDetalhe, Visual } from '../api/tipos'
-import { PaginaInicial } from '../loja/PaginaInicial'
+import { Chips } from '../componentes/Chips'
+import { estiloDoBotao } from '../componentes/estilos'
+import { PreviaDaLoja } from '../loja/PreviaDaLoja'
 import { PRODUTOS_DE_EXEMPLO } from './exemplos'
 
-/** O site do horto com o visual que está no formulário. São os mesmos componentes do site. */
+const TELAS = [
+  { valor: 'CELULAR', rotulo: 'Celular' },
+  { valor: 'COMPUTADOR', rotulo: 'Computador' },
+] as const
+
+/** A loja de verdade com o visual que está no formulário. Em telas estreitas, presa no alto. */
 export function Previa({ horto, visual }: { horto: HortoDetalhe; visual: Visual }) {
-  const { nome, cidade, whatsapp, diasSemana, produtosPrevia } = horto
+  const [tela, setTela] = useState<(typeof TELAS)[number]['valor']>('CELULAR')
+  const { nome, cidade, whatsapp, diasSemana, produtosPrevia, endereco } = horto
   const temProdutos = produtosPrevia.length > 0
+  const celular = tela === 'CELULAR'
   return (
-    <div className="max-editor:sticky max-editor:top-[62px] max-editor:z-3 max-editor:order-first max-editor:bg-fundo max-editor:pt-2 max-editor:pb-3 editor:sticky editor:top-[84px]">
-      <p className="mx-auto mb-2.5 text-center text-apoio text-suave max-editor:hidden">
-        Prévia ao vivo{temProdutos ? '' : ', com produtos de exemplo'}
-      </p>
-      <div
-        role="region"
-        aria-label="Prévia do site"
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- rola sozinha: o teclado precisa alcançar.
-        tabIndex={0}
-        className="sem-barra-de-rolagem relative mx-auto h-[min(300px,38vh)] w-full max-w-[390px] overflow-y-auto rounded-[24px] border-6 border-papel shadow-[0_0_0_1px_var(--linha),0_14px_34px_#46372930] editor:h-[min(700px,calc(100vh-170px))] editor:rounded-[32px] editor:border-8"
-      >
-        <PaginaInicial
-          previa
+    <section aria-label="Prévia da loja" className="g-previa">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <Chips rotulo="Tamanho da prévia" opcoes={TELAS} valor={tela} aoMudar={setTela} />
+        <a href={endereco} target="_blank" rel="noreferrer" className={estiloDoBotao('texto')}>
+          Ver a loja
+        </a>
+      </div>
+      <div className={celular ? 'g-tela g-tela-celular' : 'g-tela'}>
+        <PreviaDaLoja
+          key={tela}
+          largura={celular ? 390 : 1280}
+          altura={celular ? 740 : 800}
           loja={{
             nome,
             cidade,
@@ -27,9 +36,16 @@ export function Previa({ horto, visual }: { horto: HortoDetalhe; visual: Visual 
             diasSemana,
             visual,
             produtos: temProdutos ? produtosPrevia : PRODUTOS_DE_EXEMPLO,
+            // A administração não recebe a oferta de assinatura da loja.
+            clube: null,
           }}
         />
       </div>
-    </div>
+      {!temProdutos && (
+        <p className="mt-2.5 text-center text-apoio text-suave max-[1100px]:sr-only">
+          Com produtos de exemplo
+        </p>
+      )}
+    </section>
   )
 }

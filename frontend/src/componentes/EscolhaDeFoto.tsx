@@ -43,14 +43,21 @@ function CampoDeArquivo({
 
 function ErroDaFoto({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} role="alert" className="text-mini text-erro">
+    <p id={id} role="alert" className="text-mini font-semibold text-erro">
       {children}
     </p>
   )
 }
 
 /** Área grande, com a foto do produto. */
-export function EscolhaDeFoto({ fotoId, ...envio }: Props) {
+export function EscolhaDeFoto({
+  fotoId,
+  className,
+  ...envio
+}: Props & {
+  /** Medidas do quadro. */
+  className?: string
+}) {
   const { enviando, erro, previa, escolher, tentarDeNovo } = useEnvioDeFoto({
     ...envio,
     tipo: 'foto',
@@ -59,7 +66,13 @@ export function EscolhaDeFoto({ fotoId, ...envio }: Props) {
   const imagem = previa ?? (fotoId && urlFoto(fotoId, 'grande'))
   return (
     <div className="grid gap-[7px]">
-      <div className="relative grid min-h-[220px] place-items-center overflow-hidden rounded-loja border-[1.5px] border-dashed border-contorno bg-fundo has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-preco">
+      <div
+        className={classes(
+          'relative grid min-h-[220px] place-items-center overflow-hidden rounded-[22px] border-[1.5px] border-dashed border-contorno bg-papel',
+          'has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-preco',
+          className,
+        )}
+      >
         {imagem && (
           <img
             src={imagem}
@@ -71,7 +84,7 @@ export function EscolhaDeFoto({ fotoId, ...envio }: Props) {
         )}
         <span
           role="status"
-          className="relative flex min-h-11 items-center gap-2 rounded-full bg-papel px-4 py-[9px]"
+          className="relative flex min-h-11 items-center gap-2 rounded-full bg-papel px-4 py-[9px] font-bold"
         >
           <Icone
             de={enviando ? LoaderCircle : Camera}

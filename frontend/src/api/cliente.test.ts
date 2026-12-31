@@ -3,7 +3,7 @@ import { buscarEu, entrar, sair } from './acesso'
 import { configurarAcesso, ErroApi, ErroSemInternet } from './cliente'
 import { camposDoErro, mensagemDoErro } from './erros'
 import { ErroFoto, medidasReduzidas, reduzirFoto } from './foto'
-import { alterarProduto, criarProduto, enviarFotoDeProduto, listarPedidos, listarProdutos } from './painel'
+import { alterarProduto, criarProduto, enviarFotoDeProduto, listarPedidos, listarPedidosNovos, listarProdutos } from './painel'
 import { criarPedido } from './publico'
 
 const rede = vi.fn<typeof fetch>()
@@ -17,6 +17,9 @@ const PRODUTO = {
   tamanho: null,
   cuidados: null,
   fotoId: null,
+  ocasioes: [],
+  luz: [],
+  cor: null,
 }
 
 function json(status: number, corpo?: unknown) {
@@ -129,7 +132,9 @@ it('entrega os campos e os dados do conflito', async () => {
     chave: 'c',
     itens: [],
     dataDesejada: '2027-01-12',
+    periodo: 'MANHA',
     modalidade: 'RETIRADA',
+    clube: null,
     totalVistoCentavos: 2,
   }).catch((e: unknown) => e)
   expect(conflito).toMatchObject({ codigo: 'PRECO_MUDOU', dados: { totalCentavos: 1 } })
@@ -167,4 +172,14 @@ it('reduz sem ampliar nem deformar e recusa SVG', async () => {
   expect(medidasReduzidas(300, 200, 1600)).toEqual({ largura: 300, altura: 200 })
   const svg = new File(['<svg/>'], 'a.svg', { type: 'image/svg+xml' })
   await expect(reduzirFoto(svg, 'foto')).rejects.toBeInstanceOf(ErroFoto)
+})
+
+it('pedidos novos têm limite próprio, e o erro diz que demorou', async () => {
+  const limite = vi.spyOn(AbortSignal, 'timeout')
+  rede.mockRejectedValueOnce(new DOMException('x', 'TimeoutError'))
+  await expect(listarPedidosNovos()).rejects.toMatchObject({ name: 'ErroSemInternet', demorou: true })
+  expect(limite).toHaveBeenLastCalledWith(8_000)
+  rede.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+  await expect(listarProdutos()).rejects.toMatchObject({ demorou: false })
+  expect(limite).toHaveBeenLastCalledWith(30_000)
 })

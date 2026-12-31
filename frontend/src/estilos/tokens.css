@@ -1,29 +1,41 @@
-/* Variáveis de cor, letra e canto. Padrão: combinação Jardim.
+/* Variáveis de cor, letra e canto. Padrão: a base da gestão (painel, administração e
+   páginas do sistema; docs/design.md, 5.1).
    O tema de uma loja troca só as variáveis de base, com style.setProperty:
-   - no site, em document.documentElement (assim diálogos e avisos também recebem);
-   - na prévia e nos cartões do admin, em um elemento com a classe "tema". */
+   - no site e na prévia, na raiz do documento de cada um;
+   - nos cartões do admin, em um elemento com a classe "tema". */
 
 :root {
-  --fundo: #faf5e6;
-  --papel: #fffdf6;
-  --faixa: #e1ebd3;
-  --botao: #c3d8ae;
-  --preco: #4d693b;
-  --texto: #463729;
-  --contorno: #b58e62;
+  --fundo: #f7f3ea;
+  --papel: #ffffff;
+  --faixa: #dcebcf;
+  --botao: #16301f;
+  --preco: #2c7a3f;
+  --texto: #1d2b20;
+  --contorno: #7f8a7d;
+  --abertura: #16301f;
 
-  /* Calculada em tema/: --texto ou --papel, a que tiver mais contraste com --botao. */
-  --texto-botao: #463729;
+  /* Calculadas em tema/: entre texto, papel e abertura, a de maior contraste. */
+  --texto-botao: #ffffff;
+  --texto-faixa: #1d2b20;
+  --texto-preco: #ffffff;
+  --texto-abertura: #ffffff;
 
   --cantos: 14px;
   --letra-titulo: "Gilda Display";
+  --peso-titulo: 400;
+  --peso-marca: 400;
 
-  /* Iguais em todas as lojas. */
-  --erro: #9c3d2c;
-  --erro-claro: #f8e2da;
+  --erro: #a3261d;
+  --erro-claro: #fbe9e6;
+  --borda-erro: #a3261d;
+
+  /* Só da gestão. */
+  --sol: #ffd34e;
+  --rosa: #f6b7c1;
+  --texto-rosa: #46101f;
 
   /* Margem lateral das páginas. 100cqi é a largura do contêiner mais próximo
-     (a prévia tem o dela) ou, sem contêiner, a da janela. */
+     ou, sem contêiner, a da janela. */
   --margem: max(
     16px,
     env(safe-area-inset-left, 0px),
@@ -33,9 +45,10 @@
 }
 
 /* Derivadas. Precisam ser declaradas de novo em ".tema": um color-mix declarado
-   só em :root já chega calculado aos filhos e ignoraria as cores da prévia. */
+   só em :root já chega calculado aos filhos e ignoraria as cores do cartão. */
 :root,
 .tema {
-  --suave: color-mix(in srgb, var(--texto) 80%, var(--fundo));
+  --suave: color-mix(in srgb, var(--texto) 72%, var(--fundo));
   --linha: color-mix(in srgb, var(--contorno) 34%, var(--fundo));
+  --borda-campo: color-mix(in srgb, var(--texto) 50%, var(--papel));
 }

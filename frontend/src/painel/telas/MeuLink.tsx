@@ -1,113 +1,85 @@
 import { useQuery } from '@tanstack/react-query'
-import { Copy } from 'lucide-react'
-import { chaves } from '../../api/chaves'
-import { buscarLink } from '../../api/painel'
 import type { LinkPainel } from '../../api/tipos'
-import { avisarCopia } from '../../componentes/avisar'
+import { avisar } from '../../componentes/avisar'
 import { Botao } from '../../componentes/Botao'
 import { Esqueleto } from '../../componentes/Carregando'
-import { duas, estiloDoBotao } from '../../componentes/estilos'
+import { estiloDoBotao } from '../../componentes/estilos'
 import { Foto } from '../../componentes/Foto'
-import { Logo } from '../../componentes/Logo'
-import { Tema } from '../../componentes/Tema'
+import { Dados } from '../../gestao/Dados'
 import { copiar } from '../../util/copiar'
 import { semHttps } from '../../util/texto'
-import { Dados } from '../../gestao/Dados'
+import { consultaDoLink } from '../consultas'
 import { useTituloDoPainel } from '../useTituloDoPainel'
 
-/** Imita o perfil do Instagram: por isso as cores e a letra são as de lá, não as da loja. */
-function ExemploDePerfil({ link }: { link: LinkPainel }) {
-  const fotos = [0, 1, 2].map((posicao) => link.fotos[posicao] ?? null)
+/** Imita o perfil do Instagram: por isso as cores são as de lá. */
+function ExemploDePerfil({ link: { endereco, nome, fotos } }: { link: LinkPainel }) {
+  const mostrado = semHttps(endereco)
   return (
-    <div aria-hidden="true">
-      <Tema
-        visual={link.visual}
-        className="grid max-w-[390px] gap-3 overflow-hidden rounded-caixa border border-[#ddd] bg-[#fff]! p-[22px] font-[system-ui,sans-serif] text-[15px]/[1.45] text-[#222]! wrap-anywhere"
-      >
-        <div className="flex items-center gap-[18px]">
-          <Logo nome={link.nome} logoId={link.visual.logoId} tamanho="perfil" />
-          <div>
-            <b>{link.nome}</b>
-            {link.cidade && <p>{link.cidade}</p>}
-          </div>
+    <div aria-hidden="true" className="g-celular text-[#222] wrap-anywhere">
+      <div>
+        <div className="grid grid-cols-[78px_minmax(0,1fr)] items-center gap-x-4 gap-y-1 px-5 pb-[18px]">
+          <Foto
+            id={fotos[0] ?? null}
+            alt=""
+            tamanho="pequena"
+            className="row-span-2 size-[78px] rounded-full"
+          />
+          <b className="self-end">{mostrado.split('.')[0]}</b>
+          <span className="self-start">{nome}</span>
+          <span className="col-span-2 mt-2 font-bold text-[#0a4b9c]">{mostrado}</span>
         </div>
-        <div>
-          <p>{link.frase}</p>
-          <p className="font-semibold text-[#24508c]">{semHttps(link.endereco)}</p>
-        </div>
-        <div className="-mx-[22px] mt-1 -mb-[22px] grid grid-cols-3 gap-[3px]">
-          {fotos.map((id, posicao) => (
-            <Foto key={posicao} id={id} alt="" tamanho="pequena" className="aspect-square" />
+        <div className="grid grid-cols-3 gap-0.5">
+          {[0, 1, 2, 3, 4, 5].map((posicao) => (
+            <Foto
+              key={posicao}
+              id={fotos[posicao] ?? null}
+              alt=""
+              tamanho="pequena"
+              className="aspect-square"
+            />
           ))}
         </div>
-      </Tema>
+      </div>
     </div>
   )
 }
 
 function Conteudo({ link }: { link: LinkPainel }) {
+  async function copiarLink() {
+    if (await copiar(link.endereco)) avisar('Link copiado')
+    else avisar('Copie o endereço ao lado', 6000)
+  }
   return (
-    <div className={duas}>
-      <div className="grid gap-5">
-        <div className="grid gap-3.5 rounded-loja bg-faixa p-[18px]">
-          <p className="text-apoio text-suave">Este é o endereço da sua loja</p>
-          <p className="text-[clamp(18px,3cqi,23px)] font-semibold wrap-anywhere">
-            {semHttps(link.endereco)}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Botao
-              icone={Copy}
-              onClick={() =>
-                void copiar(link.endereco).then((copiou) => avisarCopia(copiou, 'Link copiado'))
-              }
-            >
-              Copiar link
-            </Botao>
-            <a
-              href={link.endereco}
-              target="_blank"
-              rel="noreferrer"
-              className={estiloDoBotao('contorno')}
-            >
-              Ver como cliente
-            </a>
-          </div>
-        </div>
-        <h2 className="text-h3">Como pôr no Instagram</h2>
-        <ol className="grid list-decimal gap-1.5 pl-[22px]">
-          <li>Toque em Copiar link.</li>
-          <li>No Instagram, abra seu perfil e toque em Editar perfil.</li>
-          <li>Em Links, cole o endereço e salve.</li>
-        </ol>
-        <p className="text-apoio text-suave">
-          O link é só a vitrine. Seu login e sua senha nunca vão para o Instagram.
+    <>
+      <div className="my-[26px] flex flex-wrap items-center gap-2.5 rounded-[22px] bg-faixa py-3.5 pr-3.5 pl-6 text-texto-faixa">
+        <p className="flex-[1_1_240px] text-[20px] font-bold wrap-anywhere">
+          {semHttps(link.endereco)}
         </p>
+        <Botao onClick={() => void copiarLink()}>Copiar link</Botao>
+        <a href={link.endereco} target="_blank" rel="noreferrer" className={estiloDoBotao('contorno')}>
+          Ver como cliente
+        </a>
       </div>
-      <div className="grid gap-2.5">
-        <p className="text-apoio text-suave">Exemplo de como fica no perfil</p>
-        <ExemploDePerfil link={link} />
-      </div>
-    </div>
+      <p>No Instagram: Editar perfil, Links, Adicionar link externo. Cole e salve.</p>
+      <p className="mt-2 text-apoio text-suave">
+        O link é só a vitrine. Seu login e sua senha nunca vão para o Instagram.
+      </p>
+    </>
   )
 }
 
 export function MeuLink() {
   useTituloDoPainel('Meu link')
-  const consulta = useQuery({ queryKey: chaves.link, queryFn: buscarLink })
+  const consulta = useQuery(consultaDoLink)
   return (
-    <>
-      <h1>Meu link</h1>
-      <Dados
-        consulta={consulta}
-        esqueleto={
-          <div className={duas}>
-            <Esqueleto className="h-[170px]" />
-            <Esqueleto className="h-[300px]" />
-          </div>
-        }
-      >
-        {(link) => <Conteudo link={link} />}
-      </Dados>
-    </>
+    <div className="g-link">
+      <div>
+        <h1>Seu link é a sua vitrine</h1>
+        <Dados consulta={consulta} esqueleto={<Esqueleto className="mt-[26px] h-[74px] rounded-[22px]" />}>
+          {(link) => <Conteudo link={link} />}
+        </Dados>
+      </div>
+      {consulta.data && <ExemploDePerfil link={consulta.data} />}
+    </div>
   )
 }
