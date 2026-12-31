@@ -142,6 +142,7 @@ class PlanosMigrationTest extends BaseIntegracao {
             conexao.setAutoCommit(false);
             var sessao = new JdbcTemplate(new SingleConnectionDataSource(conexao, true));
             sessao.execute("SET timestamp = " + agora.getEpochSecond());
+            sessao.update("DELETE FROM cobranca");
             sessao.update("DELETE FROM assinatura");
 
             sessao.update(comando);
