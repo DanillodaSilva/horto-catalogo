@@ -1187,3 +1187,404 @@ export function PreviaDaLoja(p: { loja: LojaDaPagina; largura: 390 | 1280; altur
 - `validate` com `SET` e `ENUM` (8), deslocamento de `TIME` (9), nome do logger do Hibernate (11), `<style>` do Sonner e do Radix (5.3), filtros de log do Caddy (13), aviso do Actuator para o id escolhido, tempo máximo do JNDI e preload aproveitado pelo `fetch`.
 - React Router 8, TypeScript 7 e Caddy `on_demand_tls` não foram consultados. Nenhum código Java ou TypeScript deste documento foi compilado.
 
+## Vendas
+
+Release 1 (1.1.0) em detalhe; 2 e 3 resumidas em V7 e V8. "MP" = Mercado Pago. Mudam seções anteriores: 1.2 e 1.3 (rota do aviso e 64 KB), 2.1 (erros), 2.2 (`Eu`) e 3.3 (`Lojas`). "Assinatura" aqui é a mensalidade do horto; a de flores é `clube`.
+
+### V1. Banco: `V8__planos_e_mensalidade.sql`
+```sql
+CREATE TABLE plano (
+  codigo ENUM('BASICO','VENDAS','COMPLETO') NOT NULL,
+  preco_centavos BIGINT NOT NULL,
+  versao INT NOT NULL DEFAULT 0,
+  CONSTRAINT pk_plano PRIMARY KEY (codigo),
+  CONSTRAINT ck_plano_preco CHECK (preco_centavos BETWEEN 100 AND 1000000)
+) ENGINE=InnoDB;
+INSERT INTO plano (codigo, preco_centavos) VALUES ('BASICO', 9900), ('VENDAS', 19900), ('COMPLETO', 34900);
+
+-- proximo_vencimento é o da primeira mensalidade ainda não paga, sempre de 1 a 28.
+CREATE TABLE assinatura (
+  loja_id BIGINT NOT NULL,
+  plano ENUM('BASICO','VENDAS','COMPLETO') NOT NULL,
+  preco_centavos BIGINT NOT NULL,
+  status ENUM('CORTESIA','AGUARDANDO','EM_DIA','ATRASADA','FECHADA','CANCELADA') NOT NULL,
+  cortesia_ate DATE NULL,
+  proximo_vencimento DATE NOT NULL,
+  mp_assinatura_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  mp_situacao ENUM('PENDENTE','AUTORIZADA','PAUSADA','CANCELADA') NULL,
+  mp_valor_centavos BIGINT NULL,
+  mp_conferida_em DATETIME(6) NULL,
+  versao INT NOT NULL DEFAULT 0,
+  CONSTRAINT pk_assinatura PRIMARY KEY (loja_id),
+  CONSTRAINT uk_assinatura_mp UNIQUE (mp_assinatura_id),
+  CONSTRAINT fk_assinatura_loja FOREIGN KEY (loja_id) REFERENCES loja (id),
+  CONSTRAINT ck_assinatura_preco CHECK (preco_centavos BETWEEN 100 AND 1000000),
+  CONSTRAINT ck_assinatura_dia CHECK (DAYOFMONTH(proximo_vencimento) <= 28),
+  CONSTRAINT ck_assinatura_cortesia CHECK (
+    (status <> 'CORTESIA' OR cortesia_ate IS NOT NULL)
+    AND (cortesia_ate IS NULL OR cortesia_ate < proximo_vencimento)),
+  CONSTRAINT ck_assinatura_mp CHECK (
+    (mp_assinatura_id IS NULL AND mp_situacao IS NULL AND mp_valor_centavos IS NULL)
+    OR (mp_assinatura_id IS NOT NULL AND mp_situacao IS NOT NULL AND mp_valor_centavos IS NOT NULL)),
+  INDEX ix_assinatura_vencimento (status, proximo_vencimento)
+) ENGINE=InnoDB;
+
+CREATE TABLE cobranca (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  loja_id BIGINT NOT NULL,
+  competencia CHAR(7) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  valor_centavos BIGINT NOT NULL,
+  vencimento DATE NOT NULL,
+  status ENUM('ABERTA','PAGA','FALHOU','CANCELADA') NOT NULL DEFAULT 'ABERTA',
+  forma ENUM('MERCADO_PAGO','MANUAL') NULL,
+  mp_pagamento_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  recebido_centavos BIGINT NULL,
+  pago_em DATETIME(6) NULL,
+  alerta ENUM('VALOR_DIFERENTE','ADIANTADA') NULL,
+  criada_em DATETIME(6) NOT NULL,
+  CONSTRAINT pk_cobranca PRIMARY KEY (id),
+  CONSTRAINT uk_cobranca_competencia UNIQUE (loja_id, competencia),
+  CONSTRAINT uk_cobranca_mp UNIQUE (mp_pagamento_id),
+  CONSTRAINT fk_cobranca_assinatura FOREIGN KEY (loja_id) REFERENCES assinatura (loja_id),
+  CONSTRAINT ck_cobranca_competencia CHECK (REGEXP_LIKE(competencia, '^20[0-9]{2}-(0[1-9]|1[0-2])\\z')),
+  CONSTRAINT ck_cobranca_valor CHECK (valor_centavos BETWEEN 100 AND 1000000),
+  CONSTRAINT ck_cobranca_paga CHECK (
+    (status = 'PAGA' AND pago_em IS NOT NULL AND forma IS NOT NULL AND recebido_centavos IS NOT NULL)
+    OR (status <> 'PAGA' AND pago_em IS NULL AND forma IS NULL)),
+  INDEX ix_cobranca_status (status, vencimento)
+) ENGINE=InnoDB;
+
+-- Só o que indica a consulta a fazer; o corpo do aviso não é guardado.
+CREATE TABLE notificacao_mp (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  mp_evento VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  tipo VARCHAR(60) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  recurso VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  mp_usuario VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  recebida_em DATETIME(6) NOT NULL,
+  processada_em DATETIME(6) NULL,
+  tentativas INT NOT NULL DEFAULT 0,
+  proxima_em DATETIME(6) NOT NULL,
+  CONSTRAINT pk_notificacao_mp PRIMARY KEY (id),
+  CONSTRAINT uk_notificacao_evento UNIQUE (mp_evento),
+  INDEX ix_notificacao_fila (processada_em, proxima_em)
+) ENGINE=InnoDB;
+
+-- chave impede aviso repetido, com ou sem pedido. destino e dados são apagados quando o envio termina.
+CREATE TABLE aviso_email (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  loja_id BIGINT NOT NULL,
+  pedido_id BIGINT NULL,
+  tipo VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  chave VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  destino VARCHAR(160) NULL,
+  dados JSON NULL,
+  status ENUM('PENDENTE','ENVIANDO','ENVIADO','FALHOU','DESCARTADO') NOT NULL DEFAULT 'PENDENTE',
+  tentativas INT NOT NULL DEFAULT 0,
+  proxima_em DATETIME(6) NOT NULL,
+  vence_em DATETIME(6) NOT NULL,
+  criado_em DATETIME(6) NOT NULL,
+  CONSTRAINT pk_aviso_email PRIMARY KEY (id),
+  CONSTRAINT uk_aviso_chave UNIQUE (chave),
+  CONSTRAINT fk_aviso_loja FOREIGN KEY (loja_id) REFERENCES loja (id),
+  CONSTRAINT fk_aviso_pedido FOREIGN KEY (pedido_id) REFERENCES pedido (id),
+  CONSTRAINT ck_aviso_destino CHECK (status NOT IN ('PENDENTE','ENVIANDO') OR destino IS NOT NULL),
+  INDEX ix_aviso_fila (status, proxima_em)
+) ENGINE=InnoDB;
+
+CREATE TABLE trava_tarefa (
+  nome VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  dono CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  ate DATETIME(6) NOT NULL,
+  CONSTRAINT pk_trava_tarefa PRIMARY KEY (nome)
+) ENGINE=InnoDB;
+INSERT INTO trava_tarefa (nome, ate) VALUES ('mensalidade', '2000-01-01'), ('conferencia-mp', '2000-01-01'),
+  ('avisos-mp', '2000-01-01'), ('emails', '2000-01-01');
+
+-- Fechada por falta de pagamento. Independe de status, que é a pausa feita à mão.
+ALTER TABLE loja ADD COLUMN fechada_em DATETIME(6) NULL;
+
+-- Hortos que já existem: Básico, com cortesia de 30 dias contando hoje (São Paulo, UTC-3). Vencimento em 29, 30
+-- ou 31 passa para o dia 1 seguinte, e a cortesia vai até a véspera.
+INSERT INTO assinatura (loja_id, plano, preco_centavos, status, cortesia_ate, proximo_vencimento)
+SELECT v.id, 'BASICO', 9900, 'CORTESIA', v.vence - INTERVAL 1 DAY, v.vence
+FROM (SELECT d.id, IF(DAYOFMONTH(d.dia) > 28, LAST_DAY(d.dia) + INTERVAL 1 DAY, d.dia) AS vence
+      FROM (SELECT id, DATE(UTC_TIMESTAMP() - INTERVAL 3 HOUR) + INTERVAL 30 DAY AS dia FROM loja) d) v;
+```
+- **Permissões:** nada muda em `permissoes.sh`. Ele lê a lista de tabelas depois das migrations e já inclui as novas; `contar.sh` também. Conferir no ensaio.
+- **Trava por tabela, com prazo**, porque `GET_LOCK` prenderia uma das 10 conexões do banco enquanto o MP ou o e-mail respondem. Pegar: `UPDATE trava_tarefa SET dono = ?, ate = ? WHERE nome = ? AND ate <= ?` (1 linha = conseguiu). Soltar: `ate = agora` com o mesmo `dono`. Se o prazo vencer no meio, a trava por linha ainda protege.
+- **Horto novo:** `Lojas.criar` publica `LojaCriada(lojaId)`; `planos` ouve com `@EventListener`, **na mesma transação**, e grava Básico, preço atual do plano e cortesia de 30 dias. Vale para admin e demonstração. A tarefa `mensalidade` cria a linha que faltar (horto criado por versão antiga depois de uma volta).
+- Voltar para a 1.0 depois da V8 funciona: ela ignora as tabelas novas, mas também ignora `fechada_em`, e loja fechada reabre.
+
+### V2. Estados
+
+**Princípio:** cada pagamento aprovado paga a cobrança aberta; sem aberta, paga o próximo vencimento. Há no máximo uma aberta, sempre a de `proximo_vencimento`. Datas em São Paulo, pelo `Relogio`.
+
+`dias = hoje - proximo_vencimento`. O status sai de uma função pura, na ordem:
+
+| # | Condição | Status |
+|---|---|---|
+| 1 | dono encerrou | `CANCELADA`, até nova cortesia ou pagamento à mão |
+| 2 | `dias >= 5` e nenhum bloqueio (abaixo), ou já `FECHADA` com `dias >= 0` | `FECHADA` |
+| 3 | `dias >= 1`, ou `dias = 0` com cobrança `FALHOU` | `ATRASADA` |
+| 4 | `hoje <= cortesia_ate` | `CORTESIA` |
+| 5 | já pagou alguma vez | `EM_DIA` |
+| 6 | senão (dia 0 da primeira cobrança) | `AGUARDANDO` |
+
+**Bloqueios do fechamento** (fica `ATRASADA` e tenta na rodada seguinte):
+- o aviso do dia 4 não foi criado em dia anterior (servidor parado, cópia restaurada, cobrança recém-ligada);
+- cobrança automática `AUTORIZADA` e o MP não foi consultado com sucesso hoje;
+- cobrança com `VALOR_DIFERENTE`, até o dono resolver.
+
+**Dias.** Exemplo: horto criado em 05/01/2027.
+
+| `dias` | Data | O que acontece |
+|---|---|---|
+| — | 03/02 | 30º dia: último da cortesia (`cortesia_ate`) |
+| -3 | 01/02 | cria a cobrança `ABERTA` com o preço do momento; e-mail "vence em 3 dias" |
+| 0 | 04/02 | 31º dia: vencimento. Sem cobrança automática: e-mail "vence hoje". Com ela: e-mail só se o MP recusar |
+| 1 | 05/02 | `ATRASADA` e faixa no painel. Com cobrança automática sem confirmação, sai agora o e-mail do dia 0 |
+| 2 | 06/02 | e-mail |
+| 4 | 08/02 | e-mail: "a loja fecha amanhã" |
+| 5 | 09/02, 00:00 | `FECHADA` na primeira rodada, até 00:05 |
+
+- Mesma tabela para fim de cortesia, cobrança recusada e cobrança automática desligada.
+- E-mail sai a partir das 9h. Só vale a etapa mais recente: servidor parado do dia -3 ao 2 manda apenas a do dia 2. Chave `mensalidade:{cobrancaId}:{etapa}`; vence no começo da etapa seguinte.
+- **Dias 29 a 31:** `ajustar(d)` = d até o dia 28; senão, dia 1 do mês seguinte. Horto criado em 30/12/2026: 30 dias depois é 29/01, vence em 01/02 e a cortesia vai até 31/01. Próximo vencimento = `ajustar(vencimento + 1 mês)`; como nunca passa de 28, o dia não muda. `competencia` = mês do vencimento.
+
+**Cobrança**
+
+| De | Evento | Para |
+|---|---|---|
+| — | `dias >= -3`, ou pagamento sem cobrança aberta | `ABERTA` |
+| `ABERTA`, `FALHOU` | aprovado com valor e moeda certos | `PAGA`; avança o vencimento |
+| `ABERTA`, `FALHOU` | aprovado com outro valor ou moeda | não muda; guarda `mp_pagamento_id`, `recebido_centavos` e `VALOR_DIFERENTE` |
+| `ABERTA` | recusado, cobrança em nova tentativa (`recycling`) ou cancelada no MP | `FALHOU` (ainda pode virar `PAGA`) |
+| `ABERTA`, `FALHOU` | pagamento à mão | `PAGA`, `MANUAL` (ou `MERCADO_PAGO`, ao aceitar valor diferente) |
+| `ABERTA`, `FALHOU` | cortesia nova ou contrato encerrado | `CANCELADA` |
+| `CANCELADA` | novo vencimento na mesma competência | `ABERTA`, a mesma linha com valor e data novos |
+
+- `processed` no MP não é aprovado: vale `payment.status`. `approved` paga; `rejected` e `cancelled` falham; o resto não muda nada. Recusa só vale se a data do débito for a partir de 3 dias antes do vencimento da cobrança aberta.
+- Pagamento com `dias < -3` cria a cobrança já `PAGA`, com alerta `ADIANTADA`.
+- **Pagou com a loja `FECHADA` ou `CANCELADA`:** o ciclo recomeça no dia do pagamento: `ajustar(hoje + 1 mês)`. Nos outros casos, o vencimento não muda de dia.
+
+**Transações**
+1. Consultar o MP **fora** da transação.
+2. `READ_COMMITTED`; primeiro comando: `SELECT ... FROM assinatura WHERE loja_id = ? FOR UPDATE`. Ordem fixa das travas: `assinatura`, `cobranca`, `loja`. Pedido só trava `loja`; não há ciclo.
+3. `mp_pagamento_id` já gravado: fim, sem mudar nada. Senão, reavaliar tudo com os dados lidos **depois** da trava.
+4. No mesmo commit: cobrança, assinatura, `loja.fechada_em` e fila de e-mail.
+
+| Caso | Resultado |
+|---|---|
+| Dois avisos ao mesmo tempo, ou repetido | o segundo espera e acha o `mp_pagamento_id`; `uk_cobranca_mp` é a última barreira |
+| Aviso perdido | `conferencia-mp`, a cada 5 min, acha o pagamento |
+| Pagamento chega depois de fechar | paga, recomeça o ciclo e reabre na hora |
+| Resposta perdida ao criar a assinatura no MP | nenhum dinheiro saiu: sem o link, ninguém autoriza. O próximo toque cria outra |
+| Dois toques em "Autorizar" | gravar só se não houver outra; quem perdeu cancela a sua no MP e devolve o link da gravada |
+| Assinatura cancelada ou pausada no MP | não fecha na hora; o painel mostra "Cobrança automática desligada" e segue a tabela de dias |
+| À mão e automático juntos | os dois contam: o segundo paga o mês seguinte. Nada é devolvido sozinho |
+| Cortesia com cobrança automática ligada | o MP continua cobrando; o valor paga o mês depois da cortesia. O admin avisa |
+| Preço novo | grava em `assinatura` na hora; cobrança já aberta não muda. O `PUT` no MP sai quando `mp_valor_centavos` é diferente e não há cobrança aberta |
+| `mp_situacao` fora de ordem | `PENDENTE` nunca troca `AUTORIZADA`; `CANCELADA` é final para aquele id |
+
+**Troca de cartão:** com cobrança em atraso, "Autorizar" cancela a assinatura anterior no MP, **confirma por GET** e só então cria outra. Pagamento atrasado da antiga ainda é aceito: o horto é achado por `external_reference` = `mensalidade-{lojaId}`, em recurso lido com o token do dono.
+
+**Loja fechada (RN28, RN29)**
+- `fechada_em` só muda por `Lojas.fechar` e `reabrir`, chamados por `planos.mensalidade`. Os dois publicam `LojaMudou`: o cache cai no commit; no pior caso, 30 s. A coluna fica `updatable = false`, como `status`.
+- `LojaDados` ganha `fechada()` e `indisponivel()` (= pausada ou fechada). `ResolvedorDeEndereco`, `SitePublicoController` e `EnvioDePedido` passam a usar `indisponivel()`; o site mostra o mesmo aviso 503. `AcessoServico` e `FiltroSessaoLoja` continuam usando `pausada()`: pausado não entra, fechado entra.
+- Reativar à mão não limpa `fechada_em`, e pagar não tira a pausa. O site só volta quando os dois permitem.
+- Painel de loja fechada: abre `/api/acesso/**`, `/api/painel/pedidos/**`, `/api/painel/assinatura/**` e `/midia/**` (na release 3, também `/api/painel/reembolsos/**`). O resto dá 403 `PAINEL_RESTRITO`. A lista fica no `FiltroSessaoLoja`, que lê o banco a cada chamada.
+
+**Tarefas** (`TarefaUnica`, com trava)
+
+| Nome | Intervalo | Prazo | Faz |
+|---|---|---|---|
+| `mensalidade` | 5 min | 5 min | cria a linha que falta, abre cobrança, avalia status, enfileira e-mail. Sem rede |
+| `conferencia-mp` | 5 min | 10 min | até 50 por rodada, a mais antiga em `mp_conferida_em` antes: atrasadas, vencidas hoje, `PENDENTE` e preço a atualizar |
+| `avisos-mp` | 5 s | 5 min | processa `notificacao_mp`; falha espera 1, 5, 15 e 60 min; na 10ª para e registra. Apaga os processados com mais de 90 dias |
+| `emails` | 15 s | 5 min | envia até 20 por rodada |
+
+`spring.task.scheduling.pool.size: 3`: hoje uma tarefa lenta seguraria todas. `app.tarefas.ligadas: false` nos testes, que chamam a tarefa direto.
+
+### V3. API da release 1
+Entradas com `@NotNull`, campo desconhecido recusado e `versao` como nas outras rotas.
+
+| Rota | Endereço e papel | Entrada | Saída |
+|---|---|---|---|
+| `GET /api/admin/planos` | admin, ADMIN | — | `PlanosAdmin` |
+| `PUT /api/admin/planos/{codigo}` | admin, ADMIN | `{precoCentavos, versao}` | `PlanoAdmin` |
+| `GET /api/admin/hortos/{id}/assinatura` | admin, ADMIN | — | `AssinaturaAdmin` |
+| `PUT /api/admin/hortos/{id}/assinatura` | admin, ADMIN | `{plano, precoCentavos, cortesiaAte, versao}` | `AssinaturaAdmin` |
+| `POST .../assinatura/pagamento-manual` | admin, ADMIN | `{vencimento}` | `AssinaturaAdmin` |
+| `POST .../assinatura/encerrar` | admin, ADMIN | `{versao}` | `AssinaturaAdmin` |
+| `GET /api/painel/assinatura` | painel, LOJA | — | `AssinaturaPainel` |
+| `POST /api/painel/assinatura/autorizar` | painel, LOJA | `{email}` | `{endereco}` |
+| `POST /api/avisos/mercadopago?data.id=` | painel, sem login | corpo do MP | 200 vazio |
+
+```ts
+type Plano = 'BASICO' | 'VENDAS' | 'COMPLETO'
+type StatusAssinatura = 'CORTESIA' | 'AGUARDANDO' | 'EM_DIA' | 'ATRASADA' | 'FECHADA' | 'CANCELADA'
+type CobrancaAutomatica = 'DESLIGADA' | 'PENDENTE' | 'LIGADA'      // PAUSADA e CANCELADA no MP = DESLIGADA
+type Alerta = 'VALOR_DIFERENTE' | 'ADIANTADA'
+interface Cobranca { competencia: string; valorCentavos: number; vencimento: string
+  status: 'ABERTA' | 'PAGA' | 'FALHOU' | 'CANCELADA'; forma: 'MERCADO_PAGO' | 'MANUAL' | null; pagoEm: string | null }
+interface CobrancaAdmin extends Cobranca { recebidoCentavos: number | null; alerta: Alerta | null }
+interface AssinaturaComum { plano: Plano; precoCentavos: number; status: StatusAssinatura; cortesiaAte: string | null
+  proximoVencimento: string; fechaEm: string | null            // vencimento + 5; null se CANCELADA
+  cobrancaAutomatica: CobrancaAutomatica; cobrancaAtiva: boolean }  // cobrancaAtiva = servidor com MP ligado
+interface AssinaturaAdmin extends AssinaturaComum { lojaId: number; cobrancas: CobrancaAdmin[]; versao: number }
+interface AssinaturaPainel extends AssinaturaComum { podeAutorizar: boolean; cobrancas: Cobranca[]   // últimas 12
+  planos: { codigo: Plano; precoCentavos: number; emBreve: boolean }[] }
+interface PlanoAdmin { codigo: Plano; precoCentavos: number; emBreve: boolean; versao: number }
+interface PlanosAdmin { cobrancaAtiva: boolean; planos: PlanoAdmin[]
+  resumo: { mes: string; cortesia: number; aguardando: number; emDia: number; atrasadas: number; fechadas: number
+    canceladas: number; previstoCentavos: number; recebidoCentavos: number }
+  hortos: { id: number; nome: string; plano: Plano; precoCentavos: number; status: StatusAssinatura
+    proximoVencimento: string; cobrancaAutomatica: CobrancaAutomatica; alerta: Alerta | null }[] }
+// Eu.loja vira { nome: string; fechada: boolean }; HortoResumo e HortoDetalhe ganham fechada: boolean
+```
+- `previsto` = cobranças que vencem no mês, menos as `CANCELADA`, mais o preço de quem vence no mês e ainda não tem cobrança. `recebido` = `recebidoCentavos` das `PAGA` com `pagoEm` no mês (SP).
+- `HortosAdmin.resumo.noAr` deixa de contar loja fechada.
+- Mudar o preço de um plano vale para contratos novos; quem já assina mantém o preço combinado, que muda em cada horto.
+- `cortesiaAte`: igual ao atual (não muda) ou de `max(hoje, proximoVencimento - 1)` até hoje + 365. Cortesia nunca encurta o que foi pago. Vencimento novo = `ajustar(cortesiaAte + 1)` e `cortesia_ate` = véspera dele.
+- `pagamento-manual` recebe o `vencimento` que está na tela. Se já mudou, 409 `VERSAO_DESATUALIZADA`: toque duplo não paga dois meses. Também aceita um `VALOR_DIFERENTE`.
+- `encerrar`: cancela no MP primeiro (sem resposta, 503 e nada muda), depois `CANCELADA` e loja fechada, sem novos avisos.
+- `email` é o da conta do MP do horto, exigido por eles. Não é gravado nem vai para log. A tela sugere o e-mail do login. O servidor só devolve `endereco` em `https` e de host do Mercado Pago. Limite: 5 por horto a cada 10 min.
+
+| Código novo | HTTP | Mensagem |
+|---|---|---|
+| `PLANO_INSUFICIENTE` | 403 | Esta função não faz parte do seu plano. (`dados.plano` = o mínimo) |
+| `PAINEL_RESTRITO` | 403 | A loja está fechada por falta de pagamento. Abra Minha assinatura para regularizar. |
+| `PLANO_EM_BREVE` | 409 | Este plano ainda não está disponível. |
+| `COBRANCA_DESLIGADA` | 409 | A cobrança não está disponível agora. Fale com o suporte. |
+| `COBRANCA_JA_LIGADA` | 409 | A cobrança automática já está ligada. |
+| `LIMITE_COBRANCA` | 429 | Muitas tentativas. Espere alguns minutos e tente de novo. (600 s) |
+| `PAGAMENTO_INDISPONIVEL` | 503 | O Mercado Pago não respondeu. Tente de novo em instantes. (60 s) |
+
+Campos: `precoCentavos` "Use um preço de R$ 1,00 a R$ 10.000,00."; `cortesiaAte` "Escolha uma data a partir de {data}."; `email` "Escreva o e-mail da sua conta do Mercado Pago."
+
+**"Em breve":** `app.planos.disponiveis: BASICO` no `application.yml`, igual em todo perfil e **sem variável de ambiente**: só um PR libera. A release 2 acrescenta `VENDAS`; o prompt 3, `COMPLETO`.
+- Ninguém atribui um plano fora da lista, nem o admin: 409 `PLANO_EM_BREVE`. O preço dele já pode ser editado.
+- Horto que esteja nele (só pela demonstração) não gera cobrança, aviso nem fechamento, e `autorizar` responde 409.
+- Painel e admin mostram nome, preço e "Em breve", sem botão. Não há cadeado no menu na release 1: ele aparece com a primeira função pronta.
+
+**Caminho do aviso do MP**
+1. `Caminho.AVISO_MP = "/api/avisos/mercadopago"`. A liberação exige **contexto `Painel` + `POST` + caminho exato**, em um método só, usado pelos três pontos abaixo. Subcaminho, outro método e outro endereço: 404.
+2. `FiltroEndereco`: aceita essa combinação além dos grupos. Os grupos não mudam.
+3. `FiltroCorpo`: 64 KB só nela; o resto continua em 32 KB. Formulário continua recusado.
+4. `ConfiguracaoSeguranca`: `usaSessao` devolve falso para ela, que cai na cadeia pública (sem sessão nem CSRF) com um `permitAll` próprio antes do `denyAll` de `/api`.
+5. Caddy: `request_body` de 64 KB para esse caminho. Quem garante "só em `painel.`" é o servidor: o arquivo do proxy não conhece `DOMINIO_BASE`.
+
+**Recebimento:** ler o corpo como `byte[]` e `JsonNode` (o MP manda campos que a regra geral recusaria).
+- Manifesto `id:{data.id minúsculo};request-id:{x-request-id};ts:{ts};`, sem o trecho ausente. HMAC-SHA256 em hexadecimal com `MP_WEBHOOK_SEGREDO`, comparado com `MessageDigest.isEqual`. Errada: 401 `NAO_AUTENTICADO`; 60 erradas por IP em 10 min: 429. `ts` antigo não é recusado: a repetição só causa outra consulta.
+- `recurso` = `data.id` da URL, `[A-Za-z0-9_-]{1,64}`: é o único dado assinado e entra em URL. O do corpo é ignorado. Tipo sem processador: 200, sem gravar.
+- `mp_evento` = `id` do corpo; sem ele, `sha256:` + hash do corpo. Repetido: 200. Gravar e responder; nunca chamar o MP nesse pedido. `DESLIGADO`: 404.
+
+### V4. Interfaces Java
+```
+comum <- endereco <- seguranca <- planos.mensalidade
+comum <- planos.recursos (ouve endereco.LojaCriada)      comum <- avisos
+comum <- pagamentos.mercadopago <- pagamentos.avisos
+planos.mensalidade usa também: planos.recursos, avisos, pagamentos.mercadopago e pagamentos.avisos
+```
+```java
+// comum.tarefa
+public class TarefaUnica { public boolean rodar(String nome, Duration prazo, Runnable tarefa); }  // false = outra rodando
+// endereco
+public record LojaCriada(long lojaId) {}
+void fechar(long lojaId); void reabrir(long lojaId);                 // em Lojas; MANDATORY; repetir não muda nada
+// planos.recursos: dono de `plano` e da criação da linha de `assinatura`
+public enum Plano { BASICO, VENDAS, COMPLETO }
+public enum Recurso { VENDER_NO_SITE(VENDAS), CLIENTES(VENDAS), RESULTADOS(VENDAS), CAMPANHAS(COMPLETO), EQUIPE(COMPLETO), MONTAGEM(COMPLETO); Plano minimo(); }
+public interface RecursosDoPlano { boolean libera(long lojaId, Recurso r); void exigir(long lojaId, Recurso r); boolean disponivel(Plano p); }
+@Target({TYPE, METHOD}) public @interface ExigeRecurso { Recurso value(); }  // interceptor: painel 403; site da loja 404
+// pagamentos.mercadopago
+public interface MensalidadeNoMercadoPago {
+  AssinaturaMp criar(NovaAssinaturaMp nova);
+  AssinaturaMp consultar(String id);
+  AssinaturaMp mudarValor(String id, long centavos);
+  AssinaturaMp cancelar(String id);
+  List<CobrancaMp> cobrancas(String assinaturaId);
+  CobrancaMp cobranca(String id);
+}
+public record NovaAssinaturaMp(long lojaId, String email, String motivo, long centavos, Instant inicio, String volta) {}
+public record AssinaturaMp(String id, Long lojaId, SituacaoMp situacao, long centavos, String linkDeAutorizacao) {} // lojaId null = não é nossa
+public record CobrancaMp(String id, String assinaturaId, Long lojaId, String pagamentoId, ResultadoMp resultado, long centavos, String moeda, LocalDate debito) {}
+public enum SituacaoMp { PENDENTE, AUTORIZADA, PAUSADA, CANCELADA }
+public enum ResultadoMp { ESPERANDO, APROVADO, FALHOU, OUTRO }
+public class FalhaNoMercadoPago extends RuntimeException { public Motivo motivo(); }  // INDISPONIVEL, NAO_ENCONTRADO, RECUSADO, SEM_ACESSO
+// pagamentos.avisos
+public interface ProcessadorDeAviso { Set<String> tipos(); void processar(AvisoMp aviso); }  // exceção = tentar depois
+public record AvisoMp(String tipo, String recurso, String mpUsuario) {}
+// avisos
+public interface FilaDeEmails { void por(NovoEmail e); }             // MANDATORY; chave repetida não faz nada
+public record NovoEmail(long lojaId, Long pedidoId, TipoDeEmail tipo, String chave, String destino,
+    Map<String, String> dados, Instant enviarEm, Instant venceEm) {}
+public enum TipoDeEmail { MENSALIDADE_3_DIAS, MENSALIDADE_DIA_0, MENSALIDADE_DIA_2, MENSALIDADE_DIA_4 }
+```
+- `planos.mensalidade` implementa os processadores de `subscription_preapproval` e `subscription_authorized_payment`. A release 2 soma outros sem editar `pagamentos.avisos`.
+- Rota do painel sem `@ExigeRecurso` é do Básico. Um teste lista as rotas do painel e falha quando surge uma nova fora da lista e sem anotação. A RN01 é provada com um controller só de teste.
+- `RestClient`: 5 s para conectar, 15 s para responder, sem seguir redirecionamento, sem log de corpo nem de cabeçalho. Só GET repete sozinho, uma vez. Centavos viram decimal com `BigDecimal`, nunca `double`; valor com fração de centavo é recusado.
+- `POST /preapproval`: `reason` até 60 letras ("Horto - plano Básico"), `external_reference`, `payer_email`, `back_url` = `https://painel.{base}/minha-assinatura`, `status: pending`, `auto_recurring` mensal em BRL e `start_date` = vencimento às 09:00 -03:00 (em atraso: agora + 10 min). Valor = o da cobrança aberta, se houver; senão, o combinado. A volta à tela não prova nada: vale a consulta.
+- **E-mail:** gravar `ENVIANDO` e confirmar **antes** de enviar. Recusa do servidor de e-mail volta à fila (1, 5, 30, 120 e 360 min; depois, `FALHOU`). `ENVIANDO` há mais de 10 min vira `FALHOU`, sem repetir: melhor perder um aviso que mandar dois. Passou de `vence_em`: `DESCARTADO`.
+
+**Simulador** (`pagamentos.mercadopago.simulador`)
+- `MP_MODO=SIMULADO`. As classes têm `@Profile("dev & !prod")`, e `HortoApplication` recusa `prod` com `SIMULADO`: são duas barreiras, com teste de cada.
+- `criar` devolve o próprio `/minha-assinatura` e autoriza em 2 s. Avisos saem assinados, com segredo sorteado na partida, para `127.0.0.1` com `X-Dev-Host: painel`, e passam por todo o caminho real.
+- Comandos em `POST http://127.0.0.1:9090/interno/simulador`, exposto só em `application-dev.yml`: `{"lojaId": 1, "acao": "APROVAR"}`, `RECUSAR`, `PENDENTE`, `REPETIR_AVISO`, `TROCAR_ORDEM`, `DEMORAR`, `CAIR_NO_MEIO`, `CANCELAR`. Devolução e Pix entram na release 2.
+- **Testes sem internet:** `BaseIntegracao` liga `REAL` com `MP_URL` do WireMock em `127.0.0.1`. Fora de `prod`, `REAL` só aceita endereço local ou o oficial; um teste confere que a base usa o local. E-mail: `JavaMailSender` falso.
+
+### V5. Variáveis
+
+| Variável | Sem valor | Observação |
+|---|---|---|
+| `MP_MODO` | `DESLIGADO` | `SIMULADO` no `.env.example` |
+| `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SEGREDO` | aceito, menos em `REAL` | conta e aplicação do dono |
+| `MP_URL` | endereço oficial | em `prod`, só o oficial |
+| `EMAIL_HOST`, `EMAIL_PORTA`, `EMAIL_USUARIO`, `EMAIL_SENHA`, `EMAIL_REMETENTE` | não envia; os avisos vencem na fila | obrigatórias em `prod` com `REAL`. Dev: Mailpit, `127.0.0.1:1025`, sem usuário |
+
+- `prod` com `REAL` recusa iniciar se faltar uma, citando só o nome. **`prod` com `DESLIGADO` inicia como hoje**: ensaio e CI não precisam de chave. No Compose, `${MP_MODO:-DESLIGADO}` e `${VAR:-}`, nunca `:?`.
+- `DESLIGADO`: não cobra, não avisa nem fecha ninguém. Cortesia com menos de 7 dias é esticada todo dia, para ninguém fechar logo depois de ligar. Pagamento à mão funciona. Não cancela o que já existe no MP: ao religar, a conferência busca.
+- `MP_CLIENT_ID`, `MP_CLIENT_SECRET` e `CHAVE_CRIPTOGRAFIA` entram só na release 2.
+- `EMAIL_SENHA` vem de fora: `instalar.sh` e `criar-env.ps1` **não** podem sorteá-la, e ela fica fora da regra de 20 caracteres.
+- `management.health.mail.enabled: false`: sem isso, e-mail fora do ar derruba a saúde e a publicação.
+
+### V6. Dono de cada arquivo compartilhado, release 1
+
+| Arquivos | Onda 1 | Onda 2 | Onda 3 | Onda 4 |
+|---|---|---|---|---|
+| `backend/pom.xml`, `frontend/package.json` e lock, `ci.yml`, `docker-compose.yml` (Mailpit), `iniciar.ps1` | Infra | — | — | — |
+| `.env.example`, `criar-env.ps1`, `infra/` menos `banco/` | — | Infra | — | — |
+| `db/migration/`, `infra/banco/`, `MigrationsTest` | — | Banco | — | — |
+| `application*.yml`, `HortoApplication` e teste, `BaseIntegracao`, `CodigoErro`, `comum/` | — | Backend base | — | — |
+| `endereco/`, `ConfiguracaoSeguranca`, `GruposPorEnderecoTest` | — | Backend base | — | mensalidade |
+| `FiltroSessaoLoja`, `AcessoServico`, `Eu`, Java `admin/`, `pedidos/` (só `indisponivel()`) | — | — | — | mensalidade |
+| `planos/recursos/` / `pagamentos/avisos/` / `avisos/` e `resources/email/` | — | — | um agente cada | — |
+| `api/tipos.ts`, `api/chaves.ts`, novos `api/planos.ts` e `api/assinatura.ts` | — | — | Frontend base | — |
+| `frontend/src/admin/` (rotas e menu) | — | — | — | tela de planos |
+| `frontend/src/painel/` (rotas e menu), `api/cliente.ts`, `gestao/` | — | — | — | tela de assinatura |
+| `demo/`, `db/demo/`, `ContrasteTest` | — | — | — | demonstração |
+
+- **PRs a mais:** `feat/base-planos` (onda 2, `backend-developer`, parte de `feat/banco-planos`): rota do aviso, erros, variáveis, `LojaCriada`, `TarefaUnica`. `feat/api-planos` (onda 3, `frontend-developer`): tipos e chamadas.
+- **Ordem na onda 2:** banco, base, cliente do MP. Infra em paralelo.
+- **Ordem na onda 4:** mensalidade, fechar loja, e só então as duas telas e a demonstração. Os três pacotes da onda 3 não se importam entre si.
+- Telas: admin `/planos` e `/hortos/:id/assinatura`; painel `/minha-assinatura` (`/assinaturas` já é a de flores). A faixa de atraso divide o lugar com a dos avisos de pedido, em `painel/Estrutura.tsx`. Ao receber `PAINEL_RESTRITO`, refazer `/eu`; com `fechada`, o menu mostra só Pedidos e Minha assinatura, com "Sair" sempre à vista.
+- Demonstração: `ateliepetala` no Vendas, `hortodovale` no Completo e os outros no Básico. Dois hortos **novos**, `hortoatrasado` (dia 3) e `hortofechado` (dia 6). A cada partida, a carga acerta as datas: os seis atuais nunca fecham. `CargaDemoTest` e `ContrasteTest` esperam 6 hortos e precisam mudar.
+- CI: em PR para `release/*`, só `segredos`, `backend` e `frontend`. `imagem`, `e2e`, `mudancas` e `ensaio` com `if: github.event_name == 'push' || github.base_ref == 'main'`.
+
+### V7. Release 2: compra (resumo)
+- **V9:** `conta_pagamento`, `loja_venda`, `loja_horario`, `bairro_entrega`, `cliente`, `pedido_entrega`, `pedido_historico`, `pagamento` e colunas de `pedido`, como na Etapa 3 do prompt. `conta_pagamento` ganha `renovando_ate`: o refresh serve uma vez, então só um renova por vez.
+- **Etapas:** `AGUARDANDO_PAGAMENTO` → `NOVO` → `EM_PREPARO` → `PRONTO` → `SAIU` (só entrega) → `CONCLUIDO`; `AGUARDANDO_PAGAMENTO` → `EXPIRADO` → `NOVO` se pago fora do prazo, com selo; `CANCELADO` a partir de `NOVO`.
+- **Pagamento:** `CRIADO` → `PENDENTE` → `APROVADO`, `RECUSADO` ou `EXPIRADO`; `EXPIRADO` → `APROVADO`; `APROVADO` → `DEVOLVIDO` ou `CONTESTADO`. Um `APROVADO` por pedido; outro aprovado gera alerta para devolver.
+- **Criar cobrança:** gravar `pagamento` com `chave` e confirmar; chamar o MP com ela no `X-Idempotency-Key`; gravar a resposta. Sem resposta, repetir com a **mesma** chave e corpo.
+- **Interface trocável:** `VendaNoMercadoPago { pix(..); cartao(..); consultar(..); devolver(..) }`, com `VendaPorOrders` e `VendaPorPayments`. A escolha é `app.mercado-pago.api-de-venda`, fixa no código depois do teste com a conta do vendedor.
+- **Aviso:** `notificacao_mp.mp_usuario` diz qual conta consultar; conta desconhecida não é consultada. Processadores: `orders`, `payment` e `mp-connect`.
+- **Fronteiras:** `pagamentos.conta` é a única que decifra o acesso; `pedidos` pede cobrança a `pagamentos.cobranca` e recebe o resultado por porta em `comum.portas`; `entregas` calcula faixa, vaga e taxa.
+- **Atenção:** `status` de `pedido` tem padrão `ENVIADO`. Agenda, sino, contagens e resumos precisam separar por `canal`; senão, pedido não pago aparece como novo. A regra "o pedido não guarda dado pessoal" (2.3, seção 7 e página de privacidade) muda nesta release.
+- Baixar de plano impede vender, não atender: etapas e reembolso de pedido pago não levam `@ExigeRecurso`.
+
+### V8. Release 3: pós-venda (resumo)
+- **V10:** `reembolso`, `conta_cliente`, `codigo_acesso`, `sessao_cliente`, `favorita`. **Sem `clube_assinatura`.**
+- **Reembolso:** `EM_ANALISE` → `PROCESSANDO` → `APROVADO` ou `FALHOU`; `EM_ANALISE` → `RECUSADO`; `FALHOU` → `PROCESSANDO` com a mesma `chave`. `APROVADO` só depois de consulta que confirme. Um aberto por pedido, com coluna gerada e índice único.
+- **Conta:** sessão própria, com cookie só no endereço da loja e só depois do login; o visitante comum continua sem cookie. O código de acesso não passa pela fila com o número aberto.
+- **Assinatura de flores (RN35, RN36): continua pelo WhatsApp.** A documentação não diz que dá para criar cobrança recorrente em nome do vendedor. Não existem `clube_assinatura`, `/api/publico/clube/assinar`, `/cancelar` nem tela de cobrança; saem os PRs `feat/clube-cobranca` e `feat/tela-clube`. O teste 18 passa a provar que essas rotas não existem e que o pedido pelo WhatsApp funciona.
