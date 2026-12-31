@@ -70,7 +70,9 @@ jobs:
       - run: npm run build
       - run: npm run peso
 
+  # Nos PRs para release/**, só rodam segredos, backend e frontend.
   imagem:
+    if: github.event_name == 'push' || github.base_ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -111,6 +113,7 @@ jobs:
         run: sudo env ENSAIO_IMAGEM=horto-app:ci ENSAIO_SO_SAUDE=1 bash infra/ensaio/ensaiar.sh
 
   e2e:
+    if: github.event_name == 'push' || github.base_ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -208,6 +211,7 @@ jobs:
           if-no-files-found: ignore
 
   mudancas:
+    if: github.event_name == 'push' || github.base_ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -235,7 +239,7 @@ jobs:
 
   ensaio:
     needs: [mudancas, imagem]
-    if: needs.mudancas.outputs.ensaio == 'sim'
+    if: (github.event_name == 'push' || github.base_ref == 'main') && needs.mudancas.outputs.ensaio == 'sim'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:

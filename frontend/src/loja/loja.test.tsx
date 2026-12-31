@@ -476,7 +476,8 @@ describe('janelas e endereços', () => {
   ])('%s mostra "%s"', async (caminho, titulo) => {
     await abrir(caminho)
     expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeInTheDocument()
-    expect(document.title).toBe(`${titulo} | Flor de Exemplo`)
+    // O título é escrito logo depois de a tela aparecer.
+    await waitFor(() => expect(document.title).toBe(`${titulo} | Flor de Exemplo`))
   })
 
   it('loja pausada não mostra nada da loja', async () => {
