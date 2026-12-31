@@ -2,7 +2,7 @@
 
 Guia para construir as telas sem abrir a simulação (`prompts/horto-3d/loja-viva/`, aprovada pelo dono). Substitui o visual do MVP: onde `DESIGN.md` da raiz disser outra coisa, vale este arquivo. Ordem de força: prompt 1B, `docs/contratos.md` em dados, rotas e componentes, este guia, simulação. Textos entre aspas são exatos. `{assim}` vem do cadastro. **(novo)** não existia na simulação e foi definido aqui. Medidas em px, tiradas do CSS ou da tela em 1440 × 900, 768 × 1024 e 390 × 844.
 
-Índice: 1 Base, 2 Peças comuns, 3 Mensagens comuns, 4 Os seis estilos, 5 Painel, 6 Administração, 7 Páginas do sistema, 8 Formatos, 9 Divergências, 10 Ajustes de acesso e fluidez, 11 Ajustes do teste (rodapés, animações, bola de luz e aviso de pedido).
+Índice: 1 Base, 2 Peças comuns, 3 Mensagens comuns, 4 Os seis estilos, 5 Painel, 6 Administração, 7 Páginas do sistema, 8 Formatos, 9 Divergências, 10 Ajustes de acesso e fluidez, 11 Ajustes do teste (rodapés, animações, bola de luz e aviso de pedido), 12 Telas de venda.
 
 ## 1. Base
 
@@ -1237,3 +1237,211 @@ Notificação do sistema: "Pedido novo" com o resumo; vários, "{n} pedidos novo
 **Faixa de falha:** depois de 3 falhas seguidas, no lugar do "Sem internet" (abaixo da barra ou do alto do conteúdo), `Aviso` de atenção, `role="status"`: "Os pedidos pararam de atualizar. Tentando de novo." Sem botão e sem fechar; some quando voltar. Aparelho sem internet: só "Sem internet. Confira a conexão.", nunca as duas.
 
 **Título da aba:** "(2) Pedidos | Ateliê Pétala"; "(99+)" acima de 99; sem número em 0. Muda junto com o sino.
+
+## 12. Telas de venda
+Pagamento, pedidos e mensalidade. `docs/contratos.md` (V2, V3, V6 a V8) vale sobre o prompt e sobre esta seção. Aqui não há simulação: tudo é **(novo)**. Textos entre aspas são exatos.
+
+### 12.1 Regras comuns
+- Painel e administração: base do 5.1. Loja: o visual de cada horto. O painel nunca fala de estilo, cor ou letra da loja.
+- Nenhuma cor, letra ou componente novo. Caixas: classe `caixa`; duas colunas: `duas`. Peças: `Botao`, `Campo`, `Selecao`, `Chips`, `Aviso`, `Selo`, `Numeros`, `Confirmacao`, `Carregando`, `Esqueleto`, `Vazio`, `ErroTela`, `Voltar`, `Preco`, `SairSemSalvar`, `Dados`, `FalhaAoSalvar` e `avisar`.
+- Largura útil do conteúdo: cerca de 1100 em 1440, 728 em 768, 350 em 390. Sem rolagem lateral; nada de `<table>`: listas em linhas que viram blocos até 820.
+- Toque de 44 no mínimo, foco do 5.1, texto com 4,5 no mínimo, ordem do teclado igual à da tela. A cor nunca é o único sinal: todo selo tem texto.
+- Cada tela tem um `h1`, que recebe o foco (`useFocoNoTitulo`); cada caixa, um `h2`. Listas são `ul`. Cada botão repetido leva o nome do horto ou o mês no `aria-label`.
+- Carregando, erro com "Tentar de novo" e falha ao atualizar: `Dados`. Sem internet: seção 3. Salvando: `Botao` ocupado. Erro de ação: `Aviso` de erro acima do botão, com a mensagem do servidor (`mensagemDoErro`), sem apagar o que foi digitado.
+- Datas "12/01/2027" (`formatarData`), valores por `formatarPreco`, competência "fevereiro de 2027" (`nomeDoMes` mais o ano). "Hoje" é o de São Paulo (`diaDoInstante`).
+
+| Situação | Selo no painel | Selo na administração | Tom |
+|---|---|---|---|
+| `CORTESIA` | "Sem cobrança até {cortesiaAte}" | "Cortesia" | `normal` |
+| `AGUARDANDO` | "Aguardando pagamento" | igual | `neutro` |
+| `EM_DIA` | "Em dia" | igual | `normal` |
+| `ATRASADA` | "Em atraso" | igual | `ruim` |
+| `FECHADA` | "Loja fechada" | igual | `ruim` |
+| `CANCELADA` | "Contrato encerrado" | "Encerrado" | `neutro` |
+
+Cobrança: `ABERTA` "Em aberto" (`neutro`), `PAGA` "Paga" (`normal`), `FALHOU` "Não passou" (`ruim`), `CANCELADA` "Cancelada" (`neutro`). Forma: "Mercado Pago" ou "À mão" (no painel, "Registrado pelo suporte").
+
+### 12.2 Administração: `/planos`
+**Objetivo:** ver quem precisa de atenção, quanto entra no mês e ajustar preços. Título: "Planos | Administração geral". Menu: novo item "Planos", depois de "Novo horto"; "Hortos" deixa de ficar atual em `/planos`.
+
+**Ordem:** `h1` "Planos e mensalidades", resumo, hortos, preços.
+1. **Resumo**, `h2` "{Mês de ano}": `Numeros` com "previsto" e "recebido"; outro com "em dia", "cortesia", "aguardando", "atrasados", "fechados", "encerrados".
+2. **Alertas**, só se houver: `Aviso` de atenção por horto, com link "Abrir {nome}" para `/hortos/:id/assinatura`.
+   - `VALOR_DIFERENTE`: "{nome}: chegou um pagamento com valor diferente. A loja não fecha enquanto você não resolver."
+   - `ADIANTADA`: "{nome}: um pagamento chegou antes da hora e já contou como mensalidade paga."
+3. **Hortos**, `h2`: `Chips` "Todos", "Atrasados", "Fechados", "Em dia" ("Em dia" junta `EM_DIA`, `CORTESIA` e `AGUARDANDO`). Ordem: com alerta, fechados, atrasados, depois por vencimento. Linha inteira é um link (mínimo 64): nome, plano, preço, "Vence em {data}" (encerrado: sem data), "Cobrança automática ligada", "aguardando" ou "desligada", selo e, com alerta, selo "Valor diferente" ou "Paga antes da hora".
+4. **Preços**, `h2`: três `caixa`, uma por plano, com `Campo` "Preço por mês, em reais" (`inputmode="decimal"`, `lerPreco`), botão "Salvar preço" e, se `emBreve`, selo `neutro` "Em breve" (o preço pode ser editado). Apoio: "Vale para contratos novos. Quem já assina mantém o preço combinado."
+
+**Composição:** 1440, linha de horto em colunas e preços em 3; 768, linha em 2 níveis e preços em 1; 390, linha em bloco (nome e selo em cima), `Numeros` quebra de linha, chips rolam.
+
+| Estado | O que aparece |
+|---|---|
+| Carregando | esqueletos: dois de 110 e quatro linhas |
+| Sem hortos | `Vazio` "Nenhum horto ainda" e botão "Criar horto" |
+| Filtro sem resultado | "Nenhum horto nesta situação." |
+| `cobrancaAtiva` falso | `Aviso` de atenção no alto: "A cobrança está desligada no servidor. Ninguém é cobrado, avisado ou fechado. O pagamento à mão funciona." |
+| Preço inválido | no campo: "Use um preço de R$ 1,00 a R$ 10.000,00." |
+| Salvo | `avisar` "Preço salvo" |
+| Conflito (409) | `FalhaAoSalvar` com "Atualizar" |
+
+Sair com preço não salvo: `SairSemSalvar`.
+
+**Aceite:** os três filtros mostram só a sua situação; alerta aparece no alto e na linha; salvar um preço não muda o preço de horto existente; com `cobrancaAtiva` falso o aviso aparece; nada rola para o lado em 390.
+
+**Na lista `/` (6.2):** cada cartão ganha o link de texto "Assinatura". Loja com `fechada` troca "No ar" por selo `ruim` "Fechada" (pausada e fechada: "Pausada"); "lojas no ar" não conta fechadas.
+
+### 12.3 Administração: `/hortos/:id/assinatura`
+**Objetivo:** plano, preço, cortesia, pagamento à mão, encerramento e histórico de um horto. Título: "Assinatura | Administração geral".
+
+**Ordem:** `Voltar` "Hortos"; `h1` "Assinatura de {nome}"; selo; avisos; "Situação"; "Contrato"; "Cobranças"; "Encerrar contrato".
+1. **Situação** (`caixa`, lista `dl`): "Próximo vencimento", "Fecha em" (some se `fechaEm` nulo), "Cortesia até" (só com data futura ou hoje), "Cobrança automática" ("Ligada", "Aguardando autorização", "Desligada"). Botão cheio "Marcar como paga".
+2. **Contrato** (`caixa`): `Selecao` "Plano" (os `emBreve` desligados, com "(Em breve)"), `Campo` "Preço por mês, em reais", `Campo` `type="date"` "Cortesia até" (mínimo: o maior entre hoje e a véspera do vencimento; máximo: hoje mais 365), botão "Salvar contrato". Trocar o plano preenche o preço atual dele. Apoio do preço: "Cobrança já aberta não muda."
+3. **Cobranças:** linha com competência, vencimento, valor, selo, forma e "paga em {data, hora}". Com `VALOR_DIFERENTE`: "Esperado {valor}, recebido {recebido}." e botão de contorno "Aceitar e marcar como paga". Com `ADIANTADA`: "Chegou antes da hora."
+4. **Encerrar:** texto "Fecha a loja agora e para as cobranças e os avisos." e botão de perigo "Encerrar contrato". Some se já `CANCELADA`.
+
+**Composição:** 1440, "Situação" e "Contrato" lado a lado (`duas`) e o resto embaixo, largura toda; 768 e 390, uma coluna, botões de largura toda em 390.
+
+**Confirmações** (`Confirmacao`; o foco começa em "Voltar")
+
+| Ação | Título | Texto | Botão / ocupado |
+|---|---|---|---|
+| Pagamento à mão | "Marcar como paga?" | "A mensalidade de {nome} com vencimento em {data}, de {valor}, fica paga. Não dá para desfazer pela tela." | "Marcar como paga" / "Salvando" |
+| Valor diferente | "Aceitar este valor?" | "Chegaram {recebido} em vez de {valor}. A mensalidade de {mês} fica paga. Não dá para desfazer pela tela." | "Aceitar e marcar como paga" / "Salvando" |
+| Encerrar | "Encerrar o contrato de {nome}?" | "A loja fecha agora e a cobrança automática é cancelada. Para voltar, dê uma nova cortesia ou registre um pagamento." | "Encerrar contrato" (perigo) / "Encerrando" |
+
+O `{data}` e o `{valor}` são os da cobrança aberta; sem ela, `proximoVencimento` e `precoCentavos`. O pedido envia o `vencimento` mostrado.
+
+| Estado | O que aparece |
+|---|---|
+| Carregando | 2 blocos de 220 e 4 linhas |
+| Horto que não existe | "Este horto não existe mais" e botão "Hortos" |
+| Sem cobranças | "Nenhuma cobrança ainda." |
+| Cortesia com cobrança automática ligada | `Aviso` de atenção em "Contrato": "A cobrança automática continua. O que for cobrado paga o mês depois da cortesia." |
+| `cobrancaAtiva` falso | o aviso do 12.2 |
+| Plano em breve (demonstração) | "Este plano ainda não está disponível. Nada é cobrado." |
+| `CANCELADA` | `Aviso` de atenção: "Contrato encerrado. Para reativar, dê uma nova cortesia ou registre um pagamento." |
+| Loja pausada à mão | "A loja está pausada. Pagar não tira a pausa." |
+| Salvo | `avisar` "Contrato salvo", "Pagamento registrado" ou "Contrato encerrado"; o foco vai para o `h2` da caixa se o botão sumiu |
+| 409 no pagamento | no diálogo: "Os dados mudaram. Atualize a página." e a tela busca de novo |
+| 409 no contrato ou no encerrar | `FalhaAoSalvar` |
+| `PAGAMENTO_INDISPONIVEL` | no diálogo, que fica aberto: "O Mercado Pago não respondeu. Tente de novo em instantes." Nada muda |
+| Erros de campo | preço: o do 12.2; cortesia: "Escolha uma data a partir de {data}." |
+
+**Aceite:** toque duplo em "Marcar como paga" registra um só mês; encerrar sem resposta do Mercado Pago não muda o selo; data de cortesia menor que o mínimo mostra o erro no campo; o histórico lista competência, valor e forma.
+
+### 12.4 Painel: `/minha-assinatura`
+**Objetivo:** o horto vê o que paga e quando, e liga a cobrança automática. Título: "Minha assinatura | {nome do horto}".
+
+**Menu:** acima de 820, item "Minha assinatura" na coluna, antes de "Conta". Até 820, fica fora da barra e vira um link no alto de "Conta" (`Moldura` ganha um item "só na coluna", como já faz com "Sair"). Não confundir com "Assinaturas", que é a de flores.
+
+**Ordem:** `h1` "Minha assinatura"; "Seu plano"; "Cobrança automática"; "Cobranças"; "Planos".
+1. **Seu plano** (`caixa`): nome do plano (29), selo, "{valor} por mês", "Próximo vencimento: {data}". Em cortesia: "Você não paga nada até {cortesiaAte}. O primeiro vencimento é {data}." Se a cobrança aberta tem outro valor, mostrar o dela em "Próximo pagamento: {valor}".
+2. **Cobrança automática** (`caixa`), conforme a tabela.
+3. **Cobranças:** até 12, mais novas primeiro: competência, vencimento, valor, selo, "Paga em {data}".
+4. **Planos:** três cartões com nome, preço, lista e selo: "Seu plano" no atual, "Em breve" nos `emBreve`. Sem botão e sem cadeado no menu nesta release.
+
+| Plano | Lista |
+|---|---|
+| "Básico" | "Catálogo no seu endereço", "Pedidos pelo WhatsApp", "Assinaturas de flores pelo WhatsApp" |
+| "Vendas" | "Tudo do Básico", "Pagamento no site", "Clientes e resultados das vendas" |
+| "Completo" | "Tudo do Vendas", "Campanhas", "Acesso para a equipe", "Montagem de buquê" |
+
+**Composição:** 1440, "Seu plano" e "Cobrança automática" lado a lado, "Cobranças" em linhas de uma só altura, planos em 3; 768, uma coluna, planos em 1; 390, cobrança em bloco (competência e selo em cima, valor e data embaixo), botão de largura toda.
+
+**Formulário de ligar** (quando `podeAutorizar` e `cobrancaAtiva`):
+- Texto: "Todo mês o valor sai sozinho, por cartão de crédito ou saldo do Mercado Pago. Você autoriza no site do Mercado Pago."
+- `Campo` "E-mail da sua conta do Mercado Pago" (`type="email"`, `autocomplete="email"`, já preenchido com o do login). Apoio: "Usamos só para abrir o Mercado Pago. Não fica guardado." Erro: "Escreva o e-mail da sua conta do Mercado Pago."
+- Botão cheio "Ligar cobrança automática"; ocupado "Abrindo o Mercado Pago". Ao receber `endereco`, grava a marca de "foi ao Mercado Pago" no aparelho (`gravar`) e vai na mesma aba.
+
+| Situação | Selo | Texto e ação |
+|---|---|---|
+| `DESLIGADA` | "Desligada" | o formulário. Se já houve cobrança paga pelo Mercado Pago: "A cobrança automática está desligada." antes dele |
+| `PENDENTE` | "Aguardando" | "A autorização ainda não foi confirmada." e, se `podeAutorizar`, o formulário com botão "Abrir o Mercado Pago de novo" |
+| `LIGADA`, sem `podeAutorizar` | "Ligada" | "O Mercado Pago cobra em cada vencimento." |
+| `LIGADA` e `podeAutorizar` | "Ligada" | "A última cobrança ainda não foi confirmada. Você pode trocar o cartão ou a conta." e o formulário com "Trocar forma de pagamento" |
+| `cobrancaAtiva` falso | sem selo | "A cobrança automática não está disponível agora. Fale com o suporte." |
+| Plano em breve | sem selo | "Este plano ainda não está disponível. Nada é cobrado." |
+| `CANCELADA` | sem selo | "Contrato encerrado. Fale com o suporte para voltar." |
+
+**Volta do Mercado Pago** (há a marca e a situação ainda não é `LIGADA`): `Aviso` de atenção, `role="status"`: "Você voltou do Mercado Pago. Ainda estamos conferindo a autorização, pode levar alguns minutos." A tela consulta a cada 10 s por 2 minutos; depois, "Ainda não confirmou. Você pode fechar e voltar mais tarde." e botão "Conferir de novo". Ao ficar `LIGADA`, apaga a marca e mostra `Aviso` bom: "Cobrança automática ligada." Voltar nunca vale como prova.
+
+| Estado | O que aparece |
+|---|---|
+| Carregando | 2 blocos de 200 e 3 linhas |
+| Sem cobranças | "Nenhuma cobrança ainda." |
+| `ATRASADA` | `Aviso` de atenção no alto, com o texto da faixa (12.5), sem o link |
+| `FECHADA` | `Aviso` de atenção: "Sua loja está fechada para os clientes. Ela reabre quando o pagamento for confirmado." |
+| `PAGAMENTO_INDISPONIVEL`, `LIMITE_COBRANCA`, `COBRANCA_DESLIGADA`, `PLANO_EM_BREVE` | a mensagem do servidor acima do botão; o e-mail continua no campo |
+| `COBRANCA_JA_LIGADA` | a mensagem e a tela busca de novo |
+| Sem internet ao ligar | "Sem internet. O que você escreveu continua aqui." |
+
+**Aceite:** o botão não aparece com `podeAutorizar` ou `cobrancaAtiva` falso; um toque duplo abre um só caminho; voltar sem autorizar mostra "Ainda estamos conferindo" e nunca "ligada"; planos `emBreve` não têm botão; o horto entende o valor e a data sem rolar em 1440.
+
+### 12.5 Faixa de atraso e painel restrito
+**Faixa** (`painel/Estrutura.tsx`): `Aviso` de atenção com link "Ver minha assinatura", em `px-margem pt-3`, em todas as telas menos `/minha-assinatura`. Sem fechar. Some com `cobrancaAtiva` falso, plano em breve ou status fora da tabela. `{valor}` é o da cobrança aberta.
+
+| Quando | Texto |
+|---|---|
+| Dia 0, `AGUARDANDO` ou `EM_DIA`, cobrança não `LIGADA` | "Sua mensalidade de {valor} vence hoje." |
+| `ATRASADA`, até a antevéspera de `fechaEm` | "Ainda não recebemos a mensalidade de {vencimento}. Para a loja continuar no ar, regularize até {fechaEm menos 1}." |
+| `ATRASADA`, véspera de `fechaEm` | "Ainda não recebemos a mensalidade de {vencimento}. A loja fecha amanhã." |
+| `ATRASADA`, em `fechaEm` ou depois | "A mensalidade está em atraso e a loja pode fechar a qualquer momento." |
+
+Convivência com os avisos de pedido (11.4): em cima, "Sem internet" ou "Os pedidos pararam de atualizar"; embaixo, esta faixa, 12 entre elas. O sino e a mensagem de pedido novo não mudam. A faixa não recebe foco nem é `alert`.
+
+**Painel restrito** (`eu.loja.fechada`, ou ao receber `PAINEL_RESTRITO`, que refaz `/eu`):
+- Menu: só "Pedidos" e "Minha assinatura", com "Sair" sempre à vista, também até 820 (`sairSoNaColuna` falso). Sino e nome do horto continuam.
+- Qualquer outra rota vai para `/minha-assinatura`. Depois de pago, `/eu` é refeito e o menu volta.
+- Em Pedidos: faixa "Sua loja está fechada para os clientes. Os pedidos que você já recebeu continuam aqui." com "Ver minha assinatura". Se `CANCELADA`: "Contrato encerrado. Fale com o suporte. Os pedidos continuam aqui."
+- Pedidos não chama rota bloqueada: a foto do total fica no desenho e o vazio não oferece "Meu link".
+
+**Aceite:** a faixa muda de texto em cada dia do exemplo do V2; faixa e aviso de falha aparecem juntos sem sobrepor em 390; com a loja fechada o menu tem exatamente 2 itens mais "Sair"; `/produtos` leva para `/minha-assinatura` sem tela de erro.
+
+### 12.6 E-mails da mensalidade
+Texto simples, com nome do horto, e link para `/minha-assinatura` no fim: "Ver minha assinatura: {link}". Assinatura "Equipe Horto". Sem anexo, sem número inventado.
+
+| Tipo | Assunto | Texto |
+|---|---|---|
+| `MENSALIDADE_3_DIAS` | "Sua mensalidade vence em {vencimento}" | "Olá, {horto}. A mensalidade de {valor} vence em {vencimento}. Se a cobrança automática já está ligada, você não precisa fazer nada." |
+| `MENSALIDADE_DIA_0` | "Mensalidade de {vencimento}: ainda não recebemos" | "Olá, {horto}. Ainda não recebemos a mensalidade de {valor}, com vencimento em {vencimento}. Em Minha assinatura você confere a forma de pagamento. Se já pagou, desconsidere." |
+| `MENSALIDADE_DIA_2` | "Sua mensalidade está em atraso" | "Olá, {horto}. A mensalidade de {valor}, de {vencimento}, continua em aberto. Regularize quando puder para a loja continuar no ar. Se precisar de ajuda, fale com o suporte." |
+| `MENSALIDADE_DIA_4` | "Sua loja fecha amanhã" | "Olá, {horto}. Ainda não recebemos a mensalidade de {valor}. Sem o pagamento, a loja fecha amanhã para os clientes. O painel continua aberto para os pedidos já recebidos." |
+
+O `DIA_0` pode sair no dia 1 (cobrança automática sem confirmação), por isso não diz "hoje".
+
+### 12.7 Releases 2 e 3 (resumo)
+Serão detalhadas, com os três tamanhos, todos os estados e textos, antes de cada release. A assinatura de flores continua no WhatsApp: não há tela de cobrança dela.
+
+**Release 2: compra**
+| Tela | Objetivo e passos | Estados principais | Textos-chave |
+|---|---|---|---|
+| Loja, `/comprar` | 3 passos com progresso: Dados, Entrega, Pagamento; voltar não apaga nada | valores mudaram (409), bairro não atendido, dia esgotado, CEP sem resposta, loja sem venda ligada | "Comprar", "Pedir pelo WhatsApp", "Pagar", "Ainda não entregamos nesse bairro", "Esgotado" |
+| Loja, `/pagar/:token` | pagar com Pix ou cartão | aguardando, aprovado, recusado, expirado, sem internet | "Copiar código", "Gerar outro Pix" |
+| Loja, `/pedido/:token` | acompanhar etapas, resumo, contato | aguardando pagamento, cada etapa, expirado, cancelado | "Falar com a loja", "Pedir reembolso" |
+| Painel, Pedidos | colunas "Novo", "Em preparo", "Pronto", "Saiu" e "Concluído" (abas até 820), ordem por horário; um toque avança, voltar confirma | atrasado, pago fora do prazo, vazio por coluna | "Pago fora do prazo: confirme o horário" |
+| Painel, detalhe e impressão | itens, quem recebe, surpresa, cartão, endereço, valores, histórico; uma folha A4 | sem endereço (retirada), mapa | "Abrir no mapa", "Avisar no WhatsApp", "Imprimir" |
+| Painel, Ajustes | formas de venda, Mercado Pago, horários, preparo, limite, bairros em lote ("Centro; 12,00"); lista "Para começar a vender" | conta desconectada, linha inválida | "Reconecte sua conta do Mercado Pago" |
+
+Baixar de plano impede vender, não atender: os pedidos já pagos seguem com todas as etapas e o reembolso.
+
+**Release 3: pós-venda**
+| Tela | Objetivo e passos | Estados principais | Textos-chave |
+|---|---|---|---|
+| Painel, Reembolsos | menu com contador; ver pedido e motivo; aprovar tudo, parte ou recusar com explicação | em análise, processando, aprovado, falhou, vencido (2 dias úteis, em vermelho) | "Falar no WhatsApp", "Tentar de novo" |
+| Loja, pedir reembolso | pelo link do pedido, com motivo, até 7 dias depois de concluído | enviado, em análise, resposta, prazo encerrado (mostra o contato) | nunca dizer que a recusa é definitiva |
+| Loja, Entrar | nome, e-mail e código de 6 números (10 minutos) | código errado, vencido, muitos pedidos; resposta igual para e-mail que existe ou não | "Enviar código" |
+| Loja, Minha conta | favoritas, sair, apagar conta; convite ao favoritar com "Agora não" | sem favoritas, apagando (confirma) | "Sair", "Apagar minha conta" |
+
+No painel restrito, a release 3 acrescenta "Reembolsos".
+
+### 12.8 Decidido depois deste guia
+As regras estão no V3 do contrato. O que muda nas telas:
+1. A faixa "vence hoje" do dia 0 vale.
+2. `valorEmConferencia` verdadeiro: a faixa e o aviso do 12.4 viram "Recebemos um pagamento com valor diferente do combinado. O suporte está conferindo e a loja continua no ar." e o selo vira "Em conferência" (`neutro`). Só fora de `FECHADA`. Em `FECHADA`, o selo continua "Loja fechada" e o aviso é "Recebemos um pagamento com valor diferente do combinado. O suporte está conferindo. A loja reabre quando ele for confirmado." Em conferência, a caixa "Cobrança automática" não mostra formulário nem "Fale com o suporte".
+3. `PAINEL_RESTRITO` tem mensagem neutra; o motivo vem do status, como no 12.5.
+4. `podeAutorizar` tem regra única no contrato; a tela só obedece.
+5. "Cortesia até" pode ficar vazio, e aí não muda.
+6. `ADIANTADA` some sozinha quando a cobrança seguinte abre. Em `VALOR_DIFERENTE`, apoio abaixo do botão: "Para recusar, devolva o valor no Mercado Pago. O aviso some depois da conferência."
+7. Não há e-mail quando a loja fecha ou reabre.
+
+**Em aberto:** as listas dos planos (12.4) são texto proposto, para o dono aprovar no teste e rever antes de tirar o "Em breve". Na release 2, falta definir como "Vendi" e "Não vendeu" convivem com as colunas do site.
