@@ -103,6 +103,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "O MySQL não ficou saudável. Veja: docker compose -p $projeto logs mysql" }
         if ($Email) {
             $jaRodava = cmd /c "docker compose -p $projeto --profile email ps -q --status running mailpit"
+            if ($LASTEXITCODE -ne 0) { throw 'O docker compose falhou ao consultar o Mailpit.' }
             $abriuMailpit = -not $jaRodava
             Write-Host 'Subindo o Mailpit...'
             cmd /c "docker compose -p $projeto --profile email up -d --wait --wait-timeout 180 mailpit 2>&1"
@@ -127,6 +128,10 @@ try {
     # Fora da faixa 0, as variáveis de ambiente passam por cima do application.yml e do .env.
     if ($Faixa -ne 0) {
         Set-Ambiente 'DB_URL' ($env:DB_URL -replace '^(jdbc:mysql://[^/:]+):\d+/', "`${1}:$portaMysql/")
+        # Sem a porta trocada, esta cópia usaria o banco de outra. A mensagem não cita o valor.
+        if ($env:DB_URL -notmatch ":$portaMysql/") {
+            throw "Não foi possível pôr a porta $portaMysql na DB_URL do .env. Use o formato jdbc:mysql://servidor:porta/banco."
+        }
         Set-Ambiente 'SERVER_PORT' "$portaApi"
         Set-Ambiente 'MANAGEMENT_SERVER_PORT' "$portaGestao"
         Set-Ambiente 'APP_URL_PORTA' "$portaSite"
