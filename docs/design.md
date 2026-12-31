@@ -1434,14 +1434,14 @@ Baixar de plano impede vender, não atender: os pedidos já pagos seguem com tod
 
 No painel restrito, a release 3 acrescenta "Reembolsos".
 
-### 12.8 Pontos a decidir
-Não foram resolvidos aqui. A tela acima segue o contrato ou a proposta indicada.
-1. **Dia 0:** o V2 só põe faixa a partir de `ATRASADA` (dia 1); a faixa "vence hoje" do 12.5 é proposta.
-2. **Dia 5 sem fechar** (bloqueios do V2): `fechaEm` fica no passado; por isso a última linha do 12.5. Com `VALOR_DIFERENTE` o painel não recebe o alerta e diz "em atraso" a quem pagou. Sugestão: expor o alerta em `AssinaturaPainel`.
-3. **Encerrado:** a mensagem de `PAINEL_RESTRITO` fala em "falta de pagamento", errado para contrato encerrado. A tela troca o texto pelo status; o ideal é o servidor mudar.
-4. **`podeAutorizar`** não tem definição no V3 (em especial com `PENDENTE` e troca de cartão).
-5. **Contrato do horto:** `cortesiaAte` é `@NotNull` na entrada e pode ser nulo na leitura; e não está dito se dá para salvar um horto que já está em plano "Em breve" sem 409.
-6. **`ADIANTADA`** não tem como ser dispensada; o alerta fica sem prazo definido. Valor diferente não tem como ser recusado pela tela.
-7. **Sem e-mail** quando a loja fecha ou reabre.
-8. **Listas dos planos** (12.4) são texto proposto. "Clientes e resultados" só chega depois da release 2: revisar antes de tirar o "Em breve" de Vendas.
-9. **Release 2:** como pedidos do WhatsApp ("Vendi" e "Não vendeu") convivem com as colunas do site.
+### 12.8 Decidido depois deste guia
+As regras estão no V3 do contrato. O que muda nas telas:
+1. A faixa "vence hoje" do dia 0 vale.
+2. `valorEmConferencia` verdadeiro: a faixa e o aviso do 12.4 viram "Recebemos um pagamento com valor diferente do combinado. O suporte está conferindo e a loja continua no ar." e o selo vira "Em conferência" (`neutro`).
+3. `PAINEL_RESTRITO` tem mensagem neutra; o motivo vem do status, como no 12.5.
+4. `podeAutorizar` tem regra única no contrato; a tela só obedece.
+5. "Cortesia até" pode ficar vazio, e aí não muda.
+6. `ADIANTADA` some sozinha quando a cobrança seguinte abre. Em `VALOR_DIFERENTE`, apoio abaixo do botão: "Para recusar, devolva o valor no Mercado Pago. O aviso some depois da conferência."
+7. Não há e-mail quando a loja fecha ou reabre.
+
+**Em aberto:** as listas dos planos (12.4) são texto proposto, para o dono aprovar no teste e rever antes de tirar o "Em breve". Na release 2, falta definir como "Vendi" e "Não vendeu" convivem com as colunas do site.
