@@ -91,4 +91,6 @@ O que foi decidido, por quê e o que isso causa.
 | Assinatura de flores continua pelo WhatsApp (RN35) | A documentação não confirma cobrança recorrente em nome do vendedor | Sem tabela, rota ou tela de cobrança |
 | Vendas no site atrás de interface, com Orders ou Payments | Orders com a conta do vendedor não está escrito na documentação | A escolha é feita depois do teste |
 | Thymeleaf puro, só para e-mail | O starter ligaria páginas do Spring MVC sem necessidade | Modelos em `resources/email/` |
+| Faixa "vence hoje" no dia 0, sem e-mail quando a loja fecha ou reabre | O aviso do dia 4 já diz que fecha no dia seguinte | O horto vê a reabertura no painel |
+| Para recusar um pagamento de valor diferente, o dono devolve no Mercado Pago | Evita uma segunda forma de devolver dinheiro na release 1 | O alerta some na conferência seguinte |
 | PR pequeno roda segredos, backend e frontend | Economiza tempo do CI | e2e, imagem e ensaio só no PR para a `main` |
