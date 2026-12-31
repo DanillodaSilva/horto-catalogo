@@ -1,0 +1,65 @@
+import { screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+// Aqui só interessa qual parte abre; cada uma tem os próprios testes.
+vi.mock('./loja/index', () => ({ default: () => <h1>Loja</h1> }))
+vi.mock('./painel/index', () => ({ default: () => <h1>Painel</h1> }))
+vi.mock('./admin/index', () => ({ default: () => <h1>Admin</h1> }))
+
+beforeEach(() => {
+  document.body.innerHTML = '<div id="root"></div>'
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.resetModules()
+  document.cookie = 'dev_host=; path=/; max-age=0'
+  document.head.innerHTML = ''
+  document.body.innerHTML = ''
+  document.documentElement.removeAttribute('style')
+})
+
+function abrirEm(hostname: string, pathname = '/') {
+  vi.stubGlobal('location', { hostname, host: hostname, pathname, protocol: 'http:', replace: vi.fn() })
+  return import('./main')
+}
+
+it.each([
+  ['admin.localhost', 'Admin'],
+  ['painel.localhost', 'Painel'],
+  ['flordeexemplo.localhost', 'Loja'],
+  ['localhost', 'Horto'],
+  ['www.localhost', 'Horto'],
+  ['192.0.2.10', 'Horto'],
+])('sem meta, %s abre %s', async (hostname, titulo) => {
+  await abrirEm(hostname)
+  expect(await screen.findByRole('heading', { name: titulo }, { timeout: 4000 })).toBeInTheDocument()
+})
+
+it.each([
+  ['PAUSADA', 'Loja temporariamente indisponível por questões internas'],
+  ['DESCONHECIDO', 'Página não encontrada'],
+  ['PAINEL', 'Painel'],
+])('a meta %s vale mais que o endereço', async (contexto, titulo) => {
+  document.head.innerHTML = `<meta name="app:contexto" content="${contexto}">`
+  await abrirEm('flordeexemplo.localhost')
+  expect(await screen.findByRole('heading', { name: titulo }, { timeout: 4000 })).toBeInTheDocument()
+})
+
+it('no celular, o cookie dev_host escolhe a parte', async () => {
+  document.cookie = 'dev_host=painel; path=/'
+  await abrirEm('192.0.2.10')
+  expect(await screen.findByRole('heading', { name: 'Painel' })).toBeInTheDocument()
+})
+
+it('/_dev/{alvo} guarda a escolha e volta para o começo', async () => {
+  await abrirEm('192.0.2.10', '/_dev/flordeexemplo')
+  await vi.waitFor(() => expect(location.replace).toHaveBeenCalledWith('/'), 4000)
+  expect(document.cookie).toContain('dev_host=flordeexemplo')
+})
+
+it('a loja começa sem as cores da Jardim', async () => {
+  await abrirEm('flordeexemplo.localhost')
+  await screen.findByRole('heading', { name: 'Loja' })
+  expect(document.documentElement.style.getPropertyValue('--fundo')).toBe('#ffffff')
+})

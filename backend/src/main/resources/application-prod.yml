@@ -1,0 +1,26 @@
+spring:
+  flyway:
+    # O serviço "migrar" liga com SPRING_FLYWAY_ENABLED=true e termina sozinho.
+    enabled: false
+
+server:
+  request:
+    header:
+      forwarded:
+        # O proxy na frente informa o IP e o protocolo do visitante.
+        strategy: web-server
+  servlet:
+    session:
+      cookie:
+        name: __Host-SESSAO
+        secure: true
+
+management:
+  server:
+    # Alcançável só pela rede interna do Compose; a porta nunca é publicada.
+    address: 0.0.0.0
+
+app:
+  url:
+    esquema: https
+    porta: ""

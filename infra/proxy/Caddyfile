@@ -1,0 +1,35 @@
+# Vale para todos os projetos da VPS.
+{
+	# Antes de pedir um certificado sob demanda, o Caddy pergunta ao Horto se o endereço é dele. Só existe
+	# uma pergunta por proxy, e ela só vale para quem usa on_demand: os outros projetos não passam por aqui.
+	on_demand_tls {
+		ask http://horto-app:9090/interno/endereco-permitido
+	}
+
+	# Quem manda dados devagar de propósito não segura conexões.
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 2m
+		}
+	}
+
+	# Avisos e erros do próprio Caddy: sem IP, cabeçalhos nem a parte da URL depois de "?".
+	log default {
+		format filter {
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>headers delete
+			request>tls delete
+			request>uri regexp "\?.*" ""
+			remote_ip delete
+			remote_port delete
+			remote delete
+			wrap json
+		}
+	}
+}
+
+# Um arquivo por projeto, terminado em .caddy.
+import sites/*.caddy

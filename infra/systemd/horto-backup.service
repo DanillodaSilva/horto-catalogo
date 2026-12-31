@@ -1,0 +1,11 @@
+[Unit]
+Description=Backup do Horto
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/horto/bin/backup.sh diario
+TimeoutStartSec=2h
+Nice=10
+IOSchedulingClass=idle

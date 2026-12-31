@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css";
+
+/* Remove a paleta do Tailwind: só existem as cores do projeto. */
+@theme {
+  --color-*: initial;
+}
+
+/* "inline" grava var(--fundo) direto em cada utilitário, para a cor ser
+   resolvida no elemento e funcionar dentro de ".tema". */
+@theme inline {
+  --color-fundo: var(--fundo);
+  --color-papel: var(--papel);
+  --color-faixa: var(--faixa);
+  --color-botao: var(--botao);
+  --color-preco: var(--preco);
+  --color-texto: var(--texto);
+  --color-contorno: var(--contorno);
+  --color-texto-botao: var(--texto-botao);
+  --color-suave: var(--suave);
+  --color-linha: var(--linha);
+  --color-erro: var(--erro);
+  --color-erro-claro: var(--erro-claro);
+  --color-selo-enviado: #f0e2cc;
+
+  --font-sans: Nunito, system-ui, sans-serif;
+
+  --radius-loja: var(--cantos);
+  --radius-caixa: 22px;
+  --radius-miniatura: 10px;
+
+  --text-h1: clamp(31px, 4.4cqi, 46px);
+  --text-h1--line-height: 1.15;
+  --text-h1-revista: clamp(36px, 5.5cqi, 62px);
+  --text-h1-revista--line-height: 1.15;
+  --text-h1-vitrine: clamp(25px, 3.5cqi, 34px);
+  --text-h1-vitrine--line-height: 1.15;
+  --text-h2: 27px;
+  --text-h2--line-height: 1.15;
+  --text-h3: 21px;
+  --text-h3--line-height: 1.15;
+  --text-item: 18px;
+  --text-item--line-height: 1.15;
+  --text-preco-grande: 27px;
+  --text-total: 25px;
+  --text-corpo: 16px;
+  --text-apoio: 15px;
+  --text-mini: 14px;
+
+  --container-pagina: 1180px;
+  --container-estreita: 660px;
+  --container-acesso: 480px;
+
+  /* 900px: o editor de visual passa a ter duas colunas. */
+  --breakpoint-editor: 56.25rem;
+}
+
+/* Letra da loja fora de h1, h2 e h3 (nome do produto, marca, inicial da logo). */
+@utility font-titulo {
+  font-family: var(--letra-titulo), Georgia, serif;
+  font-size-adjust: 0.47;
+  font-weight: 400;
+}
+
+@utility px-margem {
+  padding-inline: var(--margem);
+}
+
+@utility pb-segura {
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+@utility sem-barra-de-rolagem {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

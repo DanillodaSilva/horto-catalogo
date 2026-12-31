@@ -1,0 +1,8 @@
+server:
+  # Só o próprio PC; o celular chega pelo proxy do Vite.
+  address: 127.0.0.1
+
+app:
+  url:
+    esquema: http
+    porta: "5181"

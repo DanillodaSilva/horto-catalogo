@@ -1,0 +1,117 @@
+/* Base das páginas. Complementa o reset do Tailwind (preflight). */
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    min-width: 0;
+    border-color: var(--linha);
+  }
+
+  html {
+    color-scheme: light;
+    scroll-padding-top: 84px;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--fundo);
+    color: var(--texto);
+    font-family: Nunito, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    overflow-x: clip;
+  }
+
+  /* A cor herdada já vem calculada do pai: o contêiner do tema precisa repetir. */
+  .tema {
+    background-color: var(--fundo);
+    color: var(--texto);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--letra-titulo), Georgia, serif;
+    font-size-adjust: 0.47;
+    font-weight: 400;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: clamp(31px, 4.4cqi, 46px);
+  }
+
+  h2 {
+    font-size: 27px;
+  }
+
+  h3 {
+    font-size: 21px;
+  }
+
+  p {
+    max-width: 62ch;
+  }
+
+  /* 16px evita o zoom automático do iPhone ao tocar no campo. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  ::placeholder {
+    color: var(--suave);
+    opacity: 1;
+  }
+
+  button,
+  label[for],
+  select,
+  summary,
+  input:is([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]) {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  a,
+  button,
+  input,
+  label,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--preco);
+    outline-offset: 2px;
+  }
+
+  /* O título e o conteúdo recebem foco por código ao trocar de tela ou pular o topo. */
+  h1:focus,
+  main:focus {
+    outline: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after,
+    ::backdrop {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

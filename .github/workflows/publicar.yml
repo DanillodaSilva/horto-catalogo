@@ -1,0 +1,188 @@
+name: Publicar
+
+# DESLIGADO. Só roda pelo botão e, sem a variável PUBLICACAO_ATIVA=true, termina sem fazer nada.
+# Passo a passo, segredos e o ambiente protegido "producao": docs/PUBLICAR.md.
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: O que fazer
+        type: choice
+        options: [publicar, voltar]
+        default: publicar
+      confirmar_migration:
+        description: Número da última migration pendente (só se a publicação pedir)
+        type: string
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      ativa: ${{ steps.ativa.outputs.ativa }}
+    steps:
+      - name: A publicação está ligada?
+        id: ativa
+        env:
+          ATIVA: ${{ vars.PUBLICACAO_ATIVA }}
+        run: |
+          if [ "$ATIVA" = true ]; then
+            echo "ativa=sim" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Publicação desligada: falta a VPS"
+            echo "Publicação desligada: falta a VPS" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Conferir o pedido
+        if: steps.ativa.outputs.ativa == 'sim'
+        env:
+          RAMO: ${{ github.ref }}
+          CONFIRMAR: ${{ inputs.confirmar_migration }}
+        run: |
+          if [ "$RAMO" != refs/heads/main ]; then
+            echo "::error::Só dá para publicar a partir da main."
+            exit 1
+          fi
+          if ! [[ "$CONFIRMAR" =~ ^([0-9]{1,6}(\.[0-9]{1,6}){0,2})?$ ]]; then
+            echo "::error::confirmar_migration aceita só o número da migration."
+            exit 1
+          fi
+      - name: O CI deste commit passou?
+        if: steps.ativa.outputs.ativa == 'sim' && inputs.acao == 'publicar'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          aprovados="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f head_sha="$GITHUB_SHA" -f branch=main -f event=push -f status=success --jq .total_count)"
+          if [ "$aprovados" -eq 0 ]; then
+            echo "::error::O CI deste commit na main ainda não passou."
+            exit 1
+          fi
+
+  imagem:
+    needs: conferir
+    if: needs.conferir.outputs.ativa == 'sim' && inputs.acao == 'publicar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # aquasec/trivy:0.77.0
+      TRIVY: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    outputs:
+      digest: ${{ steps.enviar.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Nomes
+        id: nome
+        run: |
+          echo "imagem=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "curto=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - name: Gerar a imagem
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          tags: ${{ steps.nome.outputs.imagem }}:${{ github.sha }}
+          build-args: |
+            COMMIT=${{ github.sha }}
+            COMMIT_CURTO=${{ steps.nome.outputs.curto }}
+          # O apk upgrade precisa rodar sempre.
+          no-cache-filters: execucao
+          cache-from: type=gha
+      - name: Procurar falhas conhecidas e segredos na imagem
+        env:
+          IMAGEM: ${{ steps.nome.outputs.imagem }}
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock:ro "$TRIVY" image
+          --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed
+          --exit-code 1 --no-progress "$IMAGEM:$GITHUB_SHA"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # Envia exatamente a imagem conferida acima, sem gerar de novo.
+      - name: Enviar ao registro
+        id: enviar
+        env:
+          IMAGEM: ${{ steps.nome.outputs.imagem }}
+        run: |
+          docker push -q "$IMAGEM:$GITHUB_SHA"
+          digest="$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGEM:$GITHUB_SHA" \
+            | sed -n "s#^$IMAGEM@##p" | head -n 1)"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+  vps:
+    needs: [conferir, imagem]
+    # "voltar" não gera imagem.
+    if: >-
+      !cancelled() && needs.conferir.result == 'success' && needs.conferir.outputs.ativa == 'sim'
+      && (needs.imagem.result == 'success' || inputs.acao == 'voltar')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Os segredos moram neste ambiente, que só aceita a main e pede a aprovação do dono.
+    environment: producao
+    permissions:
+      packages: read
+    steps:
+      - name: Chamar o programa fixo da VPS
+        env:
+          ACAO: ${{ inputs.acao }}
+          CONFIRMAR: ${{ inputs.confirmar_migration }}
+          DIGEST: ${{ needs.imagem.outputs.digest }}
+          TOKEN_DA_IMAGEM: ${{ github.token }}
+          VPS_ENDERECO: ${{ secrets.VPS_ENDERECO }}
+          VPS_PORTA: ${{ secrets.VPS_PORTA }}
+          VPS_CHAVE_SSH: ${{ secrets.VPS_CHAVE_SSH }}
+          VPS_SERVIDOR_CONHECIDO: ${{ secrets.VPS_SERVIDOR_CONHECIDO }}
+        run: |
+          set -euo pipefail
+          for nome in VPS_ENDERECO VPS_CHAVE_SSH VPS_SERVIDOR_CONHECIDO; do
+            if [ -z "${!nome}" ]; then echo "::error::Falta o segredo $nome no ambiente producao."; exit 1; fi
+          done
+          umask 077
+          pasta="$(mktemp -d)"
+          printf '%s\n' "$VPS_CHAVE_SSH" > "$pasta/chave"
+          # A identidade do servidor foi anotada pelo dono; se mudar, a conexão é recusada.
+          printf '%s\n' "$VPS_SERVIDOR_CONHECIDO" > "$pasta/conhecidos"
+          pedido="$ACAO"
+          if [ "$ACAO" = publicar ]; then
+            pedido="publicar $DIGEST $GITHUB_SHA${CONFIRMAR:+ $CONFIRMAR}"
+          fi
+          codigo=0
+          printf '%s\n' "$TOKEN_DA_IMAGEM" | ssh -i "$pasta/chave" -p "${VPS_PORTA:-22}" \
+            -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$pasta/conhecidos" \
+            -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+            "publicador-horto@$VPS_ENDERECO" "$pedido" 2>&1 | tee "$pasta/saida" || codigo=$?
+          {
+            echo '```'
+            tail -n 40 "$pasta/saida"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$codigo" in
+            0) ;;
+            3) echo "::error::Há migration pendente. Veja o número no resumo e rode de novo com confirmar_migration." ;;
+            4) echo "::error::O backup falhou. Nada foi publicado." ;;
+            5) echo "::error::A versão nova tem defeito. A anterior já voltou ao ar." ;;
+            6) echo "::error::O site está fora do ar. Veja docs/PUBLICAR.md, se o site cair." ;;
+            7) echo "::error::Outra publicação ou backup está em andamento." ;;
+            255) echo "::error::A conexão foi recusada ou caiu. Se caiu no meio, a VPS terminou sozinha: confira /api/versao." ;;
+            *) echo "::error::Não publicou (código $codigo). A versão que estava no ar não foi trocada." ;;
+          esac
+          exit "$codigo"

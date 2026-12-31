@@ -1,0 +1,37 @@
+package br.com.horto.pedidos;
+
+import br.com.horto.comum.sessao.UsuarioSessao;
+import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/painel/pedidos")
+class PedidosController {
+
+    private final PedidosServico pedidos;
+
+    PedidosController(PedidosServico pedidos) {
+        this.pedidos = pedidos;
+    }
+
+    @GetMapping
+    PedidosPainel listar(@AuthenticationPrincipal UsuarioSessao usuario,
+            @RequestParam(defaultValue = "30D") String periodo,
+            @RequestParam(required = false) StatusPedido status,
+            @RequestParam(required = false) Integer antesDe) {
+        return pedidos.listar(usuario.lojaId(), periodo, status, antesDe);
+    }
+
+    @PutMapping("/{numero}/status")
+    PedidoPainel mudarStatus(@AuthenticationPrincipal UsuarioSessao usuario, @PathVariable int numero,
+            @Valid @RequestBody StatusEntrada entrada) {
+        return pedidos.mudarStatus(usuario.lojaId(), numero, entrada.status());
+    }
+}
