@@ -70,8 +70,8 @@ class ConfiguracaoComumTest {
             assertThat(correio.getPort()).isEqualTo(1025);
             assertThat(correio.getUsername()).isEqualTo("usuario");
             assertThat(correio.getPassword()).isEqualTo("senha-falsa");
-            assertThat(correio.getJavaMailProperties()).containsEntry("mail.smtp.connectiontimeout", "5000")
-                    .containsEntry("mail.smtp.timeout", "10000").containsEntry("mail.smtp.writetimeout", "10000")
+            assertThat(correio.getJavaMailProperties()).containsEntry("mail.smtp.connectiontimeout", "10000")
+                    .containsEntry("mail.smtp.timeout", "15000").containsEntry("mail.smtp.writetimeout", "15000")
                     .containsEntry("mail.smtp.starttls.enable", "true")
                     .doesNotContainKey("mail.smtp.starttls.required");
         }, "MP_MODO=REAL", "MP_ACCESS_TOKEN=token-falso", "MP_WEBHOOK_SEGREDO=segredo-falso",
@@ -83,7 +83,7 @@ class ConfiguracaoComumTest {
     void emProducaoOEmailExigeConexaoProtegida() {
         rodar(contexto -> assertThat(contexto.getBean(JavaMailSenderImpl.class).getJavaMailProperties())
                 .containsEntry("mail.smtp.starttls.required", "true")
-                .containsEntry("mail.smtp.timeout", "10000"), "spring.profiles.active=prod", "EMAIL_HOST=127.0.0.1");
+                .containsEntry("mail.smtp.timeout", "15000"), "spring.profiles.active=prod", "EMAIL_HOST=127.0.0.1");
     }
 
     @Test
